@@ -75,20 +75,24 @@ After deployment, you'll need to push your schema to the database:
 ### Common Issues
 
 **1. Prisma Client Not Generated**
+
 - Ensure `postinstall` script runs: `prisma generate`
 - Check build logs for Prisma generation
 
 **2. Database Connection Errors**
+
 - Verify DATABASE_URL is correct
 - Ensure Neon database is accessible
 - Run `pnpm db:push` after first deployment
 
 **3. OAuth Errors**
+
 - Check NEXTAUTH_URL matches your Render domain
 - Verify Google OAuth redirect URLs
 - Ensure NEXTAUTH_SECRET is set
 
 **4. Build Failures**
+
 - Check Node.js version compatibility
 - Verify all dependencies are in package.json
 - Look for TypeScript errors in build logs
@@ -113,4 +117,4 @@ After deployment, you'll need to push your schema to the database:
 - Monitor resource usage in dashboard
 - Consider upgrading plan if needed
 
-Your alignment chart social app should now be live! 🚀 
+Your alignment chart social app should now be live! 🚀

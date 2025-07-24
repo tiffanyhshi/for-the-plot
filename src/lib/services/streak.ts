@@ -1,83 +1,61 @@
-import { prisma } from '../db'
+import { StreakRepository } from "../repositories/streak.repository";
 
 export interface StreakInfo {
-  count: number
-  lastSubmitted: Date
-  canSubmitToday: boolean
+  count: number;
+  lastSubmitted: Date;
+  canSubmitToday: boolean;
 }
 
 export class StreakService {
   static async getUserStreak(userId: string): Promise<StreakInfo | null> {
     try {
-      const streak = await prisma.userStreak.findUnique({
-        where: { userId }
-      })
+      const streak = await StreakRepository.findByUserId(userId);
 
       if (!streak) {
-        return null
+        return null;
       }
 
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      
-      const lastSubmitted = new Date(streak.lastSubmitted)
-      lastSubmitted.setHours(0, 0, 0, 0)
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
-      const canSubmitToday = lastSubmitted.getTime() !== today.getTime()
+      const lastSubmitted = new Date(streak.lastSubmitted);
+      lastSubmitted.setHours(0, 0, 0, 0);
+
+      const canSubmitToday = lastSubmitted.getTime() !== today.getTime();
 
       return {
         count: streak.count,
         lastSubmitted: streak.lastSubmitted,
-        canSubmitToday
-      }
+        canSubmitToday,
+      };
     } catch (error) {
-      console.error('Error fetching user streak:', error)
-      throw error
+      console.error("Error fetching user streak:", error);
+      throw error;
     }
   }
 
   static async resetUserStreak(userId: string): Promise<void> {
     try {
-      await prisma.userStreak.delete({
-        where: { userId }
-      })
+      await StreakRepository.delete(userId);
     } catch (error) {
-      if (error.code === 'P2025') {
-        // Record not found, already reset
-        return
-      }
-      console.error('Error resetting user streak:', error)
-      throw error
+      console.error("Error resetting user streak:", error);
+      throw error;
     }
   }
 
   static async getStreakLeaderboard(limit: number = 10) {
     try {
-      const streaks = await prisma.userStreak.findMany({
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        },
-        orderBy: {
-          count: 'desc'
-        },
-        take: limit
-      })
+      const streaks = await StreakRepository.findTopStreaks(limit);
 
-      return streaks.map(streak => ({
+      return streaks.map((streak) => ({
         userId: streak.userId,
-        userName: streak.user.name || streak.user.email.split('@')[0],
+        userName: streak.user.name || streak.user.email.split("@")[0],
         count: streak.count,
-        lastSubmitted: streak.lastSubmitted
-      }))
+        lastSubmitted: streak.lastSubmitted,
+      }));
     } catch (error) {
-      console.error('Error fetching streak leaderboard:', error)
-      throw error
+      console.error("Error fetching streak leaderboard:", error);
+      throw error;
     }
   }
-} 
+}

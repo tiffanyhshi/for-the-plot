@@ -5,11 +5,11 @@ This backend provides a complete API for an alignment chart social application w
 ## Environment Variables Required
 
 ```env
-DATABASE_URL
-NEXTAUTH_SECRET
-NEXTAUTH_URL
-GOOGLE_CLIENT_ID
-GOOGLE_CLIENT_SECRET
+DATABASE_URL="postgresql://username:password@localhost:5432/alignment_chart_db"
+NEXTAUTH_SECRET="d/E+TWuovzGKWwXwLU2hmN2eWTGm1HyLsckHa1uqrQo="
+NEXTAUTH_URL="http://localhost:3000"
+GOOGLE_CLIENT_ID="1001187290146-vqj1rll9250g11kqbeab0btl8a000te9.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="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"
 ```
 
 ## Authentication
@@ -32,6 +32,7 @@ Submit an alignment point for the current user.
 ```
 
 Response:
+
 ```json
 {
   "success": true,
@@ -50,6 +51,7 @@ Response:
 Get all submissions for a specific group (requires group membership).
 
 Response:
+
 ```json
 {
   "submissions": [
@@ -73,6 +75,7 @@ Response:
 Get current user's streak information.
 
 Response:
+
 ```json
 {
   "streak": {
@@ -87,6 +90,7 @@ Response:
 Reset current user's streak.
 
 Response:
+
 ```json
 {
   "success": true,
@@ -98,6 +102,7 @@ Response:
 Get streak leaderboard (default limit: 10, max: 100).
 
 Response:
+
 ```json
 {
   "leaderboard": [
@@ -117,6 +122,7 @@ Response:
 Get user's notifications (default limit: 20, max: 100).
 
 Response:
+
 ```json
 {
   "notifications": [
@@ -142,6 +148,7 @@ Mark specific notification as read.
 Get count of unread notifications.
 
 Response:
+
 ```json
 {
   "unreadCount": 3
@@ -151,13 +158,23 @@ Response:
 ## Database Setup
 
 1. Set up a Neon PostgreSQL database
-2. Add DATABASE_URL to environment variables  
+2. Add DATABASE_URL to environment variables
 3. Run Prisma commands:
 
 ```bash
 pnpm prisma generate
 pnpm prisma db push
 ```
+
+## Architecture
+
+This backend follows a **clean architecture pattern** with strict separation of concerns:
+
+- **API Routes** (Presentation Layer) - Handle HTTP requests and responses
+- **Services** (Business Layer) - Implement business logic and orchestrate repositories
+- **Repositories** (Data Layer) - Handle all database operations
+
+See `ARCHITECTURE.md` for detailed documentation on the layered architecture.
 
 ## Deployment
 
@@ -167,6 +184,7 @@ See `DEPLOYMENT.md` for complete deployment guide to Render.
 
 ## Features
 
+- **Clean Architecture** with repository pattern for maintainability
 - **Type-safe API routes** with input validation
 - **Authentication** via NextAuth with Google OAuth
 - **Streak tracking** with daily submission logic
@@ -183,4 +201,4 @@ See `DEPLOYMENT.md` for complete deployment guide to Render.
 - Streaks reset if a day is missed
 - Group notifications sent to all members except submitter
 - Milestone notifications created automatically
-- Users can only access groups they're members of 
+- Users can only access groups they're members of

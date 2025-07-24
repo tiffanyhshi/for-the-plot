@@ -1,78 +1,60 @@
-import { prisma } from '../db'
-import { NotificationType } from '../../../generated/prisma'
+import { NotificationType } from "@prisma/client";
+import { NotificationRepository } from "../repositories/notification.repository";
 
 export interface NotificationData {
-  id: string
-  type: NotificationType
-  title: string
-  message: string
-  read: boolean
-  createdAt: Date
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: Date;
 }
 
 export class NotificationService {
-  static async getUserNotifications(userId: string, limit: number = 20): Promise<NotificationData[]> {
+  static async getUserNotifications(
+    userId: string,
+    limit: number = 20,
+  ): Promise<NotificationData[]> {
     try {
-      const notifications = await prisma.notification.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: limit
-      })
-
-      return notifications
+      const notifications = await NotificationRepository.findByUserId(
+        userId,
+        limit,
+      );
+      return notifications;
     } catch (error) {
-      console.error('Error fetching user notifications:', error)
-      throw error
+      console.error("Error fetching user notifications:", error);
+      throw error;
     }
   }
 
-  static async markNotificationAsRead(notificationId: string, userId: string): Promise<void> {
+  static async markNotificationAsRead(
+    notificationId: string,
+    userId: string,
+  ): Promise<void> {
     try {
-      await prisma.notification.updateMany({
-        where: {
-          id: notificationId,
-          userId // Ensure user can only mark their own notifications
-        },
-        data: {
-          read: true
-        }
-      })
+      await NotificationRepository.markAsRead(notificationId, userId);
     } catch (error) {
-      console.error('Error marking notification as read:', error)
-      throw error
+      console.error("Error marking notification as read:", error);
+      throw error;
     }
   }
 
   static async markAllNotificationsAsRead(userId: string): Promise<void> {
     try {
-      await prisma.notification.updateMany({
-        where: {
-          userId,
-          read: false
-        },
-        data: {
-          read: true
-        }
-      })
+      await NotificationRepository.markAllAsRead(userId);
     } catch (error) {
-      console.error('Error marking all notifications as read:', error)
-      throw error
+      console.error("Error marking all notifications as read:", error);
+      throw error;
     }
   }
 
   static async getUnreadCount(userId: string): Promise<number> {
     try {
-      const count = await prisma.notification.count({
-        where: {
-          userId,
-          read: false
-        }
-      })
-
-      return count
+      const count = await NotificationRepository.countUnread(userId);
+      return count;
     } catch (error) {
-      console.error('Error getting unread notification count:', error)
-      throw error
+      console.error("Error getting unread notification count:", error);
+      throw error;
     }
   }
 
@@ -80,22 +62,20 @@ export class NotificationService {
     userId: string,
     type: NotificationType,
     title: string,
-    message: string
+    message: string,
   ): Promise<NotificationData> {
     try {
-      const notification = await prisma.notification.create({
-        data: {
-          userId,
-          type,
-          title,
-          message
-        }
-      })
+      const notification = await NotificationRepository.create({
+        userId,
+        type,
+        title,
+        message,
+      });
 
-      return notification
+      return notification;
     } catch (error) {
-      console.error('Error creating notification:', error)
-      throw error
+      console.error("Error creating notification:", error);
+      throw error;
     }
   }
-} 
+}

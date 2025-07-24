@@ -1,30 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '../../../../lib/auth'
-import { NotificationService } from '../../../../lib/services/notifications'
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../../../lib/auth";
+import { NotificationService } from "../../../../lib/services/notifications";
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
-    
+    const session = await getServerSession(authOptions);
+
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const unreadCount = await NotificationService.getUnreadCount(session.user.id)
+    const unreadCount = await NotificationService.getUnreadCount(
+      session.user.id,
+    );
 
     return NextResponse.json({
-      unreadCount
-    })
-
+      unreadCount,
+    });
   } catch (error) {
-    console.error('Error fetching unread notification count:', error)
+    console.error("Error fetching unread notification count:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
-} 
+}
