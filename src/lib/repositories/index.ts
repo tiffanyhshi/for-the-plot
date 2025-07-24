@@ -7,9 +7,7 @@ export { GroupRepository } from "./group.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";
-export type {
-  AlignmentSubmissionWithUser,
-} from "./alignment.repository";
+export type { AlignmentSubmissionWithUser } from "./alignment.repository";
 export type {
   StreakWithUser,
   CreateStreakData,
@@ -19,6 +17,4 @@ export type {
   CreateNotificationData,
   CreateManyNotificationsData,
 } from "./notification.repository";
-export type {
-  GroupWithMembers,
-} from "./group.repository";
+export type { GroupWithMembers } from "./group.repository";

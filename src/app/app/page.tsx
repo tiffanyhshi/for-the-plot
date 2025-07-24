@@ -1,63 +1,77 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { useSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { AlignmentChart } from '@/components/alignment-chart'
-import { CheckCircle, ArrowRight, RefreshCw } from 'lucide-react'
-import { useTodaysSubmission, useSubmitAlignment } from '@/lib/hooks/use-alignment'
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { AlignmentChart } from "@/components/alignment-chart";
+import { CheckCircle, ArrowRight, RefreshCw } from "lucide-react";
+import {
+  useTodaysSubmission,
+  useSubmitAlignment,
+} from "@/lib/hooks/use-alignment";
 
 export default function AppPage() {
-  const { data: session } = useSession()
-  const router = useRouter()
-  const [selectedPoint, setSelectedPoint] = useState<{ x: number; y: number } | null>(null)
-  
-  const { data: todaysSubmission, isLoading } = useTodaysSubmission()
-  const submitMutation = useSubmitAlignment()
+  const { data: session } = useSession();
+  const router = useRouter();
+  const [selectedPoint, setSelectedPoint] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const { data: todaysSubmission, isLoading } = useTodaysSubmission();
+  const submitMutation = useSubmitAlignment();
 
   useEffect(() => {
     if (todaysSubmission?.hasSubmitted) {
       // Redirect to group view after a short delay to show success state
       const timer = setTimeout(() => {
-        router.push('/app/group')
-      }, 2000)
-      
-      return () => clearTimeout(timer)
+        router.push("/app/group");
+      }, 2000);
+
+      return () => clearTimeout(timer);
     }
-  }, [todaysSubmission?.hasSubmitted, router])
+  }, [todaysSubmission?.hasSubmitted, router]);
 
   const handleSubmit = async () => {
-    if (!selectedPoint) return
-    await submitMutation.mutateAsync(selectedPoint)
-  }
+    if (!selectedPoint) return;
+    await submitMutation.mutateAsync(selectedPoint);
+  };
 
   const getCurrentDate = () => {
-    return new Date().toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
-  }
+    return new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
 
   const getPromptEmoji = () => {
-    const prompts = ['🤔', '💭', '✨', '🎯', '📍', '🎪', '🌟', '🚀']
-    const today = new Date().getDate()
-    return prompts[today % prompts.length]
-  }
+    const prompts = ["🤔", "💭", "✨", "🎯", "📍", "🎪", "🌟", "🚀"];
+    const today = new Date().getDate();
+    return prompts[today % prompts.length];
+  };
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
         <div className="text-center">
           <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-purple-500" />
-          <p className="text-gray-600 dark:text-gray-400">Loading your alignment...</p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Loading your alignment...
+          </p>
         </div>
       </div>
-    )
+    );
   }
 
   if (todaysSubmission?.hasSubmitted) {
@@ -70,21 +84,25 @@ export default function AppPage() {
             </div>
             <CardTitle className="text-2xl">All set for today! ✅</CardTitle>
             <CardDescription>
-              You submitted your alignment at ({todaysSubmission.submission?.x}, {todaysSubmission.submission?.y})
+              You submitted your alignment at ({todaysSubmission.submission?.x},{" "}
+              {todaysSubmission.submission?.y})
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
               Redirecting to group view...
             </p>
-            <Button onClick={() => router.push('/app/group')} className="w-full">
+            <Button
+              onClick={() => router.push("/app/group")}
+              className="w-full"
+            >
               <ArrowRight className="w-4 h-4 mr-2" />
               View Group Chart
             </Button>
           </CardContent>
         </Card>
       </div>
-    )
+    );
   }
 
   return (
@@ -102,7 +120,7 @@ export default function AppPage() {
             {getCurrentDate()}
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-500">
-            Hey {session?.user?.name?.split(' ')[0]}! 👋
+            Hey {session?.user?.name?.split(" ")[0]}! 👋
           </p>
         </div>
 
@@ -120,7 +138,7 @@ export default function AppPage() {
               selectedPoint={selectedPoint}
               className="mb-4"
             />
-            
+
             {selectedPoint && (
               <div className="text-center mb-4">
                 <Badge variant="outline" className="text-sm">
@@ -151,12 +169,12 @@ export default function AppPage() {
         </Card>
 
         {/* Info */}
-                 <div className="text-center max-w-md mx-auto">
-           <p className="text-sm text-gray-500 dark:text-gray-400">
-             💡 Once you submit, you&apos;ll see how your group aligns today!
-           </p>
-         </div>
+        <div className="text-center max-w-md mx-auto">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            💡 Once you submit, you&apos;ll see how your group aligns today!
+          </p>
+        </div>
       </div>
     </div>
-  )
-} 
+  );
+}

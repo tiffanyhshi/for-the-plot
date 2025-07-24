@@ -1,8 +1,14 @@
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { LogIn, Target, Users, TrendingUp } from "lucide-react"
-import Link from "next/link"
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { LogIn, Target, Users, TrendingUp } from "lucide-react";
+import Link from "next/link";
 
 export default function LandingPage() {
   return (
@@ -15,11 +21,14 @@ export default function LandingPage() {
           </Badge>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
             Where do you align
-            <span className="text-purple-600 dark:text-purple-400"> today?</span>
+            <span className="text-purple-600 dark:text-purple-400">
+              {" "}
+              today?
+            </span>
           </h1>
           <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto mb-8">
-            Track your daily alignment on the classic 2-axis chart. 
-            Share with friends and see how your group aligns together! 📊✨
+            Track your daily alignment on the classic 2-axis chart. Share with
+            friends and see how your group aligns together! 📊✨
           </p>
         </div>
 
@@ -91,11 +100,11 @@ export default function LandingPage() {
               <div className="absolute bottom-2 right-2 text-xs font-medium text-gray-600 dark:text-gray-400">
                 🎉 Extroverted
               </div>
-              
+
               {/* Center lines */}
               <div className="absolute top-0 left-1/2 w-px h-full bg-gray-300 dark:bg-gray-600"></div>
               <div className="absolute top-1/2 left-0 w-full h-px bg-gray-300 dark:bg-gray-600"></div>
-              
+
               {/* Demo point */}
               <div className="absolute top-1/3 right-1/3 w-3 h-3 bg-purple-500 rounded-full shadow-lg animate-pulse"></div>
             </div>
@@ -128,5 +137,5 @@ export default function LandingPage() {
         </div>
       </div>
     </div>
-  )
-} 
+  );
+}

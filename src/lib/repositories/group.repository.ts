@@ -1,80 +1,88 @@
-import { prisma } from '../db'
-import { FriendGroup, User } from '@prisma/client'
+import { prisma } from "../db";
+import { FriendGroup, User } from "@prisma/client";
 
 export interface GroupWithMembers extends FriendGroup {
-  members: User[]
+  members: User[];
 }
 
 export class GroupRepository {
   static async findByCode(code: string): Promise<FriendGroup | null> {
     return prisma.friendGroup.findUnique({
-      where: { code }
-    })
+      where: { code },
+    });
   }
 
-  static async findByIdWithMembers(id: string): Promise<GroupWithMembers | null> {
+  static async findByIdWithMembers(
+    id: string,
+  ): Promise<GroupWithMembers | null> {
     return prisma.friendGroup.findUnique({
       where: { id },
       include: {
-        members: true
-      }
-    })
+        members: true,
+      },
+    });
   }
 
-  static async findByUserIdWithMembers(userId: string): Promise<GroupWithMembers | null> {
+  static async findByUserIdWithMembers(
+    userId: string,
+  ): Promise<GroupWithMembers | null> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
         group: {
           include: {
-            members: true
-          }
-        }
-      }
-    })
-    
-    return user?.group || null
+            members: true,
+          },
+        },
+      },
+    });
+
+    return user?.group || null;
   }
 
-  static async create(name: string, code: string, ownerId: string): Promise<FriendGroup> {
+  static async create(
+    name: string,
+    code: string,
+    ownerId: string,
+  ): Promise<FriendGroup> {
     return prisma.friendGroup.create({
       data: {
         name,
         code,
-        ownerId
-      }
-    })
+        ownerId,
+      },
+    });
   }
 
   static async generateUniqueCode(): Promise<string> {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-    let code: string
-    let exists = true
-    
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let code: string;
+    let exists = true;
+
     while (exists) {
-      code = ''
+      code = "";
       for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length))
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      
-      const existing = await this.findByCode(code)
-      exists = !!existing
+
+      const existing = await this.findByCode(code);
+      exists = !!existing;
     }
-    
-    return code!
+
+    return code!;
   }
 
   static async joinUserToGroup(userId: string, groupId: string): Promise<User> {
     return prisma.user.update({
       where: { id: userId },
-      data: { groupId }
-    })
+      data: { groupId },
+    });
   }
 
   static async leaveGroup(userId: string): Promise<User> {
     return prisma.user.update({
       where: { id: userId },
-      data: { groupId: null }
-    })
+      data: { groupId: null },
+    });
   }
 }

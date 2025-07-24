@@ -1,12 +1,12 @@
-'use client'
+"use client";
 
-import { SessionProvider } from 'next-auth/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'sonner'
-import { useState } from 'react'
+import { SessionProvider } from "next-auth/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
+import { useState } from "react";
 
 interface ProvidersProps {
-  children: React.ReactNode
+  children: React.ReactNode;
 }
 
 export function Providers({ children }: ProvidersProps) {
@@ -19,8 +19,8 @@ export function Providers({ children }: ProvidersProps) {
             refetchOnWindowFocus: false,
           },
         },
-      })
-  )
+      }),
+  );
 
   return (
     <SessionProvider>
@@ -29,5 +29,5 @@ export function Providers({ children }: ProvidersProps) {
         <Toaster position="top-center" richColors />
       </QueryClientProvider>
     </SessionProvider>
-  )
-} 
+  );
+}
