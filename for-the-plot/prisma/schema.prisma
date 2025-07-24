@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  submissions AlignmentSubmission[]
+  streak     UserStreak?
+  groupMemberships GroupMembership[]
+  notifications Notification[]
+}
+
+model AlignmentSubmission {
+  id        String   @id @default(cuid())
+  userId    String
+  groupId   String?
+  x         Float
+  y         Float
+  submittedAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  group     FriendGroup? @relation(fields: [groupId], references: [id])
+}
+
+model UserStreak {
+  userId    String   @id
+  count     Int
+  lastSubmitted DateTime
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model FriendGroup {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  members   GroupMembership[]
+  alignments AlignmentSubmission[]
+}
+
+model GroupMembership {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  group     FriendGroup @relation(fields: [groupId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+enum NotificationType {
+  GROUP_SUBMISSION
+  STREAK_MILESTONE
+  GROUP_INVITE
+}

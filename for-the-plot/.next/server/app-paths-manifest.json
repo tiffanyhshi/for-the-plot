@@ -1,0 +1,11 @@
+{
+  "/api/alignment/submit/route": "app/api/alignment/submit/route.js",
+  "/api/group/[groupId]/submissions/route": "app/api/group/[groupId]/submissions/route.js",
+  "/api/health/route": "app/api/health/route.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/streak/leaderboard/route": "app/api/streak/leaderboard/route.js",
+  "/api/streak/route": "app/api/streak/route.js",
+  "/api/notifications/unread-count/route": "app/api/notifications/unread-count/route.js",
+  "/api/notifications/route": "app/api/notifications/route.js",
+  "/api/notifications/[notificationId]/route": "app/api/notifications/[notificationId]/route.js"
+}

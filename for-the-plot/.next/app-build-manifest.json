@@ -1,0 +1,67 @@
+{
+  "pages": {
+    "/api/alignment/submit/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/alignment/submit/route-26964f57a8613739.js"
+    ],
+    "/api/group/[groupId]/submissions/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/group/[groupId]/submissions/route-26964f57a8613739.js"
+    ],
+    "/api/health/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/health/route-26964f57a8613739.js"
+    ],
+    "/api/auth/[...nextauth]/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/auth/[...nextauth]/route-26964f57a8613739.js"
+    ],
+    "/api/streak/leaderboard/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/streak/leaderboard/route-26964f57a8613739.js"
+    ],
+    "/api/streak/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/streak/route-26964f57a8613739.js"
+    ],
+    "/api/notifications/unread-count/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/notifications/unread-count/route-26964f57a8613739.js"
+    ],
+    "/api/notifications/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/notifications/route-26964f57a8613739.js"
+    ],
+    "/api/notifications/[notificationId]/route": [
+      "static/chunks/webpack-23055d52f9c766c3.js",
+      "static/chunks/6a7c9939-3a2daa0625831f49.js",
+      "static/chunks/52-780e8e2ac03bf67d.js",
+      "static/chunks/main-app-164c615ad88354d4.js",
+      "static/chunks/app/api/notifications/[notificationId]/route-26964f57a8613739.js"
+    ]
+  }
+}
