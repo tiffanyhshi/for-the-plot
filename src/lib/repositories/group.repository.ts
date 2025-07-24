@@ -1,171 +1,80 @@
-import { prisma } from "../db";
-import { FriendGroup, GroupMembership, User } from "@prisma/client";
+import { prisma } from '../db'
+import { FriendGroup, User } from '@prisma/client'
 
 export interface GroupWithMembers extends FriendGroup {
-  members: (GroupMembership & {
-    user: Pick<User, "id" | "name" | "email">;
-  })[];
-}
-
-export interface MembershipWithUser extends GroupMembership {
-  user: Pick<User, "id" | "name" | "email">;
-}
-
-export interface CreateGroupData {
-  name: string;
-  ownerId: string;
-}
-
-export interface CreateMembershipData {
-  groupId: string;
-  userId: string;
+  members: User[]
 }
 
 export class GroupRepository {
-  static async findById(id: string): Promise<FriendGroup | null> {
+  static async findByCode(code: string): Promise<FriendGroup | null> {
     return prisma.friendGroup.findUnique({
-      where: { id },
-    });
+      where: { code }
+    })
   }
 
-  static async findByIdWithMembers(
-    id: string,
-  ): Promise<GroupWithMembers | null> {
+  static async findByIdWithMembers(id: string): Promise<GroupWithMembers | null> {
     return prisma.friendGroup.findUnique({
       where: { id },
       include: {
-        members: {
+        members: true
+      }
+    })
+  }
+
+  static async findByUserIdWithMembers(userId: string): Promise<GroupWithMembers | null> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        group: {
           include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-          },
-        },
-      },
-    });
+            members: true
+          }
+        }
+      }
+    })
+    
+    return user?.group || null
   }
 
-  static async findByOwnerId(ownerId: string): Promise<FriendGroup[]> {
-    return prisma.friendGroup.findMany({
-      where: { ownerId },
-      orderBy: { name: "asc" },
-    });
-  }
-
-  static async create(data: CreateGroupData): Promise<FriendGroup> {
+  static async create(name: string, code: string, ownerId: string): Promise<FriendGroup> {
     return prisma.friendGroup.create({
-      data,
-    });
+      data: {
+        name,
+        code,
+        ownerId
+      }
+    })
   }
 
-  static async update(
-    id: string,
-    data: Partial<FriendGroup>,
-  ): Promise<FriendGroup> {
-    return prisma.friendGroup.update({
-      where: { id },
-      data,
-    });
+  static async generateUniqueCode(): Promise<string> {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+    let code: string
+    let exists = true
+    
+    while (exists) {
+      code = ''
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length))
+      }
+      
+      const existing = await this.findByCode(code)
+      exists = !!existing
+    }
+    
+    return code!
   }
 
-  static async delete(id: string): Promise<void> {
-    await prisma.friendGroup.delete({
-      where: { id },
-    });
+  static async joinUserToGroup(userId: string, groupId: string): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { groupId }
+    })
   }
 
-  // Membership methods
-  static async findMembership(
-    groupId: string,
-    userId: string,
-  ): Promise<GroupMembership | null> {
-    return prisma.groupMembership.findUnique({
-      where: {
-        groupId_userId: {
-          groupId,
-          userId,
-        },
-      },
-    });
-  }
-
-  static async findMembersByGroupId(
-    groupId: string,
-  ): Promise<MembershipWithUser[]> {
-    return prisma.groupMembership.findMany({
-      where: { groupId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-    });
-  }
-
-  static async findMembersExcludingUser(
-    groupId: string,
-    excludeUserId: string,
-  ): Promise<MembershipWithUser[]> {
-    return prisma.groupMembership.findMany({
-      where: {
-        groupId,
-        userId: { not: excludeUserId },
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-    });
-  }
-
-  static async findUserGroups(
-    userId: string,
-  ): Promise<(GroupMembership & { group: FriendGroup })[]> {
-    return prisma.groupMembership.findMany({
-      where: { userId },
-      include: {
-        group: true,
-      },
-    });
-  }
-
-  static async createMembership(
-    data: CreateMembershipData,
-  ): Promise<GroupMembership> {
-    return prisma.groupMembership.create({
-      data,
-    });
-  }
-
-  static async deleteMembership(
-    groupId: string,
-    userId: string,
-  ): Promise<void> {
-    await prisma.groupMembership.delete({
-      where: {
-        groupId_userId: {
-          groupId,
-          userId,
-        },
-      },
-    });
-  }
-
-  static async isMember(groupId: string, userId: string): Promise<boolean> {
-    const membership = await this.findMembership(groupId, userId);
-    return membership !== null;
+  static async leaveGroup(userId: string): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { groupId: null }
+    })
   }
 }

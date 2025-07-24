@@ -9,7 +9,6 @@ export { GroupRepository } from "./group.repository";
 export type { UserWithStreak } from "./user.repository";
 export type {
   AlignmentSubmissionWithUser,
-  CreateAlignmentData,
 } from "./alignment.repository";
 export type {
   StreakWithUser,
@@ -22,7 +21,4 @@ export type {
 } from "./notification.repository";
 export type {
   GroupWithMembers,
-  MembershipWithUser,
-  CreateGroupData,
-  CreateMembershipData,
 } from "./group.repository";

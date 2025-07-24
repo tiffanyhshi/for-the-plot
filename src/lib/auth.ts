@@ -32,5 +32,6 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/auth/signin",
     error: "/auth/error",
+    newUser: "/app", // Redirect here after first sign up
   },
 };

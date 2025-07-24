@@ -16,15 +16,19 @@ yarn-error.log*
 # Next.js
 .next/
 out/
-dist
-build
+dist/
+build/
+# Ensure .next/ stays ignored
+**/.next/
 
 # Vercel (keeping for compatibility)
 .vercel
 
 # Prisma
 generated/
-prisma/migrations/*.migration.sql
+# Note: Keep migrations/ folder for version control
+# Only ignore specific migration files if needed:
+# prisma/migrations/*.migration.sql
 
 # IDEs and editors
 .vscode/

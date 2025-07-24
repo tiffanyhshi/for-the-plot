@@ -1,78 +1,71 @@
-import { prisma } from "../db";
-import { AlignmentSubmission, User } from "@prisma/client";
+import { prisma } from '../db'
+import { AlignmentSubmission, User } from '@prisma/client'
 
 export interface AlignmentSubmissionWithUser extends AlignmentSubmission {
-  user: Pick<User, "id" | "name" | "email">;
-}
-
-export interface CreateAlignmentData {
-  userId: string;
-  groupId?: string;
-  x: number;
-  y: number;
+  user: User
 }
 
 export class AlignmentRepository {
-  static async create(data: CreateAlignmentData): Promise<AlignmentSubmission> {
-    return prisma.alignmentSubmission.create({
-      data,
-    });
-  }
-
-  static async findByGroupId(
-    groupId: string,
-  ): Promise<AlignmentSubmissionWithUser[]> {
-    return prisma.alignmentSubmission.findMany({
-      where: { groupId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { submittedAt: "desc" },
-    });
-  }
-
   static async findByUserId(userId: string): Promise<AlignmentSubmission[]> {
     return prisma.alignmentSubmission.findMany({
       where: { userId },
-      orderBy: { submittedAt: "desc" },
-    });
+      orderBy: { submittedAt: 'desc' }
+    })
   }
 
-  static async findByUserIdAndGroupId(
-    userId: string,
-    groupId: string,
-  ): Promise<AlignmentSubmission[]> {
+  static async findByUserIdAndDate(userId: string, date: Date): Promise<AlignmentSubmission | null> {
+    const startOfDay = new Date(date)
+    startOfDay.setHours(0, 0, 0, 0)
+    
+    return prisma.alignmentSubmission.findUnique({
+      where: {
+        userId_date: {
+          userId,
+          date: startOfDay
+        }
+      }
+    })
+  }
+
+  static async findByGroupIdAndDate(groupId: string, date: Date): Promise<AlignmentSubmissionWithUser[]> {
+    const startOfDay = new Date(date)
+    startOfDay.setHours(0, 0, 0, 0)
+    
     return prisma.alignmentSubmission.findMany({
       where: {
-        userId,
-        groupId,
+        date: startOfDay,
+        user: {
+          groupId
+        }
       },
-      orderBy: { submittedAt: "desc" },
-    });
+      include: {
+        user: true
+      },
+      orderBy: { submittedAt: 'asc' }
+    })
   }
 
-  static async findTodaysSubmission(
-    userId: string,
-  ): Promise<AlignmentSubmission | null> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    return prisma.alignmentSubmission.findFirst({
-      where: {
+  static async create(userId: string, x: number, y: number, date: Date): Promise<AlignmentSubmission> {
+    const startOfDay = new Date(date)
+    startOfDay.setHours(0, 0, 0, 0)
+    
+    return prisma.alignmentSubmission.create({
+      data: {
         userId,
-        submittedAt: {
-          gte: today,
-          lt: tomorrow,
-        },
-      },
-    });
+        x,
+        y,
+        date: startOfDay
+      }
+    })
+  }
+
+  static async getTodaysSubmission(userId: string): Promise<AlignmentSubmission | null> {
+    const today = new Date()
+    return this.findByUserIdAndDate(userId, today)
+  }
+
+  static async hasSubmittedToday(userId: string): Promise<boolean> {
+    const submission = await this.getTodaysSubmission(userId)
+    return !!submission
   }
 }

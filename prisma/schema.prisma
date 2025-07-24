@@ -18,22 +18,26 @@ model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String?
+  image     String?
+  groupId   String?
   submissions AlignmentSubmission[]
   streak     UserStreak?
-  groupMemberships GroupMembership[]
   notifications Notification[]
+  
+  group     FriendGroup? @relation(fields: [groupId], references: [id])
 }
 
 model AlignmentSubmission {
   id        String   @id @default(cuid())
   userId    String
-  groupId   String?
-  x         Float
-  y         Float
+  x         Float    // -10 to +10
+  y         Float    // -10 to +10
+  date      DateTime @db.Date
   submittedAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id])
-  group     FriendGroup? @relation(fields: [groupId], references: [id])
+  
+  @@unique([userId, date])
 }
 
 model UserStreak {
@@ -46,20 +50,14 @@ model UserStreak {
 model FriendGroup {
   id        String   @id @default(cuid())
   name      String
+  code      String   @unique // Short human-readable code like "W4R5YZ"
   ownerId   String
-  members   GroupMembership[]
-  alignments AlignmentSubmission[]
+  createdAt DateTime @default(now())
+  
+  members   User[]
 }
 
-model GroupMembership {
-  id        String   @id @default(cuid())
-  groupId   String
-  userId    String
-  group     FriendGroup @relation(fields: [groupId], references: [id])
-  user      User        @relation(fields: [userId], references: [id])
-
-  @@unique([groupId, userId])
-}
+// Removed GroupMembership - users now directly belong to one group via User.groupId
 
 model Notification {
   id        String   @id @default(cuid())

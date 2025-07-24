@@ -1,0 +1,96 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+// Types
+interface TodaysSubmission {
+  hasSubmitted: boolean
+  submission: {
+    id: string
+    x: number
+    y: number
+    date: string
+    submittedAt: string
+  } | null
+}
+
+interface GroupSubmission {
+  id: string
+  x: number
+  y: number
+  user: {
+    id: string
+    name: string | null
+    email: string
+    image: string | null
+  }
+  submittedAt: string
+}
+
+// API Functions
+const alignmentApi = {
+  getTodaysSubmission: async (): Promise<TodaysSubmission> => {
+    const response = await fetch('/api/alignment/today')
+    if (!response.ok) {
+      throw new Error('Failed to fetch today\'s submission')
+    }
+    return response.json()
+  },
+
+  submitAlignment: async (x: number, y: number) => {
+    const response = await fetch('/api/alignment/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ x, y })
+    })
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error || 'Failed to submit alignment')
+    }
+    return response.json()
+  },
+
+  getGroupSubmissions: async (): Promise<{ submissions: GroupSubmission[] }> => {
+    const response = await fetch('/api/group/submissions')
+    if (!response.ok) {
+      throw new Error('Failed to fetch group submissions')
+    }
+    return response.json()
+  }
+}
+
+// Custom Hooks
+export function useTodaysSubmission() {
+  return useQuery({
+    queryKey: ['alignment', 'today'],
+    queryFn: alignmentApi.getTodaysSubmission,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  })
+}
+
+export function useSubmitAlignment() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: ({ x, y }: { x: number; y: number }) => 
+      alignmentApi.submitAlignment(x, y),
+    onSuccess: () => {
+      toast.success('Alignment submitted! 🎯')
+      // Invalidate and refetch related queries
+      queryClient.invalidateQueries({ queryKey: ['alignment'] })
+      queryClient.invalidateQueries({ queryKey: ['group'] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message)
+    }
+  })
+}
+
+export function useGroupSubmissions() {
+  return useQuery({
+    queryKey: ['group', 'submissions'],
+    queryFn: alignmentApi.getGroupSubmissions,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+  })
+} 

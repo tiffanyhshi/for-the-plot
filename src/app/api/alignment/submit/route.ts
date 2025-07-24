@@ -1,50 +1,48 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../../../../lib/auth";
-import {
-  AlignmentService,
-  AlignmentPoint,
-} from "../../../../lib/services/alignment";
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { AlignmentRepository } from '@/lib/repositories'
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
+    const session = await getServerSession(authOptions)
+    
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json();
-    const { x, y, groupId }: { x: number; y: number; groupId?: string } = body;
-
-    // Validate input
-    if (typeof x !== "number" || typeof y !== "number") {
-      return NextResponse.json(
-        { error: "Invalid coordinates. x and y must be numbers." },
-        { status: 400 },
-      );
+    const { x, y } = await request.json()
+    
+    // Validate coordinates
+    if (typeof x !== 'number' || typeof y !== 'number') {
+      return NextResponse.json({ error: 'x and y coordinates must be numbers' }, { status: 400 })
+    }
+    
+    if (x < -10 || x > 10 || y < -10 || y > 10) {
+      return NextResponse.json({ error: 'Coordinates must be between -10 and 10' }, { status: 400 })
     }
 
-    const point: AlignmentPoint = { x, y };
-    const result = await AlignmentService.submitAlignment(
-      session.user.id,
-      point,
-      groupId,
-    );
-
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+    // Check if user has already submitted today
+    const hasSubmitted = await AlignmentRepository.hasSubmittedToday(session.user.id)
+    
+    if (hasSubmitted) {
+      return NextResponse.json({ error: 'You have already submitted your alignment for today' }, { status: 400 })
     }
 
-    return NextResponse.json({
-      success: true,
-      submission: result.submission,
-    });
-  } catch (error) {
-    console.error("Error in alignment submission:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    // Create submission
+    const submission = await AlignmentRepository.create(session.user.id, x, y, new Date())
+    
+    return NextResponse.json({ 
+      submission: {
+        id: submission.id,
+        x: submission.x,
+        y: submission.y,
+        date: submission.date,
+        submittedAt: submission.submittedAt
+      }
+    })
+  } catch (error: unknown) {
+    console.error('Error submitting alignment:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
