@@ -61,102 +61,153 @@ export function AlignmentChart({
       {/* Chart Container */}
       <div
         className={cn(
-          "relative aspect-square bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-800 dark:to-gray-700 rounded-lg border-2 transition-all",
-          disabled
-            ? "border-gray-200 dark:border-gray-600"
-            : "border-gray-300 dark:border-gray-500 hover:border-purple-400 dark:hover:border-purple-500",
-          !disabled && "cursor-crosshair",
+          "relative aspect-square bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden",
+          disabled 
+            ? "cursor-default" 
+            : "cursor-crosshair hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-lg transition-all duration-200"
         )}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
+        {/* Background grid */}
+        <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle, rgba(100, 116, 139, 0.15) 1px, transparent 1px)", backgroundSize: "20px 20px"}}></div>
+        
+        {/* Quadrant backgrounds */}
+        <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20"></div>
+        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-gradient-to-bl from-purple-50/50 to-transparent dark:from-purple-950/20"></div>
+        <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-gradient-to-tr from-green-50/50 to-transparent dark:from-green-950/20"></div>
+        <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-to-tl from-orange-50/50 to-transparent dark:from-orange-950/20"></div>
+
         {/* Quadrant Labels */}
-        <div className="absolute top-3 left-3 text-xs font-medium text-gray-600 dark:text-gray-400 pointer-events-none">
-          📚 Structured
+        <div className="absolute top-4 left-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">📚</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Structured</span>
+          </div>
         </div>
-        <div className="absolute top-3 right-3 text-xs font-medium text-gray-600 dark:text-gray-400 pointer-events-none">
-          🎨 Creative
+        <div className="absolute top-4 right-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🎨</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Creative</span>
+          </div>
         </div>
-        <div className="absolute bottom-3 left-3 text-xs font-medium text-gray-600 dark:text-gray-400 pointer-events-none">
-          🏠 Introverted
+        <div className="absolute bottom-4 left-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🏠</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Introverted</span>
+          </div>
         </div>
-        <div className="absolute bottom-3 right-3 text-xs font-medium text-gray-600 dark:text-gray-400 pointer-events-none">
-          🎉 Extroverted
+        <div className="absolute bottom-4 right-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🎉</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Extroverted</span>
+          </div>
         </div>
 
-        {/* Grid Lines */}
-        <div className="absolute top-0 left-1/2 w-px h-full bg-gray-300 dark:bg-gray-600 pointer-events-none"></div>
-        <div className="absolute top-1/2 left-0 w-full h-px bg-gray-300 dark:bg-gray-600 pointer-events-none"></div>
+        {/* Main axis lines */}
+        <div className="absolute top-0 left-1/2 w-0.5 h-full bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
+        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
+
+        {/* Subtle grid lines */}
+        {[-5, 5].map((value) => (
+          <div key={`v-${value}`} className="absolute top-0 h-full w-px bg-slate-200 dark:bg-slate-700 pointer-events-none opacity-50" 
+               style={{ left: `${coordinateToPixel(value)}%` }} />
+        ))}
+        {[-5, 5].map((value) => (
+          <div key={`h-${value}`} className="absolute left-0 w-full h-px bg-slate-200 dark:bg-slate-700 pointer-events-none opacity-50" 
+               style={{ top: `${coordinateToPixel(value, true)}%` }} />
+        ))}
 
         {/* Axis Labels */}
-        <div className="absolute -bottom-6 left-0 text-xs text-gray-500 dark:text-gray-400">
+        <div className="absolute -bottom-8 left-2 text-xs font-mono text-slate-400 dark:text-slate-500">
           -10
         </div>
-        <div className="absolute -bottom-6 right-0 text-xs text-gray-500 dark:text-gray-400">
+        <div className="absolute -bottom-8 right-2 text-xs font-mono text-slate-400 dark:text-slate-500">
           +10
         </div>
-        <div className="absolute -left-8 top-0 text-xs text-gray-500 dark:text-gray-400">
+        <div className="absolute -left-8 top-2 text-xs font-mono text-slate-400 dark:text-slate-500">
           +10
         </div>
-        <div className="absolute -left-8 bottom-0 text-xs text-gray-500 dark:text-gray-400">
+        <div className="absolute -left-8 bottom-2 text-xs font-mono text-slate-400 dark:text-slate-500">
           -10
         </div>
 
         {/* Existing Points */}
-        {points.map((point, index) => (
-          <div
-            key={index}
-            className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full shadow-lg border-2 border-white dark:border-gray-800 z-10"
-            style={{
-              left: `${coordinateToPixel(point.x)}%`,
-              top: `${coordinateToPixel(point.y, true)}%`,
-              backgroundColor: point.user
-                ? `hsl(${(point.user.id.charCodeAt(0) * 137) % 360}, 70%, 50%)`
-                : "#8b5cf6",
-            }}
-            title={point.user?.name || `Point ${index + 1}`}
-          />
-        ))}
+        {points.map((point, index) => {
+          const hue = point.user ? (point.user.id.charCodeAt(0) * 137) % 360 : 220;
+          return (
+            <div
+              key={index}
+                             className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full border-2 border-white dark:border-slate-900 shadow-md z-10 transition-transform hover:scale-125"
+              style={{
+                left: `${coordinateToPixel(point.x)}%`,
+                top: `${coordinateToPixel(point.y, true)}%`,
+                backgroundColor: `hsl(${hue}, 65%, 55%)`,
+              }}
+              title={point.user?.name || `Position (${point.x}, ${point.y})`}
+            >
+              {/* Glow effect */}
+              <div 
+                className="absolute inset-0 rounded-full opacity-30 blur-sm"
+                style={{ backgroundColor: `hsl(${hue}, 65%, 55%)` }}
+              />
+            </div>
+          );
+        })}
 
         {/* Selected Point */}
         {selectedPoint && (
           <div
-            className="absolute w-5 h-5 -ml-2.5 -mt-2.5 bg-purple-500 rounded-full shadow-lg border-3 border-white dark:border-gray-800 z-20 animate-pulse"
+            className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white dark:border-slate-900 shadow-lg z-20 animate-pulse"
             style={{
               left: `${coordinateToPixel(selectedPoint.x)}%`,
               top: `${coordinateToPixel(selectedPoint.y, true)}%`,
+              background: "linear-gradient(135deg, rgb(59 130 246) 0%, rgb(99 102 241) 100%)",
             }}
-          />
+          >
+            {/* Enhanced glow effect */}
+            <div className="absolute inset-0 rounded-full bg-blue-500 opacity-40 blur-md scale-150" />
+          </div>
         )}
 
         {/* Hover Point */}
         {hoverPoint && !disabled && !selectedPoint && (
           <div
-            className="absolute w-3 h-3 -ml-1.5 -mt-1.5 bg-purple-400 rounded-full opacity-60 z-10 pointer-events-none"
+            className="absolute w-2 h-2 -ml-1 -mt-1 bg-blue-400 dark:bg-blue-500 rounded-full opacity-60 z-10 pointer-events-none border border-white dark:border-slate-900"
             style={{
               left: `${coordinateToPixel(hoverPoint.x)}%`,
               top: `${coordinateToPixel(hoverPoint.y, true)}%`,
             }}
           />
         )}
+
+        {/* Interactive overlay */}
+        {!disabled && (
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-purple-500/5 pointer-events-none opacity-0 hover:opacity-100 transition-opacity duration-300" />
+        )}
       </div>
 
       {/* Coordinate Display */}
       {(hoverPoint || selectedPoint) && (
-        <div className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
+        <div className="mt-4 flex justify-center">
           {selectedPoint ? (
-            <span className="font-medium">
-              Selected: ({selectedPoint.x.toFixed(1)},{" "}
-              {selectedPoint.y.toFixed(1)})
-            </span>
+                         <div className="inline-flex items-center gap-2 bg-white dark:bg-slate-800 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
+              <div className="w-2 h-2 rounded-full bg-blue-500" />
+              <span className="font-mono text-sm text-slate-700 dark:text-slate-300">
+                ({selectedPoint.x.toFixed(1)}, {selectedPoint.y.toFixed(1)})
+              </span>
+            </div>
           ) : (
-            <span>
-              ({hoverPoint?.x.toFixed(1)}, {hoverPoint?.y.toFixed(1)})
-            </span>
+            <div className="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-md">
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                ({hoverPoint?.x.toFixed(1)}, {hoverPoint?.y.toFixed(1)})
+              </span>
+            </div>
           )}
         </div>
       )}
     </div>
   );
 }
+ 
