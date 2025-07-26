@@ -79,12 +79,21 @@ export default function GroupPage() {
 
   if (isLoadingGroup) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 flex items-center justify-center">
+      <div
+        className="min-h-screen w-full flex items-center justify-center"
+        style={{
+          background:
+            "linear-gradient(135deg, rgb(250, 247, 255) 0%, rgb(243, 232, 255) 50%, rgb(236, 221, 255) 100%)",
+          position: "relative",
+        }}
+      >
         <div className="text-center">
-          <div className="w-12 h-12 bg-blue-100 dark:bg-blue-950/30 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <RefreshCw className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
+          <div className="w-12 h-12 bg-purple-100 dark:bg-purple-950/30 rounded-xl flex items-center justify-center mx-auto mb-4">
+            <RefreshCw className="w-6 h-6 animate-spin text-purple-600 dark:text-purple-400" />
           </div>
-          <p className="text-slate-600 dark:text-slate-400 font-medium">Loading group...</p>
+          <p className="text-slate-600 dark:text-slate-400 font-medium">
+            Loading group...
+          </p>
         </div>
       </div>
     );
@@ -93,23 +102,31 @@ export default function GroupPage() {
   // Show submission required message if user hasn't submitted today
   if (!hasSubmittedToday) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 flex items-center justify-center p-6">
+      <div
+        className="min-h-screen w-full flex items-center justify-center p-6"
+        style={{
+          background:
+            "linear-gradient(135deg, rgb(250, 247, 255) 0%, rgb(243, 232, 255) 50%, rgb(236, 221, 255) 100%)",
+          position: "relative",
+        }}
+      >
         <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 w-full max-w-md text-center">
           <CardHeader className="pb-6">
-            <div className="w-16 h-16 bg-orange-100 dark:bg-orange-950/30 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <Target className="w-8 h-8 text-orange-600 dark:text-orange-400" />
+            <div className="w-16 h-16 bg-pink-100 dark:bg-pink-950/30 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+              <Target className="w-8 h-8 text-pink-600 dark:text-pink-400" />
             </div>
             <CardTitle className="text-2xl font-bold text-slate-900 dark:text-white">
               Submit first!
             </CardTitle>
             <CardDescription className="text-slate-600 dark:text-slate-400 text-lg">
-              You need to submit your daily alignment before viewing the group chart
+              You need to submit your daily alignment before viewing the group
+              chart
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button
               onClick={() => router.push("/app")}
-              className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
+              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
             >
               <Target className="w-5 h-5 mr-2" />
               Submit Today&apos;s Alignment
@@ -127,26 +144,38 @@ export default function GroupPage() {
       groupSubmissions?.submissions.map((submission) => ({
         x: submission.x,
         y: submission.y,
+        color: submission.user.color || "#3B82F6",
         user: submission.user,
       })) || [];
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800">
+      <div
+        className="min-h-screen w-full"
+        style={{
+          background:
+            "linear-gradient(135deg, rgb(250, 247, 255) 0%, rgb(243, 232, 255) 50%, rgb(236, 221, 255) 100%)",
+          position: "relative",
+        }}
+      >
         {/* Header */}
-        <header className="border-b border-slate-200/60 dark:border-slate-800/60 backdrop-blur-xl bg-white/80 dark:bg-slate-950/80 sticky top-0 z-50">
+        <header className="border-b border-purple-200/60 dark:border-purple-800/60 backdrop-blur-xl bg-white/90 dark:bg-purple-950/90 sticky top-0 z-50">
           <div className="container mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+              <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
                 <Users className="w-4 h-4 text-white" />
               </div>
-              <span className="font-semibold text-xl text-slate-900 dark:text-white">{group.name}</span>
+              <span className="font-semibold text-xl text-slate-900 dark:text-white">
+                {group.name}
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-center bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
                 <div
                   className={cn(
                     "font-mono text-sm px-3 py-1 transition-all duration-200 cursor-pointer select-none",
-                    showCode ? "text-slate-900 dark:text-white" : "blur-sm text-slate-500"
+                    showCode
+                      ? "text-slate-900 dark:text-white"
+                      : "blur-sm text-slate-500",
                   )}
                   onClick={() => copyGroupCode(group.code)}
                   title="Click to copy"
@@ -186,12 +215,15 @@ export default function GroupPage() {
               <Users className="w-4 h-4" />
               Group View
             </div>
-            
+
             <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4 leading-tight">
               Today&apos;s
-              <span className="bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent"> Group Alignment</span>
+              <span className="bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+                {" "}
+                Group Alignment
+              </span>
             </h1>
-            
+
             <p className="text-xl text-slate-600 dark:text-slate-400">
               {points.length > 0
                 ? `${points.length} member${points.length !== 1 ? "s" : ""} submitted today`
@@ -222,7 +254,9 @@ export default function GroupPage() {
                   <div className="aspect-square flex items-center justify-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700">
                     <div className="text-center">
                       <RefreshCw className="w-8 h-8 animate-spin text-slate-400 mx-auto mb-3" />
-                      <p className="text-sm text-slate-500 dark:text-slate-400">Loading submissions...</p>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        Loading submissions...
+                      </p>
                     </div>
                   </div>
                 ) : (
@@ -245,11 +279,15 @@ export default function GroupPage() {
                           Group Members
                         </CardTitle>
                         <CardDescription className="text-slate-600 dark:text-slate-400">
-                          {group.members.length} member{group.members.length !== 1 ? "s" : ""} total
+                          {group.members.length} member
+                          {group.members.length !== 1 ? "s" : ""} total
                         </CardDescription>
                       </div>
                     </div>
-                    <Badge variant="outline" className="border-slate-300 dark:border-slate-600">
+                    <Badge
+                      variant="outline"
+                      className="border-slate-300 dark:border-slate-600"
+                    >
                       {points.length}/{group.members.length} submitted
                     </Badge>
                   </div>
@@ -260,23 +298,28 @@ export default function GroupPage() {
                       const hasSubmitted = points.some(
                         (p) => p.user?.id === member.id,
                       );
-                      const userPoint = points.find(p => p.user?.id === member.id);
-                      const hue = member.id ? (member.id.charCodeAt(0) * 137) % 360 : 220;
-                      
+                      const userPoint = points.find(
+                        (p) => p.user?.id === member.id,
+                      );
+                      const hue = member.id
+                        ? (member.id.charCodeAt(0) * 137) % 360
+                        : 220;
+
                       return (
                         <div
                           key={member.id}
                           className={cn(
                             "flex items-center gap-4 p-4 rounded-xl border transition-all duration-200",
-                            hasSubmitted 
-                              ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800" 
-                              : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700"
+                            hasSubmitted
+                              ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
+                              : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700",
                           )}
                         >
                           <div
-                                                         className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
+                            className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
                             style={{
-                              background: `hsl(${hue}, 65%, 55%)`,
+                              background:
+                                userPoint?.color || `hsl(${hue}, 65%, 55%)`,
                             }}
                           >
                             {member.name?.charAt(0) || member.email.charAt(0)}
@@ -286,10 +329,7 @@ export default function GroupPage() {
                               {member.name || "Anonymous"}
                             </p>
                             <p className="text-sm text-slate-500 dark:text-slate-400 truncate">
-                              {hasSubmitted && userPoint 
-                                ? `Position: (${userPoint.x}, ${userPoint.y})`
-                                : member.email
-                              }
+                              {member.email}
                             </p>
                           </div>
                           <Badge
@@ -332,7 +372,7 @@ export default function GroupPage() {
                 </Button>
                 <Button
                   onClick={() => copyGroupCode(group.code)}
-                                     className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md hover:shadow-lg transition-all duration-200"
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md hover:shadow-lg transition-all duration-200"
                 >
                   <Share2 className="w-4 h-4 mr-2" />
                   Share
@@ -347,15 +387,26 @@ export default function GroupPage() {
 
   // Show join/create group interface if user is not in a group
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800">
+    <div
+      className="min-h-screen w-full overflow-x-hidden"
+      style={{
+        background:
+          "linear-gradient(135deg, rgb(250, 247, 255) 0%, rgb(243, 232, 255) 50%, rgb(236, 221, 255) 100%)",
+        position: "relative",
+        margin: 0,
+        padding: 0,
+      }}
+    >
       {/* Header */}
-      <header className="border-b border-slate-200/60 dark:border-slate-800/60 backdrop-blur-xl bg-white/80 dark:bg-slate-950/80 sticky top-0 z-50">
+      <header className="border-b border-purple-200/60 dark:border-purple-800/60 backdrop-blur-xl bg-white/90 dark:bg-purple-950/90 sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
               <Users className="w-4 h-4 text-white" />
             </div>
-            <span className="font-semibold text-xl text-slate-900 dark:text-white">For The Plot</span>
+            <span className="font-semibold text-xl text-slate-900 dark:text-white">
+              For The Plot
+            </span>
           </div>
         </div>
       </header>
@@ -367,14 +418,18 @@ export default function GroupPage() {
             <Sparkles className="w-4 h-4" />
             Join or Create
           </div>
-          
+
           <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">
             Ready to align
-            <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent"> with friends?</span>
+            <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+              {" "}
+              with friends?
+            </span>
           </h1>
-          
+
           <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-            Join an existing group or create a new one to start comparing alignments and discovering patterns together
+            Join an existing group or create a new one to start comparing
+            alignments and discovering patterns together
           </p>
         </div>
 
@@ -409,7 +464,7 @@ export default function GroupPage() {
               <Button
                 onClick={handleJoinGroup}
                 disabled={!groupCode.trim() || joinGroupMutation.isPending}
-                className="bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
+                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
               >
                 {joinGroupMutation.isPending ? (
                   <>
@@ -460,7 +515,7 @@ export default function GroupPage() {
                 <Button
                   variant="outline"
                   onClick={() => setShowCreateForm(true)}
-                  className="w-full border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 py-3 text-lg"
+                  className="w-full border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 py-3 text-lg text-slate-700 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300"
                 >
                   <Plus className="w-5 h-5 mr-2" />
                   Create a New Group
@@ -490,7 +545,7 @@ export default function GroupPage() {
                       disabled={
                         !newGroupName.trim() || createGroupMutation.isPending
                       }
-                                             className="bg-gradient-to-r from-green-500 to-blue-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex-1"
+                      className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex-1"
                     >
                       {createGroupMutation.isPending ? (
                         <>
@@ -515,7 +570,7 @@ export default function GroupPage() {
             <Button
               variant="outline"
               onClick={() => router.push("/app")}
-              className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Submission

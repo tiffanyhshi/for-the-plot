@@ -24,6 +24,7 @@ interface GroupSubmission {
     name: string | null;
     email: string;
     image: string | null;
+    color: string | null;
   };
   submittedAt: string;
 }

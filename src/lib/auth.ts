@@ -1,24 +1,64 @@
 import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "./db";
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      authorization: {
+        params: {
+          prompt: "consent",
+          access_type: "offline",
+          response_type: "code",
+        },
+      },
     }),
   ],
+  debug: process.env.NODE_ENV === "development",
   callbacks: {
-    session: async ({ session, token }) => {
-      if (session?.user && token?.sub) {
-        session.user.id = token.sub;
+    async signIn({ user, account, profile }) {
+      // Custom user creation/update logic
+      if (account?.provider === "google" && user.email) {
+        try {
+          const existingUser = await prisma.user.findUnique({
+            where: { email: user.email },
+          });
+
+          if (!existingUser) {
+            await prisma.user.create({
+              data: {
+                email: user.email,
+                name: user.name,
+                image: user.image,
+              },
+            });
+          }
+          return true;
+        } catch (error) {
+          console.error("Database error during sign in:", error);
+          return true; // Allow sign in even if DB fails
+        }
+      }
+      return true;
+    },
+    async session({ session, token }) {
+      if (session?.user?.email) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { email: session.user.email },
+          });
+          if (dbUser) {
+            session.user.id = dbUser.id;
+          }
+        } catch (error) {
+          console.error("Database error during session:", error);
+        }
       }
       return session;
     },
-    jwt: async ({ user, token }) => {
+    async jwt({ token, user }) {
       if (user) {
         token.uid = user.id;
       }
@@ -29,9 +69,4 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   secret: process.env.NEXTAUTH_SECRET,
-  pages: {
-    signIn: "/auth/signin",
-    error: "/auth/error",
-    newUser: "/app", // Redirect here after first sign up
-  },
 };

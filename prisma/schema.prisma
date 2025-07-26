@@ -19,6 +19,7 @@ model User {
   email     String   @unique
   name      String?
   image     String?
+  color     String?  // User's chosen color
   groupId   String?
   submissions AlignmentSubmission[]
   streak     UserStreak?
@@ -36,8 +37,20 @@ model AlignmentSubmission {
   submittedAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id])
+  dailyAxes DailyAlignmentAxes? @relation(fields: [date], references: [date])
   
   @@unique([userId, date])
+}
+
+model DailyAlignmentAxes {
+  date            DateTime @id @db.Date
+  xNegativeLabel  String
+  xPositiveLabel  String
+  yNegativeLabel  String
+  yPositiveLabel  String
+  createdAt       DateTime @default(now())
+  
+  submissions     AlignmentSubmission[]
 }
 
 model UserStreak {

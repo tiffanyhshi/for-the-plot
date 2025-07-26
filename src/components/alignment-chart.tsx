@@ -3,24 +3,50 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-interface AlignmentChartProps {
+export interface AlignmentChartProps {
   onPointSelect?: (x: number, y: number) => void;
   selectedPoint?: { x: number; y: number } | null;
+  selectedColor?: string;
   points?: Array<{
     x: number;
     y: number;
-    user?: { name?: string; image?: string; id: string };
+    color: string;
+    user?: { id: string; name?: string | null; color?: string | null };
   }>;
   disabled?: boolean;
   className?: string;
+  dailyAxes?: {
+    xNegativeLabel: string;
+    xPositiveLabel: string;
+    yNegativeLabel: string;
+    yPositiveLabel: string;
+  };
 }
+
+const COLORS = [
+  "#3B82F6", // blue
+  "#10B981", // green
+  "#8B5CF6", // purple
+  "#EC4899", // pink
+  "#F59E0B", // amber
+  "#EF4444", // red
+  "#6366F1", // indigo
+  "#14B8A6", // teal
+];
 
 export function AlignmentChart({
   onPointSelect,
   selectedPoint,
+  selectedColor = COLORS[0],
   points = [],
   disabled = false,
   className,
+  dailyAxes = {
+    xNegativeLabel: "Structured",
+    xPositiveLabel: "Creative",
+    yNegativeLabel: "Introverted",
+    yPositiveLabel: "Extroverted",
+  },
 }: AlignmentChartProps) {
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(
     null,
@@ -57,157 +83,145 @@ export function AlignmentChart({
   };
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative p-8", className)}>
       {/* Chart Container */}
       <div
         className={cn(
           "relative aspect-square bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden",
-          disabled 
-            ? "cursor-default" 
-            : "cursor-crosshair hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-lg transition-all duration-200"
+          disabled
+            ? "cursor-default"
+            : "cursor-crosshair hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-lg transition-all duration-200",
         )}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
         {/* Background grid */}
-        <div className="absolute inset-0 opacity-30" style={{backgroundImage: "radial-gradient(circle, rgba(100, 116, 139, 0.15) 1px, transparent 1px)", backgroundSize: "20px 20px"}}></div>
-        
+        <div
+          className="absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle, rgba(100, 116, 139, 0.15) 1px, transparent 1px)",
+            backgroundSize: "20px 20px",
+          }}
+        ></div>
+
         {/* Quadrant backgrounds */}
         <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20"></div>
         <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-gradient-to-bl from-purple-50/50 to-transparent dark:from-purple-950/20"></div>
         <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-gradient-to-tr from-green-50/50 to-transparent dark:from-green-950/20"></div>
-        <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-to-tl from-orange-50/50 to-transparent dark:from-orange-950/20"></div>
+        <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-to-tl from-pink-50/50 to-transparent dark:from-pink-950/20"></div>
 
-        {/* Quadrant Labels */}
-        <div className="absolute top-4 left-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">📚</span>
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Structured</span>
-          </div>
-        </div>
-        <div className="absolute top-4 right-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">🎨</span>
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Creative</span>
-          </div>
-        </div>
-        <div className="absolute bottom-4 left-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">🏠</span>
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Introverted</span>
-          </div>
-        </div>
-        <div className="absolute bottom-4 right-4 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded-lg shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">🎉</span>
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Extroverted</span>
-          </div>
-        </div>
-
-        {/* Main axis lines */}
-        <div className="absolute top-0 left-1/2 w-0.5 h-full bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
+        {/* Axis Lines with Labels and Arrowheads */}
+        {/* X-axis line */}
         <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
 
-        {/* Subtle grid lines */}
-        {[-5, 5].map((value) => (
-          <div key={`v-${value}`} className="absolute top-0 h-full w-px bg-slate-200 dark:bg-slate-700 pointer-events-none opacity-50" 
-               style={{ left: `${coordinateToPixel(value)}%` }} />
-        ))}
-        {[-5, 5].map((value) => (
-          <div key={`h-${value}`} className="absolute left-0 w-full h-px bg-slate-200 dark:bg-slate-700 pointer-events-none opacity-50" 
-               style={{ top: `${coordinateToPixel(value, true)}%` }} />
-        ))}
+        {/* Y-axis line */}
+        <div className="absolute top-0 left-1/2 w-0.5 h-full bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
 
-        {/* Axis Labels */}
-        <div className="absolute -bottom-8 left-2 text-xs font-mono text-slate-400 dark:text-slate-500">
-          -10
-        </div>
-        <div className="absolute -bottom-8 right-2 text-xs font-mono text-slate-400 dark:text-slate-500">
-          +10
-        </div>
-        <div className="absolute -left-8 top-2 text-xs font-mono text-slate-400 dark:text-slate-500">
-          +10
-        </div>
-        <div className="absolute -left-8 bottom-2 text-xs font-mono text-slate-400 dark:text-slate-500">
-          -10
+        {/* Extended axis lines with labels */}
+        {/* X-axis negative (left) */}
+        <div className="absolute top-1/2 left-0 w-1/2 h-px bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
+          {/* Label */}
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+            {dailyAxes.xNegativeLabel}
+          </div>
         </div>
 
-        {/* Existing Points */}
+        {/* X-axis positive (right) */}
+        <div className="absolute top-1/2 right-0 w-1/2 h-px bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
+          {/* Label */}
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+            {dailyAxes.xPositiveLabel}
+          </div>
+        </div>
+
+        {/* Y-axis positive (top) */}
+        <div className="absolute top-0 left-1/2 w-px h-1/2 bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
+          {/* Label */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+            {dailyAxes.yPositiveLabel}
+          </div>
+        </div>
+
+        {/* Y-axis negative (bottom) */}
+        <div className="absolute bottom-0 left-1/2 w-px h-1/2 bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
+          {/* Label */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+            {dailyAxes.yNegativeLabel}
+          </div>
+        </div>
+
+        {/* Data points */}
         {points.map((point, index) => {
-          const hue = point.user ? (point.user.id.charCodeAt(0) * 137) % 360 : 220;
+          const pointColor =
+            (point.user && "color" in point.user
+              ? point.user.color
+              : undefined) ||
+            point.color ||
+            `hsl(${(point.user?.id.charCodeAt(0) * 137) % 360}, 65%, 55%)`;
+          const firstName = point.user?.name?.split(" ")[0] || "Anonymous";
+
           return (
             <div
               key={index}
-                             className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full border-2 border-white dark:border-slate-900 shadow-md z-10 transition-transform hover:scale-125"
+              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
               style={{
                 left: `${coordinateToPixel(point.x)}%`,
                 top: `${coordinateToPixel(point.y, true)}%`,
-                backgroundColor: `hsl(${hue}, 65%, 55%)`,
               }}
-              title={point.user?.name || `Position (${point.x}, ${point.y})`}
             >
-              {/* Glow effect */}
-              <div 
-                className="absolute inset-0 rounded-full opacity-30 blur-sm"
-                style={{ backgroundColor: `hsl(${hue}, 65%, 55%)` }}
+              {/* Point circle */}
+              <div
+                className="w-3 h-3 rounded-full shadow-lg hover:scale-110 transition-transform duration-200"
+                style={{
+                  backgroundColor: pointColor,
+                }}
+                title={point.user?.name || "Anonymous"}
               />
+
+              {/* First name label */}
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded text-xs font-medium text-slate-700 dark:text-slate-300 shadow-sm whitespace-nowrap">
+                {firstName}
+              </div>
+
+              {/* Hover tooltip with full name */}
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                {point.user?.name || "Anonymous"}
+              </div>
             </div>
           );
         })}
 
-        {/* Selected Point */}
+        {/* Selected point */}
         {selectedPoint && (
           <div
-            className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white dark:border-slate-900 shadow-lg z-20 animate-pulse"
+            className="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-lg pointer-events-none animate-pulse"
             style={{
               left: `${coordinateToPixel(selectedPoint.x)}%`,
               top: `${coordinateToPixel(selectedPoint.y, true)}%`,
-              background: "linear-gradient(135deg, rgb(59 130 246) 0%, rgb(99 102 241) 100%)",
-            }}
-          >
-            {/* Enhanced glow effect */}
-            <div className="absolute inset-0 rounded-full bg-blue-500 opacity-40 blur-md scale-150" />
-          </div>
-        )}
-
-        {/* Hover Point */}
-        {hoverPoint && !disabled && !selectedPoint && (
-          <div
-            className="absolute w-2 h-2 -ml-1 -mt-1 bg-blue-400 dark:bg-blue-500 rounded-full opacity-60 z-10 pointer-events-none border border-white dark:border-slate-900"
-            style={{
-              left: `${coordinateToPixel(hoverPoint.x)}%`,
-              top: `${coordinateToPixel(hoverPoint.y, true)}%`,
+              backgroundColor: selectedColor,
             }}
           />
         )}
 
-        {/* Interactive overlay */}
-        {!disabled && (
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-purple-500/5 pointer-events-none opacity-0 hover:opacity-100 transition-opacity duration-300" />
+        {/* Hover point */}
+        {hoverPoint && !disabled && (
+          <div
+            className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-400 bg-white/80 pointer-events-none"
+            style={{
+              left: `${coordinateToPixel(hoverPoint.x)}%`,
+              top: `${coordinateToPixel(hoverPoint.y, true)}%`,
+            }}
+          >
+            {/* Preview dot */}
+            <div
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: selectedColor }}
+            />
+          </div>
         )}
       </div>
-
-      {/* Coordinate Display */}
-      {(hoverPoint || selectedPoint) && (
-        <div className="mt-4 flex justify-center">
-          {selectedPoint ? (
-                         <div className="inline-flex items-center gap-2 bg-white dark:bg-slate-800 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
-              <div className="w-2 h-2 rounded-full bg-blue-500" />
-              <span className="font-mono text-sm text-slate-700 dark:text-slate-300">
-                ({selectedPoint.x.toFixed(1)}, {selectedPoint.y.toFixed(1)})
-              </span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-md">
-              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                ({hoverPoint?.x.toFixed(1)}, {hoverPoint?.y.toFixed(1)})
-              </span>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
- 

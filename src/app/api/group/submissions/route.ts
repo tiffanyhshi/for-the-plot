@@ -39,6 +39,7 @@ export async function GET() {
           name: submission.user.name,
           email: submission.user.email,
           image: submission.user.image,
+          color: submission.user.color,
         },
         submittedAt: submission.submittedAt,
       })),
