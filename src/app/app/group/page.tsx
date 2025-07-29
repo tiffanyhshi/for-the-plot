@@ -552,7 +552,8 @@ export default function GroupPage() {
               <Button
                 onClick={handleJoinGroup}
                 disabled={!groupCode.trim() || joinGroupMutation.isPending}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
+                variant="outline"
+                className="w-full py-3 text-lg font-medium border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-200"
               >
                 {joinGroupMutation.isPending ? (
                   <>
@@ -603,7 +604,7 @@ export default function GroupPage() {
                 <Button
                   variant="outline"
                   onClick={() => setShowCreateForm(true)}
-                  className="w-full border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 py-3 text-lg text-slate-700 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300"
+                  className="w-full border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent py-3 text-lg transition-all duration-200"
                 >
                   <Plus className="w-5 h-5 mr-2" />
                   Create a New Group
@@ -633,7 +634,8 @@ export default function GroupPage() {
                       disabled={
                         !newGroupName.trim() || createGroupMutation.isPending
                       }
-                      className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex-1"
+                      variant="outline"
+                      className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
                     >
                       {createGroupMutation.isPending ? (
                         <>

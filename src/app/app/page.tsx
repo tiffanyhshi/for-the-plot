@@ -331,7 +331,12 @@ export default function DashboardPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-xl">
+                <div
+                  className="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold text-xl shadow-lg"
+                  style={{
+                    background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}60)`,
+                  }}
+                >
                   {userProfile?.name?.charAt(0)?.toUpperCase() ||
                     session?.user?.name?.charAt(0)?.toUpperCase() ||
                     "U"}
@@ -689,24 +694,14 @@ export default function DashboardPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-4">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => copyGroupCode(currentGroup.group.code)}
-                    >
-                      <Copy className="w-4 h-4 mr-2" />
-                      Copy Code
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => copyShareableLink(currentGroup.group.code)}
-                    >
-                      <Share className="w-4 h-4 mr-2" />
-                      Copy Link
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyGroupCode(currentGroup.group.code)}
+                  >
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy Code
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -844,7 +839,8 @@ export default function DashboardPage() {
                 <Button
                   onClick={handleJoinGroup}
                   disabled={!groupCode.trim() || isJoining}
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white w-full"
+                  variant="outline"
+                  className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
                 >
                   {isJoining ? (
                     <>
@@ -885,7 +881,8 @@ export default function DashboardPage() {
                     <Button
                       onClick={handleCreateGroup}
                       disabled={!groupName.trim() || isCreating}
-                      className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
+                      className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
+                      variant="outline"
                     >
                       {isCreating ? (
                         <>
