@@ -121,33 +121,45 @@ export function AlignmentChart({
 
         {/* Extended axis lines with labels */}
         {/* X-axis negative (left) */}
-        <div className="absolute top-1/2 left-0 w-1/2 h-px bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
-          {/* Label */}
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+        <div className="absolute top-1/2 left-0 w-1/2 h-px pointer-events-none">
+          {/* Line segments with gap for label */}
+          <div className="absolute left-0 top-0 w-4 h-px bg-slate-400/60 dark:bg-slate-500/60"></div>
+          <div className="absolute right-0 top-0 h-px bg-slate-400/60 dark:bg-slate-500/60" style={{ width: 'calc(50% - 16px)' }}></div>
+          {/* Label with background */}
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
             {dailyAxes.xNegativeLabel}
           </div>
         </div>
 
         {/* X-axis positive (right) */}
-        <div className="absolute top-1/2 right-0 w-1/2 h-px bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
-          {/* Label */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+        <div className="absolute top-1/2 right-0 w-1/2 h-px pointer-events-none">
+          {/* Line segments with gap for label */}
+          <div className="absolute right-0 top-0 w-4 h-px bg-slate-400/60 dark:bg-slate-500/60"></div>
+          <div className="absolute left-0 top-0 h-px bg-slate-400/60 dark:bg-slate-500/60" style={{ width: 'calc(50% - 16px)' }}></div>
+          {/* Label with background */}
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
             {dailyAxes.xPositiveLabel}
           </div>
         </div>
 
         {/* Y-axis positive (top) */}
-        <div className="absolute top-0 left-1/2 w-px h-1/2 bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
-          {/* Label */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+        <div className="absolute top-0 left-1/2 w-px h-1/2 pointer-events-none">
+          {/* Line segments with gap for label */}
+          <div className="absolute top-0 left-0 w-px h-4 bg-slate-400/60 dark:bg-slate-500/60"></div>
+          <div className="absolute bottom-0 left-0 w-px bg-slate-400/60 dark:bg-slate-500/60" style={{ height: 'calc(50% - 16px)' }}></div>
+          {/* Label with background */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
             {dailyAxes.yPositiveLabel}
           </div>
         </div>
 
         {/* Y-axis negative (bottom) */}
-        <div className="absolute bottom-0 left-1/2 w-px h-1/2 bg-slate-400/60 dark:bg-slate-500/60 pointer-events-none">
-          {/* Label */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200">
+        <div className="absolute bottom-0 left-1/2 w-px h-1/2 pointer-events-none">
+          {/* Line segments with gap for label */}
+          <div className="absolute bottom-0 left-0 w-px h-4 bg-slate-400/60 dark:bg-slate-500/60"></div>
+          <div className="absolute top-0 left-0 w-px bg-slate-400/60 dark:bg-slate-500/60" style={{ height: 'calc(50% - 16px)' }}></div>
+          {/* Label with background */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
             {dailyAxes.yNegativeLabel}
           </div>
         </div>
