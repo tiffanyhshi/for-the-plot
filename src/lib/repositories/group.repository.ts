@@ -72,6 +72,18 @@ export class GroupRepository {
     return code!;
   }
 
+  static async findUserGroupMembership(
+    userId: string,
+    groupId: string,
+  ): Promise<User | null> {
+    return prisma.user.findFirst({
+      where: {
+        id: userId,
+        groupId: groupId,
+      },
+    });
+  }
+
   static async joinUserToGroup(userId: string, groupId: string): Promise<User> {
     return prisma.user.update({
       where: { id: userId },

@@ -274,11 +274,28 @@ export default function GroupPage() {
                     </div>
                   </div>
                 ) : (
-                  <AlignmentChart
-                    points={points}
-                    disabled={true}
-                    dailyAxes={dailyAxes}
-                  />
+                  <div className="relative">
+                    <AlignmentChart
+                      points={points}
+                      disabled={true}
+                      dailyAxes={dailyAxes}
+                      className={cn(!hasSubmittedToday && "blur-md")}
+                    />
+                    {!hasSubmittedToday && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-6 text-center border border-slate-200 dark:border-slate-700 max-w-sm">
+                          <Target className="w-8 h-8 mx-auto mb-3 text-slate-400" />
+                          <h3 className="font-semibold text-slate-900 dark:text-white mb-2">
+                            Submit Your Alignment First
+                          </h3>
+                          <p className="text-slate-600 dark:text-slate-400 text-sm">
+                            You need to submit your alignment for today before
+                            you can see your group&apos;s results.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -306,82 +323,103 @@ export default function GroupPage() {
                       variant="outline"
                       className="border-slate-300 dark:border-slate-600"
                     >
-                      {points.length}/{group.members.length} submitted
+                      {hasSubmittedToday ? points.length : "?"}/{" "}
+                      {group.members.length} submitted
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
-                    {group.members.map((member) => {
-                      const hasSubmitted = points.some(
-                        (p) => p.user?.id === member.id,
-                      );
-                      const userPoint = points.find(
-                        (p) => p.user?.id === member.id,
-                      );
-                      // Generate a deterministic RGB color based on member ID
-                      const generateRGBColor = (id: string) => {
-                        const hash = id.charCodeAt(0) * 137;
-                        const r = (hash % 155) + 100; // 100-255 range
-                        const g = ((hash * 2) % 155) + 100;
-                        const b = ((hash * 3) % 155) + 100;
-                        return `rgb(${r}, ${g}, ${b})`;
-                      };
+                  <div className="relative">
+                    <div
+                      className={cn(
+                        "space-y-3",
+                        !hasSubmittedToday && "blur-sm",
+                      )}
+                    >
+                      {group.members.map((member) => {
+                        const hasSubmitted = points.some(
+                          (p) => p.user?.id === member.id,
+                        );
+                        const userPoint = points.find(
+                          (p) => p.user?.id === member.id,
+                        );
+                        // Generate a deterministic RGB color based on member ID
+                        const generateRGBColor = (id: string) => {
+                          const hash = id.charCodeAt(0) * 137;
+                          const r = (hash % 155) + 100; // 100-255 range
+                          const g = ((hash * 2) % 155) + 100;
+                          const b = ((hash * 3) % 155) + 100;
+                          return `rgb(${r}, ${g}, ${b})`;
+                        };
 
-                      return (
-                        <div
-                          key={member.id}
-                          className={cn(
-                            "flex items-center gap-4 p-4 rounded-xl border transition-all duration-200",
-                            hasSubmitted
-                              ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
-                              : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700",
-                          )}
-                        >
+                        return (
                           <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
-                            style={{
-                              background:
-                                userPoint?.color ||
-                                (member.id
-                                  ? generateRGBColor(member.id)
-                                  : "#3B82F6"),
-                            }}
-                          >
-                            {member.name?.charAt(0) || member.email.charAt(0)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-slate-900 dark:text-white truncate">
-                              {member.name || "Anonymous"}
-                            </p>
-                            <p className="text-sm text-slate-500 dark:text-slate-400 truncate">
-                              {member.email}
-                            </p>
-                          </div>
-                          <Badge
-                            variant={hasSubmitted ? "default" : "secondary"}
+                            key={member.id}
                             className={cn(
-                              "text-xs font-medium",
+                              "flex items-center gap-4 p-4 rounded-xl border transition-all duration-200",
                               hasSubmitted
-                                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800"
-                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700",
+                                ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
+                                : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700",
                             )}
                           >
-                            {hasSubmitted ? (
-                              <>
-                                <CheckCircle className="w-3 h-3 mr-1" />
-                                Submitted
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="w-3 h-3 mr-1" />
-                                Pending
-                              </>
-                            )}
-                          </Badge>
+                            <div
+                              className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
+                              style={{
+                                background:
+                                  userPoint?.color ||
+                                  (member.id
+                                    ? generateRGBColor(member.id)
+                                    : "#3B82F6"),
+                              }}
+                            >
+                              {member.name?.charAt(0) || member.email.charAt(0)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-slate-900 dark:text-white truncate">
+                                {member.name || "Anonymous"}
+                              </p>
+                              <p className="text-sm text-slate-500 dark:text-slate-400 truncate">
+                                {member.email}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={hasSubmitted ? "default" : "secondary"}
+                              className={cn(
+                                "text-xs font-medium",
+                                hasSubmitted
+                                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800"
+                                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700",
+                              )}
+                            >
+                              {hasSubmittedToday ? (
+                                hasSubmitted ? (
+                                  <>
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    Submitted
+                                  </>
+                                ) : (
+                                  <>
+                                    <Clock className="w-3 h-3 mr-1" />
+                                    Pending
+                                  </>
+                                )
+                              ) : (
+                                "???"
+                              )}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {!hasSubmittedToday && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-4 text-center border border-slate-200 dark:border-slate-700">
+                          <div className="text-slate-600 dark:text-slate-400 text-sm">
+                            Submit your alignment to see member details
+                          </div>
                         </div>
-                      );
-                    })}
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

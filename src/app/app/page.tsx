@@ -16,6 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { AlignmentChart } from "@/components/alignment-chart";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
   CheckCircle,
   RefreshCw,
   Target,
@@ -105,26 +112,71 @@ export default function DashboardPage() {
   // Get user color from profile
   const selectedColor = userProfile?.color || "#3B82F6";
 
+  // Handle URL parameters for auto-join success/error
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinedGroup = urlParams.get("joined");
+    const joinError = urlParams.get("error");
+
+    if (joinedGroup) {
+      toast.success(`Successfully joined "${joinedGroup}"! 🎉`);
+      // Clean up URL
+      window.history.replaceState({}, "", "/app");
+    } else if (joinError) {
+      const errorMessages = {
+        "invalid-code": "Invalid group code. Please check the link.",
+        "join-failed": "Failed to join group. Please try again.",
+      };
+      const message =
+        errorMessages[joinError as keyof typeof errorMessages] ||
+        "Something went wrong.";
+      toast.error(message);
+      // Clean up URL
+      window.history.replaceState({}, "", "/app");
+    }
+  }, []);
+
   const [groupCode, setGroupCode] = useState("");
   const [groupName, setGroupName] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
+
+  // Success modal state
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [createdGroup, setCreatedGroup] = useState<{
+    id: string;
+    name: string;
+    code: string;
+  } | null>(null);
 
   const hasSubmittedToday = todaysSubmission?.hasSubmitted;
   const isSubmitting = submitMutation.isPending;
 
   // Handle profile save
   const handleSaveProfile = () => {
-    updateProfileMutation.mutate(
-      {
-        name: editName.trim() || null,
-        color: editColor,
-      },
-      {
+    const updateData: { name?: string; color?: string } = {};
+
+    // Only include name if it has changed
+    const trimmedName = editName.trim();
+    if (trimmedName !== (userProfile?.name || "")) {
+      updateData.name = trimmedName || null;
+    }
+
+    // Only include color if it has changed
+    if (editColor !== (userProfile?.color || "#3B82F6")) {
+      updateData.color = editColor;
+    }
+
+    // Only submit if something has changed
+    if (Object.keys(updateData).length > 0) {
+      updateProfileMutation.mutate(updateData, {
         onSuccess: () => {
           setIsEditingProfile(false);
         },
-      },
-    );
+      });
+    } else {
+      // Nothing changed, just close the form
+      setIsEditingProfile(false);
+    }
   };
 
   // Handle alignment submission
@@ -150,9 +202,14 @@ export default function DashboardPage() {
 
   const handleCreateGroup = async () => {
     if (!groupName.trim()) return;
-    createGroup(groupName.trim());
-    setGroupName("");
-    setShowCreateForm(false);
+    createGroup(groupName.trim(), {
+      onSuccess: (data) => {
+        setCreatedGroup(data.group);
+        setShowSuccessModal(true);
+        setGroupName("");
+        setShowCreateForm(false);
+      },
+    });
   };
 
   const copyGroupCode = async (code: string) => {
@@ -161,6 +218,16 @@ export default function DashboardPage() {
       toast.success("Group code copied!");
     } catch {
       toast.error("Failed to copy code");
+    }
+  };
+
+  const copyShareableLink = async (code: string) => {
+    try {
+      const shareableLink = `${window.location.origin}/join/${code}`;
+      await navigator.clipboard.writeText(shareableLink);
+      toast.success("Shareable link copied!");
+    } catch {
+      toast.error("Failed to copy link");
     }
   };
 
@@ -515,18 +582,9 @@ export default function DashboardPage() {
 
         {/* Groups Section */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Your Groups
-            </h2>
-            <Button
-              onClick={() => setShowCreateForm(true)}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Create Group
-            </Button>
-          </div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Your Groups
+          </h2>
 
           {/* Current Group Card */}
           {currentGroup?.group && (
@@ -560,65 +618,102 @@ export default function DashboardPage() {
               <CardContent>
                 {groupPoints.length > 0 ? (
                   <div className="grid md:grid-cols-2 gap-6">
-                    <div>
+                    <div className="relative">
                       <h4 className="font-medium text-slate-900 dark:text-white mb-3">
                         Today&apos;s Submissions
                       </h4>
-                      <AlignmentChart
-                        points={groupPoints}
-                        disabled={true}
-                        className="max-w-sm"
-                        dailyAxes={dailyAxes}
-                      />
+                      <div className="relative">
+                        <AlignmentChart
+                          points={groupPoints}
+                          disabled={true}
+                          className={cn(
+                            "max-w-sm",
+                            !hasSubmittedToday && "blur-md",
+                          )}
+                          dailyAxes={dailyAxes}
+                        />
+                        {!hasSubmittedToday && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-4 text-center border border-slate-200 dark:border-slate-700">
+                              <div className="text-slate-600 dark:text-slate-400 text-sm">
+                                <Target className="w-5 h-5 mx-auto mb-2 text-slate-400" />
+                                Submit your alignment first to see group results
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div>
+                    <div className="relative">
                       <h4 className="font-medium text-slate-900 dark:text-white mb-3">
-                        Members ({groupPoints.length}/
+                        Members ({hasSubmittedToday ? groupPoints.length : "?"}/
                         {currentGroup.group.members.length} submitted)
                       </h4>
-                      <div className="space-y-2">
-                        {currentGroup.group.members.map((member) => {
-                          const hasSubmitted = groupPoints.some(
-                            (p) => p.user?.id === member.id,
-                          );
-                          return (
-                            <div
-                              key={member.id}
-                              className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 dark:bg-slate-800"
-                            >
+                      <div className="relative">
+                        <div
+                          className={cn(
+                            "space-y-2",
+                            !hasSubmittedToday && "blur-sm",
+                          )}
+                        >
+                          {currentGroup.group.members.map((member) => {
+                            const hasSubmitted = groupPoints.some(
+                              (p) => p.user?.id === member.id,
+                            );
+                            return (
                               <div
-                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-semibold"
-                                style={{
-                                  backgroundColor: member.color || "#3B82F6",
-                                }}
+                                key={member.id}
+                                className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 dark:bg-slate-800"
                               >
-                                {member.name?.charAt(0) ||
-                                  member.email.charAt(0)}
-                              </div>
-                              <div className="flex-1">
-                                <div className="font-medium text-slate-900 dark:text-white text-sm">
-                                  {member.name || "Anonymous"}
+                                <div
+                                  className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-semibold"
+                                  style={{
+                                    backgroundColor: member.color || "#3B82F6",
+                                  }}
+                                >
+                                  {member.name?.charAt(0) ||
+                                    member.email.charAt(0)}
                                 </div>
+                                <div className="flex-1">
+                                  <div className="font-medium text-slate-900 dark:text-white text-sm">
+                                    {member.name || "Anonymous"}
+                                  </div>
+                                </div>
+                                <Badge
+                                  variant={
+                                    hasSubmitted ? "default" : "secondary"
+                                  }
+                                  className="text-xs"
+                                >
+                                  {hasSubmittedToday ? (
+                                    hasSubmitted ? (
+                                      <>
+                                        <CheckCircle className="w-3 h-3 mr-1" />
+                                        Submitted
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Clock className="w-3 h-3 mr-1" />
+                                        Pending
+                                      </>
+                                    )
+                                  ) : (
+                                    "???"
+                                  )}
+                                </Badge>
                               </div>
-                              <Badge
-                                variant={hasSubmitted ? "default" : "secondary"}
-                                className="text-xs"
-                              >
-                                {hasSubmitted ? (
-                                  <>
-                                    <CheckCircle className="w-3 h-3 mr-1" />
-                                    Submitted
-                                  </>
-                                ) : (
-                                  <>
-                                    <Clock className="w-3 h-3 mr-1" />
-                                    Pending
-                                  </>
-                                )}
-                              </Badge>
+                            );
+                          })}
+                        </div>
+                        {!hasSubmittedToday && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-3 text-center border border-slate-200 dark:border-slate-700">
+                              <div className="text-slate-600 dark:text-slate-400 text-sm">
+                                Submit first to see who&apos;s participated
+                              </div>
                             </div>
-                          );
-                        })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -632,113 +727,202 @@ export default function DashboardPage() {
           )}
 
           {/* Join/Create Group Actions */}
-          {!currentGroup?.group && (
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Join Group */}
-              <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Users className="w-5 h-5" />
-                    Join Existing Group
-                  </CardTitle>
-                  <CardDescription className="text-slate-600 dark:text-slate-400">
-                    Enter a 6-character group code to join your friends
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Input
-                    placeholder="Enter group code"
-                    value={groupCode}
-                    onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
-                    maxLength={6}
-                    className="text-center font-mono"
-                  />
-                  <Button
-                    onClick={handleJoinGroup}
-                    disabled={!groupCode.trim() || isJoining}
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 text-white w-full"
-                  >
-                    {isJoining ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                        Joining...
-                      </>
-                    ) : (
-                      <>
-                        <Users className="w-4 h-4 mr-2" />
-                        Join Group
-                      </>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Create Group */}
-              <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Plus className="w-5 h-5" />
-                    Create New Group
-                  </CardTitle>
-                  <CardDescription className="text-slate-600 dark:text-slate-400">
-                    Start a new group and invite your friends to join
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {!showCreateForm ? (
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowCreateForm(true)}
-                      className="w-full text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 transition-colors duration-200 bg-white dark:bg-slate-900"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Create a New Group
-                    </Button>
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Join Group */}
+            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
+                  <Users className="w-5 h-5" />
+                  Join Existing Group
+                </CardTitle>
+                <CardDescription className="text-slate-600 dark:text-slate-400">
+                  Enter a 6-character group code to join your friends
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Input
+                  placeholder="Enter group code"
+                  value={groupCode}
+                  onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
+                  maxLength={6}
+                  className="text-center font-mono"
+                />
+                <Button
+                  onClick={handleJoinGroup}
+                  disabled={!groupCode.trim() || isJoining}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white w-full"
+                >
+                  {isJoining ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                      Joining...
+                    </>
                   ) : (
-                    <div className="space-y-4">
-                      <Input
-                        placeholder="Group name (e.g. College Friends)"
-                        value={groupName}
-                        onChange={(e) => setGroupName(e.target.value)}
-                        maxLength={50}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setShowCreateForm(false);
-                            setGroupName("");
-                          }}
-                          className="flex-1 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          onClick={handleCreateGroup}
-                          disabled={!groupName.trim() || isCreating}
-                          className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
-                        >
-                          {isCreating ? (
-                            <>
-                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                              Creating...
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle className="w-4 h-4 mr-2" />
-                              Create
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
+                    <>
+                      <Users className="w-4 h-4 mr-2" />
+                      Join Group
+                    </>
                   )}
-                </CardContent>
-              </Card>
-            </div>
-          )}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Create Group */}
+            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
+                  <Plus className="w-5 h-5" />
+                  Create New Group
+                </CardTitle>
+                <CardDescription className="text-slate-600 dark:text-slate-400">
+                  Start a new group and invite your friends to join
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {!showCreateForm ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowCreateForm(true)}
+                    className="w-full text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 transition-colors duration-200 bg-white dark:bg-slate-900"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create a New Group
+                  </Button>
+                ) : (
+                  <div className="space-y-4">
+                    <Input
+                      placeholder="Group name (e.g. College Friends)"
+                      value={groupName}
+                      onChange={(e) => setGroupName(e.target.value)}
+                      maxLength={50}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowCreateForm(false);
+                          setGroupName("");
+                        }}
+                        className="flex-1 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleCreateGroup}
+                        disabled={!groupName.trim() || isCreating}
+                        className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
+                      >
+                        {isCreating ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                            Creating...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle className="w-4 h-4 mr-2" />
+                            Create
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </main>
+
+      {/* Group Creation Success Modal */}
+      <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>🎉 Group Created Successfully!</DialogTitle>
+            <DialogClose onClick={() => setShowSuccessModal(false)} />
+          </DialogHeader>
+
+          {createdGroup && (
+            <div className="space-y-6">
+              <div className="text-center">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+                  {createdGroup.name}
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400">
+                  Your group has been created! Share the code or link below with
+                  your friends.
+                </p>
+              </div>
+
+              {/* Group Code */}
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                    Group Code
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg border">
+                      <code className="text-lg font-mono text-slate-900 dark:text-white">
+                        {createdGroup.code}
+                      </code>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => copyGroupCode(createdGroup.code)}
+                      className="shrink-0"
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Shareable Link */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                    Shareable Link
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg border">
+                      <code className="text-sm text-slate-700 dark:text-slate-300 break-all">
+                        {window.location.origin}/join/{createdGroup.code}
+                      </code>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => copyShareableLink(createdGroup.code)}
+                      className="shrink-0"
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy
+                    </Button>
+                  </div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                    Friends will automatically join your group when they click
+                    this link!
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowSuccessModal(false)}
+                  className="flex-1"
+                >
+                  Close
+                </Button>
+                <Button
+                  onClick={() => copyShareableLink(createdGroup.code)}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Link to Share
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -72,9 +72,7 @@ export function useCreateGroup() {
 
   return useMutation({
     mutationFn: groupApi.createGroup,
-    onSuccess: (data) => {
-      toast.success(`Group "${data.group.name}" created! 🎉`);
-      toast.success(`Share code: ${data.group.code} 📋`);
+    onSuccess: () => {
       // Invalidate and refetch group queries
       queryClient.invalidateQueries({ queryKey: ["group"] });
     },
