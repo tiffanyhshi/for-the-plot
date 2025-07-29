@@ -27,7 +27,7 @@ export function SignInModal({
 }: SignInModalProps) {
   const handleGoogleSignIn = () => {
     signIn("google", {
-      callbackUrl: callbackUrl || "/app",
+      callbackUrl: callbackUrl || "/",
     });
   };
 

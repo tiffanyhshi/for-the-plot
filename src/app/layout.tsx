@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "For The Plot - Alignment Chart Social",
   description:
     "A social app for tracking and sharing alignment chart positions with friends",
+  verification: {
+    google: "2sUmwalgJQiV7IlJXgBq9l3VQOQ9MBWL7iAmfzZI9Dk",
+  },
 };
 
 export default function RootLayout({

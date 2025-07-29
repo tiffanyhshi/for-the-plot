@@ -25,7 +25,7 @@ export async function GET(
     if (!group) {
       // Redirect to dashboard with error
       return NextResponse.redirect(
-        `${request.nextUrl.origin}/app?error=invalid-code`,
+        `${request.nextUrl.origin}?error=invalid-code`,
       );
     }
 
@@ -42,12 +42,10 @@ export async function GET(
 
     // Redirect to dashboard with success
     return NextResponse.redirect(
-      `${request.nextUrl.origin}/app?joined=${group.name}`,
+      `${request.nextUrl.origin}?joined=${group.name}`,
     );
   } catch (error: unknown) {
     console.error("Error auto-joining group:", error);
-    return NextResponse.redirect(
-      `${request.nextUrl.origin}/app?error=join-failed`,
-    );
+    return NextResponse.redirect(`${request.nextUrl.origin}?error=join-failed`);
   }
 }

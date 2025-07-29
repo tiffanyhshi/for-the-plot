@@ -836,24 +836,26 @@ export default function DashboardPage() {
                   maxLength={6}
                   className="text-center font-mono"
                 />
-                <Button
-                  onClick={handleJoinGroup}
-                  disabled={!groupCode.trim() || isJoining}
-                  variant="outline"
-                  className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-                >
-                  {isJoining ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                      Joining...
-                    </>
-                  ) : (
-                    <>
-                      <Users className="w-4 h-4 mr-2" />
-                      Join Group
-                    </>
-                  )}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleJoinGroup}
+                    disabled={!groupCode.trim() || isJoining}
+                    variant="outline"
+                    className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
+                  >
+                    {isJoining ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                        Joining...
+                      </>
+                    ) : (
+                      <>
+                        <Users className="w-4 h-4 mr-2" />
+                        Join Group
+                      </>
+                    )}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 

@@ -145,7 +145,7 @@ export default function GroupPage() {
           </CardHeader>
           <CardContent>
             <Button
-              onClick={() => router.push("/app")}
+              onClick={() => router.push("/")}
               className="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 w-full py-3 text-lg font-medium"
             >
               <Target className="w-5 h-5 mr-2" />
@@ -452,7 +452,7 @@ export default function GroupPage() {
               <div className="grid grid-cols-2 gap-4">
                 <Button
                   variant="outline"
-                  onClick={() => router.push("/app")}
+                  onClick={() => router.push("/")}
                   className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
@@ -659,7 +659,7 @@ export default function GroupPage() {
           <div className="text-center pt-8">
             <Button
               variant="outline"
-              onClick={() => router.push("/app")}
+              onClick={() => router.push("/")}
               className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />

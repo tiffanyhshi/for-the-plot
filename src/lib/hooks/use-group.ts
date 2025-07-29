@@ -124,7 +124,18 @@ export function useJoinGroup() {
       queryClient.invalidateQueries({ queryKey: ["group"] });
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      // Provide better error messages based on the error
+      if (error.message === "Group not found") {
+        toast.error(
+          "That group code doesn't exist. Please check the code and try again.",
+        );
+      } else if (error.message === "Group code is required") {
+        toast.error("Please enter a group code.");
+      } else if (error.message === "Unauthorized") {
+        toast.error("Please sign in to join a group.");
+      } else {
+        toast.error("Failed to join group. Please try again.");
+      }
     },
   });
 }
