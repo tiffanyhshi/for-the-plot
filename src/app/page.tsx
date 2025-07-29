@@ -23,7 +23,7 @@ const COLORS = [
 ];
 
 export default function LandingPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   const { data: dailyAxes } = useDailyAxes();
   const [name, setName] = useState("");

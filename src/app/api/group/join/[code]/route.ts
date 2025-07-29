@@ -12,11 +12,10 @@ export async function GET(
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
-      // Redirect to sign in with callback URL to auto-join after sign in
+      // Redirect to join page which will show sign-in modal and handle auto-join after sign in
       const baseUrl = request.nextUrl.origin;
-      const callbackUrl = `${baseUrl}/join/${resolvedParams.code}`;
       return NextResponse.redirect(
-        `${baseUrl}/api/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+        `${baseUrl}/join/${resolvedParams.code}?requiresAuth=true`,
       );
     }
 

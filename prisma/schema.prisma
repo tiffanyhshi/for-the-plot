@@ -67,7 +67,27 @@ model FriendGroup {
   ownerId   String
   createdAt DateTime @default(now())
   
-  members   User[]
+  // Group streak tracking
+  currentStreak   Int      @default(0)
+  longestStreak   Int      @default(0)
+  lastStreakDate  DateTime? @db.Date
+  
+  members         User[]
+  streakDays      GroupStreakDay[]
+}
+
+model GroupStreakDay {
+  id               String      @id @default(cuid())
+  groupId          String
+  date             DateTime    @db.Date
+  totalMembers     Int
+  submittedMembers Int
+  achievedStreak   Boolean     // true if >50% submitted
+  createdAt        DateTime    @default(now())
+  
+  group            FriendGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  @@unique([groupId, date])
 }
 
 // Removed GroupMembership - users now directly belong to one group via User.groupId

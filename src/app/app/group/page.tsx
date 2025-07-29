@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { AlignmentChart } from "@/components/alignment-chart";
+import { SignInModal } from "@/components/auth/sign-in-modal";
 import {
   ArrowLeft,
   Users,
@@ -27,11 +28,14 @@ import {
   Sparkles,
   Share2,
   CheckCircle,
+  Flame,
+  Award,
 } from "lucide-react";
 import {
   useCurrentGroup,
   useCreateGroup,
   useJoinGroup,
+  useGroupStreak,
 } from "@/lib/hooks/use-group";
 import {
   useGroupSubmissions,
@@ -42,25 +46,29 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export default function GroupPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   const [groupCode, setGroupCode] = useState("");
-
-  // Redirect to sign in if not authenticated
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/api/auth/signin");
-    }
-  }, [status, router]);
   const [newGroupName, setNewGroupName] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showCode, setShowCode] = useState(false);
+  const [showSignInModal, setShowSignInModal] = useState(false);
+
+  // Show sign-in modal if not authenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      setShowSignInModal(true);
+    } else if (status === "authenticated") {
+      setShowSignInModal(false);
+    }
+  }, [status]);
 
   const { data: currentGroup, isLoading: isLoadingGroup } = useCurrentGroup();
   const { data: groupSubmissions, isLoading: isLoadingSubmissions } =
     useGroupSubmissions();
   const { data: todaysSubmission } = useTodaysSubmission();
   const { data: dailyAxes } = useDailyAxes();
+  const { data: groupStreak } = useGroupStreak();
   const createGroupMutation = useCreateGroup();
   const joinGroupMutation = useJoinGroup();
 
@@ -89,7 +97,7 @@ export default function GroupPage() {
   };
 
   // Show loading while checking authentication or loading group
-  if (status === "loading" || isLoadingGroup || status === "unauthenticated") {
+  if (status === "loading" || (status === "authenticated" && isLoadingGroup)) {
     return (
       <div
         className="min-h-screen w-full flex items-center justify-center"
@@ -104,9 +112,7 @@ export default function GroupPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-purple-600 dark:text-purple-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            {status === "unauthenticated"
-              ? "Redirecting to sign in..."
-              : "Loading group..."}
+            Loading group...
           </p>
         </div>
       </div>
@@ -178,9 +184,27 @@ export default function GroupPage() {
               <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
                 <Users className="w-4 h-4 text-white" />
               </div>
-              <span className="font-semibold text-xl text-slate-900 dark:text-white">
-                {group.name}
-              </span>
+              <div>
+                <span className="font-semibold text-xl text-slate-900 dark:text-white">
+                  {group.name}
+                </span>
+                {groupStreak?.group && (
+                  <div className="flex items-center gap-4 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Flame className="w-3 h-3 text-orange-500" />
+                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                        {groupStreak.group.currentStreak} day streak
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Award className="w-3 h-3 text-yellow-500" />
+                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                        {groupStreak.group.longestStreak} best
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-center bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
@@ -642,6 +666,14 @@ export default function GroupPage() {
           </div>
         </div>
       </main>
+
+      {/* Sign In Modal */}
+      <SignInModal
+        isOpen={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        title="Sign In to View Group"
+        description="You need to sign in to view and participate in group alignments."
+      />
     </div>
   );
 }

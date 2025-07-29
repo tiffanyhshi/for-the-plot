@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +21,7 @@ import {
   DialogTitle,
   DialogClose,
 } from "@/components/ui/dialog";
+import { SignInModal } from "@/components/auth/sign-in-modal";
 import {
   CheckCircle,
   RefreshCw,
@@ -31,12 +31,14 @@ import {
   Users,
   Plus,
   Copy,
+  Share,
   Save,
   Loader2,
   Check,
   Flame,
   Clock,
   LogOut,
+  Award,
 } from "lucide-react";
 import {
   useTodaysSubmission,
@@ -48,6 +50,7 @@ import {
   useCurrentGroup,
   useCreateGroup,
   useJoinGroup,
+  useGroupStreak,
 } from "@/lib/hooks/use-group";
 import {
   useUserProfile,
@@ -69,16 +72,17 @@ const COLORS = [
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
-  const router = useRouter();
   const { data: userProfile, isLoading: profileLoading } = useUserProfile();
   const updateProfileMutation = useUpdateUserProfile();
 
-  // Redirect to sign in if not authenticated
+  // Show sign-in modal if not authenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/api/auth/signin");
+      setShowSignInModal(true);
+    } else if (status === "authenticated") {
+      setShowSignInModal(false);
     }
-  }, [status, router]);
+  }, [status]);
 
   // Alignment state
   const [selectedPoint, setSelectedPoint] = useState<{
@@ -93,6 +97,7 @@ export default function DashboardPage() {
   // Group state
   const { data: currentGroup } = useCurrentGroup();
   const { data: groupSubmissions } = useGroupSubmissions();
+  const { data: groupStreak } = useGroupStreak();
   const { mutate: joinGroup, isPending: isJoining } = useJoinGroup();
   const { mutate: createGroup, isPending: isCreating } = useCreateGroup();
 
@@ -148,6 +153,9 @@ export default function DashboardPage() {
     code: string;
   } | null>(null);
 
+  // Sign-in modal state
+  const [showSignInModal, setShowSignInModal] = useState(false);
+
   const hasSubmittedToday = todaysSubmission?.hasSubmitted;
   const isSubmitting = submitMutation.isPending;
 
@@ -183,6 +191,12 @@ export default function DashboardPage() {
   const handleSubmit = () => {
     if (!selectedPoint) return;
 
+    // Check if user is authenticated before submitting
+    if (status === "unauthenticated") {
+      setShowSignInModal(true);
+      return;
+    }
+
     submitMutation.mutate(
       { x: selectedPoint.x, y: selectedPoint.y },
       {
@@ -196,12 +210,26 @@ export default function DashboardPage() {
 
   const handleJoinGroup = async () => {
     if (!groupCode.trim()) return;
+
+    // Check if user is authenticated before joining
+    if (status === "unauthenticated") {
+      setShowSignInModal(true);
+      return;
+    }
+
     joinGroup(groupCode.trim().toUpperCase());
     setGroupCode("");
   };
 
   const handleCreateGroup = async () => {
     if (!groupName.trim()) return;
+
+    // Check if user is authenticated before creating
+    if (status === "unauthenticated") {
+      setShowSignInModal(true);
+      return;
+    }
+
     createGroup(groupName.trim(), {
       onSuccess: (data) => {
         setCreatedGroup(data.group);
@@ -241,7 +269,7 @@ export default function DashboardPage() {
   };
 
   // Show loading while checking authentication or loading profile
-  if (status === "loading" || profileLoading || status === "unauthenticated") {
+  if (status === "loading" || (status === "authenticated" && profileLoading)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
         <div className="text-center">
@@ -249,9 +277,7 @@ export default function DashboardPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            {status === "unauthenticated"
-              ? "Redirecting to sign in..."
-              : "Loading your dashboard..."}
+            Loading your dashboard...
           </p>
         </div>
       </div>
@@ -340,7 +366,14 @@ export default function DashboardPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIsEditingProfile(!isEditingProfile)}
+                onClick={() => {
+                  // Check if user is authenticated before editing profile
+                  if (status === "unauthenticated") {
+                    setShowSignInModal(true);
+                    return;
+                  }
+                  setIsEditingProfile(!isEditingProfile);
+                }}
                 className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {isEditingProfile ? "Cancel" : "Edit Profile"}
@@ -415,9 +448,9 @@ export default function DashboardPage() {
 
         {/* Daily Alignment Section */}
         {!hasSubmittedToday ? (
-          <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
+          <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg pb-8">
             <CardHeader>
-              <div className="text-center">
+              <div className="text-center py-4">
                 <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-full text-blue-700 dark:text-blue-300 text-sm font-medium mb-6">
                   <Calendar className="w-4 h-4" />
                   Daily Check-in
@@ -433,129 +466,164 @@ export default function DashboardPage() {
                 </CardDescription>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="grid lg:grid-cols-3 gap-8 items-start">
-                {/* Chart */}
-                <div className="lg:col-span-2">
-                  <AlignmentChart
-                    onPointSelect={(x, y) => setSelectedPoint({ x, y })}
-                    selectedPoint={selectedPoint}
-                    selectedColor={selectedColor}
-                    dailyAxes={dailyAxes}
-                  />
-                </div>
+            <CardContent className="px-8">
+              <div className="flex flex-col lg:flex-row gap-6 h-full">
+                <div className="grid lg:grid-cols-3 gap-6 items-stretch flex-1">
+                  {/* Chart */}
+                  <div className="lg:col-span-2 -ml-6">
+                    <AlignmentChart
+                      onPointSelect={(x, y) => setSelectedPoint({ x, y })}
+                      selectedPoint={selectedPoint}
+                      selectedColor={selectedColor}
+                      dailyAxes={dailyAxes}
+                    />
+                  </div>
 
-                {/* Submission Panel */}
-                <div className="space-y-6 pt-8 h-full flex flex-col">
-                  {selectedPoint ? (
-                    <Card className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex-1">
+                  {/* Submission Panel */}
+                  <div className="flex flex-col justify-between h-full">
+                    {selectedPoint ? (
+                      <Card className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                        <CardHeader>
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="w-10 h-10 bg-green-100 dark:bg-green-950/30 rounded-xl flex items-center justify-center">
+                              <Sparkles className="w-5 h-5 text-green-600 dark:text-green-400" />
+                            </div>
+                            <div>
+                              <CardTitle className="text-lg">
+                                Ready to Submit
+                              </CardTitle>
+                              <CardDescription>
+                                Selected position for today
+                              </CardDescription>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                          {/* Position Display */}
+                          <div className="space-y-4">
+                            {/* X Axis Slider */}
+                            <div className="space-y-2">
+                              <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400 mb-1">
+                                <span>
+                                  {dailyAxes?.xNegativeLabel || "Structured"}
+                                </span>
+                                <span>
+                                  {dailyAxes?.xPositiveLabel || "Creative"}
+                                </span>
+                              </div>
+                              <div className="relative">
+                                <div className="h-2 bg-gradient-to-r from-purple-200 to-blue-200 dark:from-purple-800 dark:to-blue-800 rounded-full">
+                                  <div
+                                    className="absolute top-1/2 w-4 h-4 bg-white dark:bg-slate-100 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-lg transform -translate-y-1/2"
+                                    style={{
+                                      left: `${((selectedPoint.x + 10) / 20) * 100}%`,
+                                      transform:
+                                        "translateX(-50%) translateY(-50%)",
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                              <div className="text-center">
+                                <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                                  {((selectedPoint.x + 10) / 2).toFixed(1)}
+                                </span>
+                                <span className="text-xs text-slate-600 dark:text-slate-400 ml-1">
+                                  / 10
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Y Axis Slider */}
+                            <div className="space-y-2">
+                              <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400 mb-1">
+                                <span>
+                                  {dailyAxes?.yNegativeLabel || "Introverted"}
+                                </span>
+                                <span>
+                                  {dailyAxes?.yPositiveLabel || "Extroverted"}
+                                </span>
+                              </div>
+                              <div className="relative">
+                                <div className="h-2 bg-gradient-to-r from-purple-200 to-blue-200 dark:from-purple-800 dark:to-blue-800 rounded-full">
+                                  <div
+                                    className="absolute top-1/2 w-4 h-4 bg-white dark:bg-slate-100 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-lg transform -translate-y-1/2"
+                                    style={{
+                                      left: `${((selectedPoint.y + 10) / 20) * 100}%`,
+                                      transform:
+                                        "translateX(-50%) translateY(-50%)",
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                              <div className="text-center">
+                                <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                                  {((selectedPoint.y + 10) / 2).toFixed(1)}
+                                </span>
+                                <span className="text-xs text-slate-600 dark:text-slate-400 ml-1">
+                                  / 10
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <Button
+                            onClick={handleSubmit}
+                            disabled={isSubmitting}
+                            className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
+                          >
+                            {isSubmitting ? (
+                              <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                Submitting...
+                              </>
+                            ) : (
+                              <>
+                                <Check className="w-4 h-4 mr-2" />
+                                Submit Today&apos;s Alignment
+                              </>
+                            )}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <Card className="border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-800/30 py-12">
+                        <CardContent className="flex flex-col items-center justify-center py-12">
+                          <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mb-4">
+                            <Target className="w-6 h-6 text-slate-600 dark:text-slate-400" />
+                          </div>
+                          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+                            Select Your Position
+                          </h3>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
+                            Click anywhere on the chart to set your alignment
+                            for today
+                          </p>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {/* How it works card */}
+                    <Card className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border border-blue-200 dark:border-blue-800">
                       <CardHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="w-10 h-10 bg-green-100 dark:bg-green-950/30 rounded-xl flex items-center justify-center">
-                            <Sparkles className="w-5 h-5 text-green-600 dark:text-green-400" />
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950/30 rounded-lg flex items-center justify-center">
+                            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                           </div>
-                          <div>
-                            <CardTitle className="text-lg">
-                              Ready to Submit
-                            </CardTitle>
-                            <CardDescription>
-                              Selected position for today
-                            </CardDescription>
-                          </div>
+                          <CardTitle className="text-base text-slate-900 dark:text-slate-100">
+                            How it works
+                          </CardTitle>
                         </div>
                       </CardHeader>
-                      <CardContent className="space-y-6">
-                        {/* Position Display */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                              {selectedPoint.x.toFixed(1)}
-                            </div>
-                            <div className="text-sm text-slate-600 dark:text-slate-400">
-                              {selectedPoint.x > 0 ? "Creative" : "Structured"}
-                            </div>
-                          </div>
-                          <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-                            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                              {selectedPoint.y.toFixed(1)}
-                            </div>
-                            <div className="text-sm text-slate-600 dark:text-slate-400">
-                              {selectedPoint.y > 0
-                                ? "Extroverted"
-                                : "Introverted"}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Color Display */}
-                        <div className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-                          <div
-                            className="w-6 h-6 rounded-full border-2 border-slate-200 dark:border-slate-600"
-                            style={{ backgroundColor: selectedColor }}
-                          />
-                          <span className="text-sm text-slate-600 dark:text-slate-400">
-                            Your Color (Edit in profile settings)
-                          </span>
-                        </div>
-
-                        <Button
-                          onClick={handleSubmit}
-                          disabled={isSubmitting}
-                          className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-                        >
-                          {isSubmitting ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              Submitting...
-                            </>
-                          ) : (
-                            <>
-                              <Check className="w-4 h-4 mr-2" />
-                              Submit Today&apos;s Alignment
-                            </>
-                          )}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Card className="border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-800/30 flex-1">
-                      <CardContent className="flex flex-col items-center justify-center h-full py-12">
-                        <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mb-4">
-                          <Target className="w-6 h-6 text-slate-600 dark:text-slate-400" />
-                        </div>
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
-                          Select Your Position
-                        </h3>
-                        <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
-                          Click anywhere on the chart to set your alignment for
-                          today
+                      <CardContent>
+                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pb-4">
+                          Plot your daily position on a 2-axis alignment chart
+                          with different themes each day. Join groups with
+                          friends to compare results and build streaks together.
+                          Track your progress and see how you align with others!
                         </p>
                       </CardContent>
                     </Card>
-                  )}
-
-                  {/* How it works card */}
-                  <Card className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border border-blue-200 dark:border-blue-800">
-                    <CardHeader>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950/30 rounded-lg flex items-center justify-center">
-                          <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <CardTitle className="text-base text-slate-900 dark:text-slate-100">
-                          How it works
-                        </CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Position yourself on the classic 2-axis alignment chart.
-                        The X-axis represents your creative vs structured
-                        approach, while the Y-axis shows your introverted vs
-                        extroverted energy. Your color is set in your profile
-                        and will be used for all submissions.
-                      </p>
-                    </CardContent>
-                  </Card>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -603,16 +671,42 @@ export default function DashboardPage() {
                         {currentGroup.group.members.length} members • Code:{" "}
                         {currentGroup.group.code}
                       </CardDescription>
+                      {groupStreak?.group && (
+                        <div className="flex items-center gap-4 mt-2">
+                          <div className="flex items-center gap-1">
+                            <Flame className="w-4 h-4 text-orange-500" />
+                            <span className="text-sm text-slate-600 dark:text-slate-400">
+                              {groupStreak.group.currentStreak} day streak
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Award className="w-4 h-4 text-yellow-500" />
+                            <span className="text-sm text-slate-600 dark:text-slate-400">
+                              {groupStreak.group.longestStreak} best
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => copyGroupCode(currentGroup.group.code)}
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy Code
-                  </Button>
+                  <div className="flex gap-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyGroupCode(currentGroup.group.code)}
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy Code
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyShareableLink(currentGroup.group.code)}
+                    >
+                      <Share className="w-4 h-4 mr-2" />
+                      Copy Link
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -779,54 +873,34 @@ export default function DashboardPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {!showCreateForm ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowCreateForm(true)}
-                    className="w-full text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 transition-colors duration-200 bg-white dark:bg-slate-900"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create a New Group
-                  </Button>
-                ) : (
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Group name (e.g. College Friends)"
-                      value={groupName}
-                      onChange={(e) => setGroupName(e.target.value)}
-                      maxLength={50}
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setShowCreateForm(false);
-                          setGroupName("");
-                        }}
-                        className="flex-1 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={handleCreateGroup}
-                        disabled={!groupName.trim() || isCreating}
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
-                      >
-                        {isCreating ? (
-                          <>
-                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                            Creating...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="w-4 h-4 mr-2" />
-                            Create
-                          </>
-                        )}
-                      </Button>
-                    </div>
+                <div className="space-y-4">
+                  <Input
+                    placeholder="Enter new group name"
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                    maxLength={50}
+                    className="text-center font-mono"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleCreateGroup}
+                      disabled={!groupName.trim() || isCreating}
+                      className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
+                    >
+                      {isCreating ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          Create
+                        </>
+                      )}
+                    </Button>
                   </div>
-                )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -923,6 +997,14 @@ export default function DashboardPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Sign In Modal */}
+      <SignInModal
+        isOpen={showSignInModal}
+        onClose={() => setShowSignInModal(false)}
+        title="Welcome to For The Plot"
+        description="Sign in to start tracking your daily alignments and join groups with friends."
+      />
     </div>
   );
 }

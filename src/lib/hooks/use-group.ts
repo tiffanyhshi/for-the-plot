@@ -21,6 +21,29 @@ interface CurrentGroupResponse {
   group: Group | null;
 }
 
+interface GroupStreak {
+  id: string;
+  name: string;
+  code: string;
+  currentStreak: number;
+  longestStreak: number;
+  lastStreakDate: string | null;
+  memberCount: number;
+}
+
+interface StreakDay {
+  date: string;
+  totalMembers: number;
+  submittedMembers: number;
+  achievedStreak: boolean;
+  percentage: number;
+}
+
+interface GroupStreakResponse {
+  group: GroupStreak | null;
+  streakDays: StreakDay[];
+}
+
 // API Functions
 const groupApi = {
   getCurrentGroup: async (): Promise<CurrentGroupResponse> => {
@@ -53,6 +76,14 @@ const groupApi = {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || "Failed to join group");
+    }
+    return response.json();
+  },
+
+  getGroupStreak: async (): Promise<GroupStreakResponse> => {
+    const response = await fetch("/api/group/streak");
+    if (!response.ok) {
+      throw new Error("Failed to fetch group streak");
     }
     return response.json();
   },
@@ -95,5 +126,13 @@ export function useJoinGroup() {
     onError: (error: Error) => {
       toast.error(error.message);
     },
+  });
+}
+
+export function useGroupStreak() {
+  return useQuery({
+    queryKey: ["group", "streak"],
+    queryFn: groupApi.getGroupStreak,
+    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

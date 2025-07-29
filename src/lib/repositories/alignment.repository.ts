@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { AlignmentSubmission, User } from "@prisma/client";
+import { GroupRepository } from "./group.repository";
 
 export interface AlignmentSubmissionWithUser extends AlignmentSubmission {
   user: User;
@@ -60,7 +61,20 @@ export class AlignmentRepository {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
 
-    return prisma.alignmentSubmission.create({
+    // Ensure DailyAlignmentAxes exists for this date
+    await prisma.dailyAlignmentAxes.upsert({
+      where: { date: startOfDay },
+      update: {}, // Don't update if it exists
+      create: {
+        date: startOfDay,
+        xNegativeLabel: "Structured",
+        xPositiveLabel: "Creative",
+        yNegativeLabel: "Introverted",
+        yPositiveLabel: "Extroverted",
+      },
+    });
+
+    const submission = await prisma.alignmentSubmission.create({
       data: {
         userId,
         x,
@@ -68,6 +82,23 @@ export class AlignmentRepository {
         date: startOfDay,
       },
     });
+
+    // Update group streak if user is in a group
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { groupId: true },
+    });
+
+    if (user?.groupId) {
+      try {
+        await GroupRepository.updateGroupStreak(user.groupId, startOfDay);
+      } catch (error) {
+        // Log but don't fail the submission if streak calculation fails
+        console.error("Failed to update group streak:", error);
+      }
+    }
+
+    return submission;
   }
 
   static async getTodaysSubmission(
