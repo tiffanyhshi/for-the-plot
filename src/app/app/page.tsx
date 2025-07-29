@@ -31,7 +31,6 @@ import {
   Users,
   Plus,
   Copy,
-  Share,
   Save,
   Loader2,
   Check,
@@ -143,7 +142,6 @@ export default function DashboardPage() {
 
   const [groupCode, setGroupCode] = useState("");
   const [groupName, setGroupName] = useState("");
-  const [showCreateForm, setShowCreateForm] = useState(false);
 
   // Success modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -235,7 +233,6 @@ export default function DashboardPage() {
         setCreatedGroup(data.group);
         setShowSuccessModal(true);
         setGroupName("");
-        setShowCreateForm(false);
       },
     });
   };
