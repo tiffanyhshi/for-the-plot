@@ -104,7 +104,9 @@ export default function GroupPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-purple-600 dark:text-purple-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            {status === "unauthenticated" ? "Redirecting to sign in..." : "Loading group..."}
+            {status === "unauthenticated"
+              ? "Redirecting to sign in..."
+              : "Loading group..."}
           </p>
         </div>
       </div>
@@ -272,7 +274,11 @@ export default function GroupPage() {
                     </div>
                   </div>
                 ) : (
-                  <AlignmentChart points={points} disabled={true} dailyAxes={dailyAxes} />
+                  <AlignmentChart
+                    points={points}
+                    disabled={true}
+                    dailyAxes={dailyAxes}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -336,7 +342,10 @@ export default function GroupPage() {
                             className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
                             style={{
                               background:
-                                userPoint?.color || (member.id ? generateRGBColor(member.id) : "#3B82F6"),
+                                userPoint?.color ||
+                                (member.id
+                                  ? generateRGBColor(member.id)
+                                  : "#3B82F6"),
                             }}
                           >
                             {member.name?.charAt(0) || member.email.charAt(0)}

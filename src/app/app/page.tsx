@@ -182,7 +182,9 @@ export default function DashboardPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            {status === "unauthenticated" ? "Redirecting to sign in..." : "Loading your dashboard..."}
+            {status === "unauthenticated"
+              ? "Redirecting to sign in..."
+              : "Loading your dashboard..."}
           </p>
         </div>
       </div>

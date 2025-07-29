@@ -162,7 +162,7 @@ export function AlignmentChart({
             const b = ((hash * 3) % 155) + 100;
             return `rgb(${r}, ${g}, ${b})`;
           };
-          
+
           const pointColor =
             (point.user && "color" in point.user
               ? point.user.color

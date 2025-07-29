@@ -22,7 +22,7 @@ export async function GET() {
       return NextResponse.json({
         xNegativeLabel: "Structured",
         xPositiveLabel: "Creative",
-        yNegativeLabel: "Introverted", 
+        yNegativeLabel: "Introverted",
         yPositiveLabel: "Extroverted",
       });
     }
@@ -37,7 +37,7 @@ export async function GET() {
     console.error("Error fetching daily axes:", error);
     return NextResponse.json(
       { error: "Failed to fetch daily axes" },
-      { status: 500 }
+      { status: 500 },
     );
   }
-} 
+}
