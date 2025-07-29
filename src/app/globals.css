@@ -41,7 +41,7 @@
   --secondary: 60 37 81; /* Deep purple */
   --secondary-foreground: 196 181 253; /* Light purple */
   --muted: 60 37 81; /* Deep purple */
-  --muted-foreground: 148 163 184; /* Neutral gray instead of purple */
+  --muted-foreground: 156 163 175; /* Neutral gray (slate-400) */
   --accent: 107 33 168; /* Medium purple */
   --accent-foreground: 233 213 255; /* Very light purple */
   --destructive: 239 68 68; /* red-500 */
@@ -56,12 +56,12 @@
 }
 
 * {
-  border-color: hsl(var(--border));
+  border-color: rgb(var(--border));
 }
 
 body {
-  color: hsl(var(--foreground));
-  background: hsl(var(--background));
+  color: rgb(var(--foreground));
+  background: rgb(var(--background));
   font-family:
     "Inter",
     -apple-system,
@@ -85,7 +85,7 @@ html {
   width: 100%;
   margin: 0;
   padding: 0;
-  background: hsl(var(--background));
+  background: rgb(var(--background));
 }
 
 /* Prevent yellow/orange tap highlights on mobile */
@@ -104,13 +104,13 @@ select:focus {
 
 /* Custom selection colors to override any yellow defaults */
 ::selection {
-  background: hsl(var(--primary) / 0.2);
-  color: hsl(var(--foreground));
+  background: rgb(var(--primary) / 0.2);
+  color: rgb(var(--foreground));
 }
 
 ::-moz-selection {
-  background: hsl(var(--primary) / 0.2);
-  color: hsl(var(--foreground));
+  background: rgb(var(--primary) / 0.2);
+  color: rgb(var(--foreground));
 }
 
 /* Typography hierarchy */
@@ -119,7 +119,7 @@ h1 {
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
-  color: hsl(var(--foreground));
+  color: rgb(var(--foreground));
 }
 
 h2 {
@@ -127,7 +127,7 @@ h2 {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.3;
-  color: hsl(var(--foreground));
+  color: rgb(var(--foreground));
 }
 
 h3 {
@@ -135,14 +135,14 @@ h3 {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.4;
-  color: hsl(var(--foreground));
+  color: rgb(var(--foreground));
 }
 
 h4 {
   font-size: 1.25rem;
   font-weight: 500;
   line-height: 1.4;
-  color: hsl(var(--foreground));
+  color: rgb(var(--foreground));
 }
 
 /* Enhanced scrollbar - no yellow tints */

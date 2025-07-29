@@ -48,9 +48,18 @@ export const authOptions: NextAuthOptions = {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { email: session.user.email },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+              color: true,
+            },
           });
           if (dbUser) {
             session.user.id = dbUser.id;
+            session.user.name = dbUser.name;
+            session.user.color = dbUser.color;
           }
         } catch (error) {
           console.error("Database error during session:", error);

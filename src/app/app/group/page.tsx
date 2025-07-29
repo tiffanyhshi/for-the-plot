@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -35,13 +36,22 @@ import {
 import {
   useGroupSubmissions,
   useTodaysSubmission,
+  useDailyAxes,
 } from "@/lib/hooks/use-alignment";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export default function GroupPage() {
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [groupCode, setGroupCode] = useState("");
+
+  // Redirect to sign in if not authenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/api/auth/signin");
+    }
+  }, [status, router]);
   const [newGroupName, setNewGroupName] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showCode, setShowCode] = useState(false);
@@ -50,6 +60,7 @@ export default function GroupPage() {
   const { data: groupSubmissions, isLoading: isLoadingSubmissions } =
     useGroupSubmissions();
   const { data: todaysSubmission } = useTodaysSubmission();
+  const { data: dailyAxes } = useDailyAxes();
   const createGroupMutation = useCreateGroup();
   const joinGroupMutation = useJoinGroup();
 
@@ -77,7 +88,8 @@ export default function GroupPage() {
     }
   };
 
-  if (isLoadingGroup) {
+  // Show loading while checking authentication or loading group
+  if (status === "loading" || isLoadingGroup || status === "unauthenticated") {
     return (
       <div
         className="min-h-screen w-full flex items-center justify-center"
@@ -92,7 +104,7 @@ export default function GroupPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-purple-600 dark:text-purple-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            Loading group...
+            {status === "unauthenticated" ? "Redirecting to sign in..." : "Loading group..."}
           </p>
         </div>
       </div>
@@ -260,7 +272,7 @@ export default function GroupPage() {
                     </div>
                   </div>
                 ) : (
-                  <AlignmentChart points={points} disabled={true} />
+                  <AlignmentChart points={points} disabled={true} dailyAxes={dailyAxes} />
                 )}
               </CardContent>
             </Card>
@@ -301,9 +313,14 @@ export default function GroupPage() {
                       const userPoint = points.find(
                         (p) => p.user?.id === member.id,
                       );
-                      const hue = member.id
-                        ? (member.id.charCodeAt(0) * 137) % 360
-                        : 220;
+                      // Generate a deterministic RGB color based on member ID
+                      const generateRGBColor = (id: string) => {
+                        const hash = id.charCodeAt(0) * 137;
+                        const r = (hash % 155) + 100; // 100-255 range
+                        const g = ((hash * 2) % 155) + 100;
+                        const b = ((hash * 3) % 155) + 100;
+                        return `rgb(${r}, ${g}, ${b})`;
+                      };
 
                       return (
                         <div
@@ -319,7 +336,7 @@ export default function GroupPage() {
                             className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-md"
                             style={{
                               background:
-                                userPoint?.color || `hsl(${hue}, 65%, 55%)`,
+                                userPoint?.color || (member.id ? generateRGBColor(member.id) : "#3B82F6"),
                             }}
                           >
                             {member.name?.charAt(0) || member.email.charAt(0)}

@@ -15,6 +15,13 @@ interface TodaysSubmission {
   } | null;
 }
 
+interface DailyAxes {
+  xNegativeLabel: string;
+  xPositiveLabel: string;
+  yNegativeLabel: string;
+  yPositiveLabel: string;
+}
+
 interface GroupSubmission {
   id: string;
   x: number;
@@ -35,6 +42,14 @@ const alignmentApi = {
     const response = await fetch("/api/alignment/today");
     if (!response.ok) {
       throw new Error("Failed to fetch today's submission");
+    }
+    return response.json();
+  },
+
+  getDailyAxes: async (): Promise<DailyAxes> => {
+    const response = await fetch("/api/alignment/axes");
+    if (!response.ok) {
+      throw new Error("Failed to fetch daily axes");
     }
     return response.json();
   },
@@ -95,5 +110,13 @@ export function useGroupSubmissions() {
     queryKey: ["group", "submissions"],
     queryFn: alignmentApi.getGroupSubmissions,
     staleTime: 1000 * 60 * 2, // 2 minutes
+  });
+}
+
+export function useDailyAxes() {
+  return useQuery({
+    queryKey: ["alignment", "daily-axes"],
+    queryFn: alignmentApi.getDailyAxes,
+    staleTime: 1000 * 60 * 60, // 1 hour - axes don't change often
   });
 }

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useDailyAxes } from "@/lib/hooks/use-alignment";
 
 const COLORS = [
   "#3B82F6", // blue
@@ -24,6 +25,7 @@ const COLORS = [
 export default function LandingPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { data: dailyAxes } = useDailyAxes();
   const [name, setName] = useState("");
   const [selectedPoint, setSelectedPoint] = useState<{
     x: number;
@@ -143,6 +145,7 @@ export default function LandingPage() {
                 onPointSelect={(x, y) => setSelectedPoint({ x, y })}
                 selectedPoint={selectedPoint}
                 selectedColor={selectedColor}
+                dailyAxes={dailyAxes}
               />
             </div>
           </Card>

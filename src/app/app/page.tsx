@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,11 +29,13 @@ import {
   Check,
   Flame,
   Clock,
+  LogOut,
 } from "lucide-react";
 import {
   useTodaysSubmission,
   useSubmitAlignment,
   useGroupSubmissions,
+  useDailyAxes,
 } from "@/lib/hooks/use-alignment";
 import {
   useCurrentGroup,
@@ -58,9 +61,17 @@ const COLORS = [
 ];
 
 export default function DashboardPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const { data: userProfile, isLoading: profileLoading } = useUserProfile();
   const updateProfileMutation = useUpdateUserProfile();
+
+  // Redirect to sign in if not authenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/api/auth/signin");
+    }
+  }, [status, router]);
 
   // Alignment state
   const [selectedPoint, setSelectedPoint] = useState<{
@@ -69,6 +80,7 @@ export default function DashboardPage() {
   } | null>(null);
   const { data: todaysSubmission, refetch: refetchToday } =
     useTodaysSubmission();
+  const { data: dailyAxes } = useDailyAxes();
   const submitMutation = useSubmitAlignment();
 
   // Group state
@@ -161,7 +173,8 @@ export default function DashboardPage() {
     });
   };
 
-  if (profileLoading) {
+  // Show loading while checking authentication or loading profile
+  if (status === "loading" || profileLoading || status === "unauthenticated") {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
         <div className="text-center">
@@ -169,7 +182,7 @@ export default function DashboardPage() {
             <RefreshCw className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-slate-600 dark:text-slate-400 font-medium">
-            Loading your dashboard...
+            {status === "unauthenticated" ? "Redirecting to sign in..." : "Loading your dashboard..."}
           </p>
         </div>
       </div>
@@ -204,6 +217,15 @@ export default function DashboardPage() {
             >
               {session?.user?.name?.split(" ")[0]}
             </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
           </div>
         </div>
       </header>
@@ -350,6 +372,7 @@ export default function DashboardPage() {
                     onPointSelect={(x, y) => setSelectedPoint({ x, y })}
                     selectedPoint={selectedPoint}
                     selectedColor={selectedColor}
+                    dailyAxes={dailyAxes}
                   />
                 </div>
 
@@ -449,7 +472,7 @@ export default function DashboardPage() {
                         <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950/30 rounded-lg flex items-center justify-center">
                           <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                         </div>
-                        <CardTitle className="text-base">
+                        <CardTitle className="text-base text-slate-900 dark:text-slate-100">
                           How it works
                         </CardTitle>
                       </div>
@@ -543,6 +566,7 @@ export default function DashboardPage() {
                         points={groupPoints}
                         disabled={true}
                         className="max-w-sm"
+                        dailyAxes={dailyAxes}
                       />
                     </div>
                     <div>
@@ -621,7 +645,7 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Input
-                    placeholder="Enter group code (e.g. ABC123)"
+                    placeholder="Enter group code"
                     value={groupCode}
                     onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
                     maxLength={6}
@@ -663,7 +687,7 @@ export default function DashboardPage() {
                     <Button
                       variant="outline"
                       onClick={() => setShowCreateForm(true)}
-                      className="w-full text-slate-700 dark:text-slate-300"
+                      className="w-full text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 transition-colors duration-200 bg-white dark:bg-slate-900"
                     >
                       <Plus className="w-4 h-4 mr-2" />
                       Create a New Group
@@ -683,7 +707,7 @@ export default function DashboardPage() {
                             setShowCreateForm(false);
                             setGroupName("");
                           }}
-                          className="flex-1"
+                          className="flex-1 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           Cancel
                         </Button>

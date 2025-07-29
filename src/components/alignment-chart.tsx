@@ -154,12 +154,21 @@ export function AlignmentChart({
 
         {/* Data points */}
         {points.map((point, index) => {
+          // Generate a deterministic RGB color based on user ID
+          const generateRGBColor = (id: string) => {
+            const hash = id.charCodeAt(0) * 137;
+            const r = (hash % 155) + 100; // 100-255 range
+            const g = ((hash * 2) % 155) + 100;
+            const b = ((hash * 3) % 155) + 100;
+            return `rgb(${r}, ${g}, ${b})`;
+          };
+          
           const pointColor =
             (point.user && "color" in point.user
               ? point.user.color
               : undefined) ||
             point.color ||
-            `hsl(${(point.user?.id.charCodeAt(0) * 137) % 360}, 65%, 55%)`;
+            (point.user?.id ? generateRGBColor(point.user.id) : "#3B82F6");
           const firstName = point.user?.name?.split(" ")[0] || "Anonymous";
 
           return (
