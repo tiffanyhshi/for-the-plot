@@ -38,12 +38,18 @@ export class AlignmentRepository {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
 
+    // Get all user IDs in the group
+    const memberships = await prisma.groupMembership.findMany({
+      where: { groupId },
+      select: { userId: true },
+    });
+
+    const userIds = memberships.map((m) => m.userId);
+
     return prisma.alignmentSubmission.findMany({
       where: {
         date: startOfDay,
-        user: {
-          groupId,
-        },
+        userId: { in: userIds },
       },
       include: {
         user: true,
@@ -83,15 +89,15 @@ export class AlignmentRepository {
       },
     });
 
-    // Update group streak if user is in a group
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    // Update group streaks for all groups the user is in
+    const memberships = await prisma.groupMembership.findMany({
+      where: { userId },
       select: { groupId: true },
     });
 
-    if (user?.groupId) {
+    for (const membership of memberships) {
       try {
-        await GroupRepository.updateGroupStreak(user.groupId, startOfDay);
+        await GroupRepository.updateGroupStreak(membership.groupId, startOfDay);
       } catch (error) {
         // Log but don't fail the submission if streak calculation fails
         console.error("Failed to update group streak:", error);

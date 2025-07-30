@@ -17,8 +17,8 @@ interface Group {
   }>;
 }
 
-interface CurrentGroupResponse {
-  group: Group | null;
+interface AllGroupsResponse {
+  groups: Group[];
 }
 
 interface GroupStreak {
@@ -46,10 +46,10 @@ interface GroupStreakResponse {
 
 // API Functions
 const groupApi = {
-  getCurrentGroup: async (): Promise<CurrentGroupResponse> => {
-    const response = await fetch("/api/group/current");
+  getAllGroups: async (): Promise<AllGroupsResponse> => {
+    const response = await fetch("/api/group/all");
     if (!response.ok) {
-      throw new Error("Failed to fetch current group");
+      throw new Error("Failed to fetch all groups");
     }
     return response.json();
   },
@@ -80,8 +80,8 @@ const groupApi = {
     return response.json();
   },
 
-  getGroupStreak: async (): Promise<GroupStreakResponse> => {
-    const response = await fetch("/api/group/streak");
+  getGroupStreak: async (groupId: string): Promise<GroupStreakResponse> => {
+    const response = await fetch(`/api/group/streak?groupId=${groupId}`);
     if (!response.ok) {
       throw new Error("Failed to fetch group streak");
     }
@@ -90,10 +90,11 @@ const groupApi = {
 };
 
 // Custom Hooks
-export function useCurrentGroup() {
+
+export function useAllGroups() {
   return useQuery({
-    queryKey: ["group", "current"],
-    queryFn: groupApi.getCurrentGroup,
+    queryKey: ["group", "all"],
+    queryFn: groupApi.getAllGroups,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
@@ -140,10 +141,11 @@ export function useJoinGroup() {
   });
 }
 
-export function useGroupStreak() {
+export function useGroupStreak(groupId: string | undefined) {
   return useQuery({
-    queryKey: ["group", "streak"],
-    queryFn: groupApi.getGroupStreak,
+    queryKey: ["group", "streak", groupId],
+    queryFn: () => groupApi.getGroupStreak(groupId!),
+    enabled: !!groupId,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

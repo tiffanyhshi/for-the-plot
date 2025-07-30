@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { GroupRepository, AlignmentRepository } from "@/lib/repositories";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -11,21 +11,32 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get user's current group
-    const group = await GroupRepository.findByUserIdWithMembers(
+    const { searchParams } = new URL(request.url);
+    const groupId = searchParams.get("groupId");
+
+    if (!groupId) {
+      return NextResponse.json(
+        { error: "groupId parameter is required" },
+        { status: 400 },
+      );
+    }
+
+    // Check if user is a member of this group
+    const isMember = await GroupRepository.findUserGroupMembership(
       session.user.id,
+      groupId,
     );
 
-    if (!group) {
+    if (!isMember) {
       return NextResponse.json(
-        { error: "User is not in a group" },
-        { status: 400 },
+        { error: "User is not a member of this group" },
+        { status: 403 },
       );
     }
 
     // Get today's submissions for the group
     const submissions = await AlignmentRepository.findByGroupIdAndDate(
-      group.id,
+      groupId,
       new Date(),
     );
 

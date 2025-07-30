@@ -20,12 +20,10 @@ model User {
   name      String?
   image     String?
   color     String?  // User's chosen color
-  groupId   String?
   submissions AlignmentSubmission[]
   streak     UserStreak?
   notifications Notification[]
-  
-  group     FriendGroup? @relation(fields: [groupId], references: [id])
+  groupMemberships GroupMembership[]
 }
 
 model AlignmentSubmission {
@@ -72,8 +70,20 @@ model FriendGroup {
   longestStreak   Int      @default(0)
   lastStreakDate  DateTime? @db.Date
   
-  members         User[]
+  memberships     GroupMembership[]
   streakDays      GroupStreakDay[]
+}
+
+model GroupMembership {
+  id        String      @id @default(cuid())
+  userId    String
+  groupId   String
+  joinedAt  DateTime    @default(now())
+  
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group     FriendGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, groupId])
 }
 
 model GroupStreakDay {
@@ -90,7 +100,7 @@ model GroupStreakDay {
   @@unique([groupId, date])
 }
 
-// Removed GroupMembership - users now directly belong to one group via User.groupId
+// Added GroupMembership to support many-to-many relationship between users and groups
 
 model Notification {
   id        String   @id @default(cuid())

@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { AlignmentChart } from "@/components/alignment-chart";
+import { GroupCard } from "@/components/group-card";
 import {
   Dialog,
   DialogContent,
@@ -31,26 +32,21 @@ import {
   Users,
   Plus,
   Copy,
-  Share,
   Save,
   Loader2,
   Check,
   Flame,
-  Clock,
   LogOut,
-  Award,
 } from "lucide-react";
 import {
   useTodaysSubmission,
   useSubmitAlignment,
-  useGroupSubmissions,
   useDailyAxes,
 } from "@/lib/hooks/use-alignment";
 import {
-  useCurrentGroup,
+  useAllGroups,
   useCreateGroup,
   useJoinGroup,
-  useGroupStreak,
 } from "@/lib/hooks/use-group";
 import {
   useUserProfile,
@@ -70,7 +66,7 @@ const COLORS = [
   "#14B8A6", // teal
 ];
 
-export default function DashboardPage() {
+export default function HomePage() {
   const { data: session, status } = useSession();
   const { data: userProfile, isLoading: profileLoading } = useUserProfile();
   const updateProfileMutation = useUpdateUserProfile();
@@ -95,9 +91,7 @@ export default function DashboardPage() {
   const submitMutation = useSubmitAlignment();
 
   // Group state
-  const { data: currentGroup } = useCurrentGroup();
-  const { data: groupSubmissions } = useGroupSubmissions();
-  const { data: groupStreak } = useGroupStreak();
+  const { data: allGroups } = useAllGroups();
   const { mutate: joinGroup, isPending: isJoining } = useJoinGroup();
   const { mutate: createGroup, isPending: isCreating } = useCreateGroup();
 
@@ -282,14 +276,6 @@ export default function DashboardPage() {
     );
   }
 
-  const groupPoints =
-    groupSubmissions?.submissions.map((submission) => ({
-      x: submission.x,
-      y: submission.y,
-      color: submission.user.color || "#3B82F6",
-      user: submission.user,
-    })) || [];
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
       {/* Header */}
@@ -303,150 +289,151 @@ export default function DashboardPage() {
               For The Plot
             </span>
           </div>
-          {status === "authenticated" && (
-            <div className="flex items-center gap-3">
-              <Badge
-                variant="outline"
-                className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
-              >
-                {session?.user?.name?.split(" ")[0]}
-              </Badge>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => signOut({ callbackUrl: "/" })}
-                className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Sign Out
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            <Badge
+              variant="outline"
+              className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
+            >
+              {session?.user?.name?.split(" ")[0]}
+            </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
         </div>
       </header>
 
       <main className="container mx-auto px-6 py-8 max-w-6xl space-y-12">
-        {/* Profile Section - Only show for authenticated users */}
-        {status === "authenticated" && (
-          <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div
-                    className="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold text-xl shadow-lg"
-                    style={{
-                      background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}60)`,
-                    }}
-                  >
-                    {userProfile?.name?.charAt(0)?.toUpperCase() ||
-                      session?.user?.name?.charAt(0)?.toUpperCase() ||
-                      "U"}
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                      {userProfile?.name || session?.user?.name || "Anonymous"}
-                    </h2>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      {session?.user?.email}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="flex items-center gap-1">
-                        <Flame className="w-4 h-4 text-orange-500" />
-                        <span className="text-sm text-slate-600 dark:text-slate-400">
-                          {todaysSubmission?.hasSubmitted ? "1 day" : "0 days"}{" "}
-                          streak
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <div
-                          className="w-3 h-3 rounded-full border border-slate-200 dark:border-slate-600"
-                          style={{ backgroundColor: selectedColor }}
-                        />
-                        <span className="text-sm text-slate-600 dark:text-slate-400">
-                          Your color
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setIsEditingProfile(!isEditingProfile);
+        {/* Profile Section */}
+        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div
+                  className="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold text-xl shadow-lg"
+                  style={{
+                    background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}60)`,
                   }}
-                  className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
-                  {isEditingProfile ? "Cancel" : "Edit Profile"}
-                </Button>
-              </div>
-            </CardHeader>
-
-            {isEditingProfile && (
-              <CardContent className="border-t border-slate-200 dark:border-slate-700 pt-6">
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
-                      Display Name
-                    </label>
-                    <Input
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      placeholder="Enter your display name"
-                      className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
-                      Your Color
-                    </label>
-                    <div className="flex gap-2">
-                      {COLORS.map((color) => (
-                        <button
-                          key={color}
-                          onClick={() => setEditColor(color)}
-                          className={cn(
-                            "w-8 h-8 rounded-full border-2 transition-all",
-                            editColor === color
-                              ? "border-slate-800 dark:border-slate-200 scale-110"
-                              : "border-slate-300 dark:border-slate-600 hover:scale-105",
-                          )}
-                          style={{ backgroundColor: color }}
-                        />
-                      ))}
+                  {userProfile?.name?.charAt(0)?.toUpperCase() ||
+                    session?.user?.name?.charAt(0)?.toUpperCase() ||
+                    "U"}
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                    {userProfile?.name || session?.user?.name || "Anonymous"}
+                  </h2>
+                  <p className="text-slate-600 dark:text-slate-400">
+                    {session?.user?.email}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Flame className="w-4 h-4 text-orange-500" />
+                      <span className="text-sm text-slate-600 dark:text-slate-400">
+                        {todaysSubmission?.hasSubmitted ? "1 day" : "0 days"}{" "}
+                        streak
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div
+                        className="w-3 h-3 rounded-full border border-slate-200 dark:border-slate-600"
+                        style={{ backgroundColor: selectedColor }}
+                      />
+                      <span className="text-sm text-slate-600 dark:text-slate-400">
+                        Your color
+                      </span>
                     </div>
                   </div>
-                  <div className="flex gap-3 pt-2">
-                    <Button
-                      onClick={handleSaveProfile}
-                      disabled={updateProfileMutation.isPending}
-                      className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-                    >
-                      {updateProfileMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4 mr-2" />
-                          Save Changes
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setIsEditingProfile(false)}
-                      className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
-                    >
-                      Cancel
-                    </Button>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // Check if user is authenticated before editing profile
+                  if (status === "unauthenticated") {
+                    setShowSignInModal(true);
+                    return;
+                  }
+                  setIsEditingProfile(!isEditingProfile);
+                }}
+                className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {isEditingProfile ? "Cancel" : "Edit Profile"}
+              </Button>
+            </div>
+          </CardHeader>
+
+          {isEditingProfile && (
+            <CardContent className="border-t border-slate-200 dark:border-slate-700 pt-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                    Display Name
+                  </label>
+                  <Input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Enter your display name"
+                    className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                    Your Color
+                  </label>
+                  <div className="flex gap-2">
+                    {COLORS.map((color) => (
+                      <button
+                        key={color}
+                        onClick={() => setEditColor(color)}
+                        className={cn(
+                          "w-8 h-8 rounded-full border-2 transition-all",
+                          editColor === color
+                            ? "border-slate-800 dark:border-slate-200 scale-110"
+                            : "border-slate-300 dark:border-slate-600 hover:scale-105",
+                        )}
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
                   </div>
                 </div>
-              </CardContent>
-            )}
-          </Card>
-        )}
+                <div className="flex gap-3 pt-2">
+                  <Button
+                    onClick={handleSaveProfile}
+                    disabled={updateProfileMutation.isPending}
+                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
+                  >
+                    {updateProfileMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Save Changes
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsEditingProfile(false)}
+                    className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          )}
+        </Card>
 
         {/* Daily Alignment Section */}
         {!hasSubmittedToday ? (
@@ -472,7 +459,7 @@ export default function DashboardPage() {
               <div className="flex flex-col lg:flex-row gap-6 h-full">
                 <div className="grid lg:grid-cols-3 gap-6 items-stretch flex-1">
                   {/* Chart */}
-                  <div className="lg:col-span-2 -ml-6">
+                  <div className="lg:col-span-2 ">
                     <AlignmentChart
                       onPointSelect={(x, y) => setSelectedPoint({ x, y })}
                       selectedPoint={selectedPoint}
@@ -593,7 +580,7 @@ export default function DashboardPage() {
                           <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mb-4">
                             <Target className="w-6 h-6 text-slate-600 dark:text-slate-400" />
                           </div>
-                          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+                          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
                             Select Your Position
                           </h3>
                           <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
@@ -619,9 +606,11 @@ export default function DashboardPage() {
                       <CardContent>
                         <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pb-4">
                           Plot your daily position on a 2-axis alignment chart
-                          with different themes each day. Join groups with
-                          friends to compare results and build streaks together.
-                          Track your progress and see how you align with others!
+                          with different themes each day. Track your personal
+                          streak and join groups with friends to compare
+                          results. If at least 50% of a group submits on the
+                          same day, the group earns a streak too. See how you
+                          align with others over time!
                         </p>
                       </CardContent>
                     </Card>
@@ -650,274 +639,130 @@ export default function DashboardPage() {
           </Card>
         )}
 
-        {/* Groups Section - Only show for authenticated users */}
-        {status === "authenticated" && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Your Groups
-            </h2>
+        {/* Groups Section */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Your Groups
+          </h2>
 
-            {/* Current Group Card */}
-            {currentGroup?.group && (
-              <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-950/30 rounded-xl flex items-center justify-center">
-                        <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-xl">
-                          {currentGroup.group.name}
-                        </CardTitle>
-                        <CardDescription>
-                          {currentGroup.group.members.length} members • Code:{" "}
-                          {currentGroup.group.code}
-                        </CardDescription>
-                        {groupStreak?.group && (
-                          <div className="flex items-center gap-4 mt-2">
-                            <div className="flex items-center gap-1">
-                              <Flame className="w-4 h-4 text-orange-500" />
-                              <span className="text-sm text-slate-600 dark:text-slate-400">
-                                {groupStreak.group.currentStreak} day streak
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Award className="w-4 h-4 text-yellow-500" />
-                              <span className="text-sm text-slate-600 dark:text-slate-400">
-                                {groupStreak.group.longestStreak} best
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyGroupCode(currentGroup.group.code)}
-                      >
-                        <Copy className="w-4 h-4 mr-2" />
-                        Copy Code
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          copyShareableLink(currentGroup.group.code)
-                        }
-                      >
-                        <Share className="w-4 h-4 mr-2" />
-                        Copy Link
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {groupPoints.length > 0 ? (
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div className="relative">
-                        <h4 className="font-medium text-slate-900 dark:text-white mb-3">
-                          Today&apos;s Submissions
-                        </h4>
-                        <div className="relative">
-                          <AlignmentChart
-                            points={groupPoints}
-                            disabled={true}
-                            className={cn(
-                              "max-w-sm",
-                              !hasSubmittedToday && "blur-md",
-                            )}
-                            dailyAxes={dailyAxes}
-                          />
-                          {!hasSubmittedToday && (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-4 text-center border border-slate-200 dark:border-slate-700">
-                                <div className="text-slate-600 dark:text-slate-400 text-sm">
-                                  <Target className="w-5 h-5 mx-auto mb-2 text-slate-400" />
-                                  Submit your alignment first to see group
-                                  results
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <h4 className="font-medium text-slate-900 dark:text-white mb-3">
-                          Members (
-                          {hasSubmittedToday ? groupPoints.length : "?"}/
-                          {currentGroup.group.members.length} submitted)
-                        </h4>
-                        <div className="relative">
-                          <div
-                            className={cn(
-                              "space-y-2",
-                              !hasSubmittedToday && "blur-sm",
-                            )}
-                          >
-                            {currentGroup.group.members.map((member) => {
-                              const hasSubmitted = groupPoints.some(
-                                (p) => p.user?.id === member.id,
-                              );
-                              return (
-                                <div
-                                  key={member.id}
-                                  className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 dark:bg-slate-800"
-                                >
-                                  <div
-                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-semibold"
-                                    style={{
-                                      backgroundColor:
-                                        member.color || "#3B82F6",
-                                    }}
-                                  >
-                                    {member.name?.charAt(0) ||
-                                      member.email.charAt(0)}
-                                  </div>
-                                  <div className="flex-1">
-                                    <div className="font-medium text-slate-900 dark:text-white text-sm">
-                                      {member.name || "Anonymous"}
-                                    </div>
-                                  </div>
-                                  <Badge
-                                    variant={
-                                      hasSubmitted ? "default" : "secondary"
-                                    }
-                                    className="text-xs"
-                                  >
-                                    {hasSubmittedToday ? (
-                                      hasSubmitted ? (
-                                        <>
-                                          <CheckCircle className="w-3 h-3 mr-1" />
-                                          Submitted
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Clock className="w-3 h-3 mr-1" />
-                                          Pending
-                                        </>
-                                      )
-                                    ) : (
-                                      "???"
-                                    )}
-                                  </Badge>
-                                </div>
-                              );
-                            })}
-                          </div>
-                          {!hasSubmittedToday && (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-3 text-center border border-slate-200 dark:border-slate-700">
-                                <div className="text-slate-600 dark:text-slate-400 text-sm">
-                                  Submit first to see who&apos;s participated
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-                      No submissions yet today. Be the first to submit!
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
+          {/* All Groups */}
+          {allGroups?.groups && allGroups.groups.length > 0 ? (
+            <div className="space-y-4">
+              {allGroups.groups.map((group) => (
+                <GroupCard
+                  key={group.id}
+                  group={group}
+                  hasSubmittedToday={hasSubmittedToday}
+                  copyGroupCode={copyGroupCode}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
+              <CardContent className="py-12 text-center">
+                <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Users className="w-6 h-6 text-slate-600 dark:text-slate-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+                  No Groups Yet
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400">
+                  Join an existing group or create a new one to start tracking
+                  alignments with friends.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
-            {/* Join/Create Group Actions */}
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Join Group */}
-              <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Users className="w-5 h-5" />
-                    Join Existing Group
-                  </CardTitle>
-                  <CardDescription className="text-slate-600 dark:text-slate-400">
-                    Enter a 6-character group code to join your friends
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+          {/* Join/Create Group Actions */}
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Join Group */}
+            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
+                  <Users className="w-5 h-5" />
+                  Join Existing Group
+                </CardTitle>
+                <CardDescription className="text-slate-600 dark:text-slate-400">
+                  Enter a 6-character group code to join your friends
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Input
+                  placeholder="Enter group code"
+                  value={groupCode}
+                  onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
+                  maxLength={6}
+                  className="text-center font-mono"
+                />
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleJoinGroup}
+                    disabled={!groupCode.trim() || isJoining}
+                    variant="outline"
+                    className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
+                  >
+                    {isJoining ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                        Joining...
+                      </>
+                    ) : (
+                      <>
+                        <Users className="w-4 h-4 mr-2" />
+                        Join Group
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Create Group */}
+            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
+                  <Plus className="w-5 h-5" />
+                  Create New Group
+                </CardTitle>
+                <CardDescription className="text-slate-600 dark:text-slate-400">
+                  Start a new group and invite your friends to join
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
                   <Input
-                    placeholder="Enter group code"
-                    value={groupCode}
-                    onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
-                    maxLength={6}
+                    placeholder="Enter new group name"
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                    maxLength={50}
                     className="text-center font-mono"
                   />
                   <div className="flex gap-2">
                     <Button
-                      onClick={handleJoinGroup}
-                      disabled={!groupCode.trim() || isJoining}
-                      variant="outline"
+                      onClick={handleCreateGroup}
+                      disabled={!groupName.trim() || isCreating}
                       className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
+                      variant="outline"
                     >
-                      {isJoining ? (
+                      {isCreating ? (
                         <>
                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                          Joining...
+                          Creating...
                         </>
                       ) : (
                         <>
-                          <Users className="w-4 h-4 mr-2" />
-                          Join Group
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          Create
                         </>
                       )}
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-
-              {/* Create Group */}
-              <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Plus className="w-5 h-5" />
-                    Create New Group
-                  </CardTitle>
-                  <CardDescription className="text-slate-600 dark:text-slate-400">
-                    Start a new group and invite your friends to join
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Enter new group name"
-                      value={groupName}
-                      onChange={(e) => setGroupName(e.target.value)}
-                      maxLength={50}
-                      className="text-center font-mono"
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={handleCreateGroup}
-                        disabled={!groupName.trim() || isCreating}
-                        className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-                        variant="outline"
-                      >
-                        {isCreating ? (
-                          <>
-                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                            Creating...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="w-4 h-4 mr-2" />
-                            Create
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
-        )}
+        </div>
       </main>
 
       {/* Group Creation Success Modal */}

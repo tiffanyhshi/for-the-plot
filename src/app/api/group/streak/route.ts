@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { GroupRepository } from "@/lib/repositories";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -11,22 +11,31 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get user's group
-    const userGroup = await GroupRepository.findByUserIdWithMembers(
+    const { searchParams } = new URL(request.url);
+    const groupId = searchParams.get("groupId");
+
+    if (!groupId) {
+      return NextResponse.json(
+        { error: "groupId parameter is required" },
+        { status: 400 },
+      );
+    }
+
+    // Check if user is a member of this group
+    const isMember = await GroupRepository.findUserGroupMembership(
       session.user.id,
+      groupId,
     );
 
-    if (!userGroup) {
-      return NextResponse.json({
-        group: null,
-        streak: null,
-      });
+    if (!isMember) {
+      return NextResponse.json(
+        { error: "User is not a member of this group" },
+        { status: 403 },
+      );
     }
 
     // Get group with streak data
-    const groupWithStreaks = await GroupRepository.getGroupWithStreaks(
-      userGroup.id,
-    );
+    const groupWithStreaks = await GroupRepository.getGroupWithStreaks(groupId);
 
     if (!groupWithStreaks) {
       return NextResponse.json({ error: "Group not found" }, { status: 404 });

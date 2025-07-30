@@ -83,7 +83,7 @@ export function AlignmentChart({
   };
 
   return (
-    <div className={cn("relative px-8", className)}>
+    <div className={cn("relative", className)}>
       {/* Chart Container */}
       <div
         className={cn(

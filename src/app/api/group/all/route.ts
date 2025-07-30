@@ -11,16 +11,12 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const group = await GroupRepository.findByUserIdWithMembers(
+    const groups = await GroupRepository.findAllByUserIdWithMembers(
       session.user.id,
     );
 
-    if (!group) {
-      return NextResponse.json({ group: null });
-    }
-
     return NextResponse.json({
-      group: {
+      groups: groups.map((group) => ({
         id: group.id,
         name: group.name,
         code: group.code,
@@ -29,11 +25,12 @@ export async function GET() {
           name: member.name,
           email: member.email,
           image: member.image,
+          color: member.color,
         })),
-      },
+      })),
     });
   } catch (error: unknown) {
-    console.error("Error fetching current group:", error);
+    console.error("Error fetching user groups:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

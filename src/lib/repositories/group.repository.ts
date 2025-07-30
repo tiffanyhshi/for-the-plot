@@ -15,29 +15,50 @@ export class GroupRepository {
   static async findByIdWithMembers(
     id: string,
   ): Promise<GroupWithMembers | null> {
-    return prisma.friendGroup.findUnique({
+    const group = await prisma.friendGroup.findUnique({
       where: { id },
       include: {
-        members: true,
-      },
-    });
-  }
-
-  static async findByUserIdWithMembers(
-    userId: string,
-  ): Promise<GroupWithMembers | null> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: {
-        group: {
+        memberships: {
           include: {
-            members: true,
+            user: true,
           },
         },
       },
     });
 
-    return user?.group || null;
+    if (!group) return null;
+
+    return {
+      ...group,
+      members: group.memberships.map((membership) => membership.user),
+    };
+  }
+
+  static async findAllByUserIdWithMembers(
+    userId: string,
+  ): Promise<GroupWithMembers[]> {
+    const memberships = await prisma.groupMembership.findMany({
+      where: { userId },
+      include: {
+        group: {
+          include: {
+            memberships: {
+              include: {
+                user: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        joinedAt: "desc",
+      },
+    });
+
+    return memberships.map((membership) => ({
+      ...membership.group,
+      members: membership.group.memberships.map((m) => m.user),
+    }));
   }
 
   static async create(
@@ -75,26 +96,45 @@ export class GroupRepository {
   static async findUserGroupMembership(
     userId: string,
     groupId: string,
-  ): Promise<User | null> {
-    return prisma.user.findFirst({
+  ): Promise<boolean> {
+    const membership = await prisma.groupMembership.findUnique({
       where: {
-        id: userId,
-        groupId: groupId,
+        userId_groupId: {
+          userId,
+          groupId,
+        },
+      },
+    });
+    return !!membership;
+  }
+
+  static async joinUserToGroup(userId: string, groupId: string): Promise<void> {
+    // Create group membership if it doesn't exist
+    await prisma.groupMembership.upsert({
+      where: {
+        userId_groupId: {
+          userId,
+          groupId,
+        },
+      },
+      update: {
+        // If membership already exists, do nothing
+      },
+      create: {
+        userId,
+        groupId,
       },
     });
   }
 
-  static async joinUserToGroup(userId: string, groupId: string): Promise<User> {
-    return prisma.user.update({
-      where: { id: userId },
-      data: { groupId },
-    });
-  }
-
-  static async leaveGroup(userId: string): Promise<User> {
-    return prisma.user.update({
-      where: { id: userId },
-      data: { groupId: null },
+  static async leaveGroup(userId: string, groupId: string): Promise<void> {
+    await prisma.groupMembership.delete({
+      where: {
+        userId_groupId: {
+          userId,
+          groupId,
+        },
+      },
     });
   }
 
@@ -108,10 +148,16 @@ export class GroupRepository {
     // Get group with members
     const group = await prisma.friendGroup.findUnique({
       where: { id: groupId },
-      include: { members: true },
+      include: {
+        memberships: {
+          include: {
+            user: true,
+          },
+        },
+      },
     });
 
-    if (!group || group.members.length === 0) {
+    if (!group || group.memberships.length === 0) {
       return false;
     }
 
@@ -119,11 +165,11 @@ export class GroupRepository {
     const submissionCount = await prisma.alignmentSubmission.count({
       where: {
         date: startOfDay,
-        userId: { in: group.members.map((m) => m.id) },
+        userId: { in: group.memberships.map((m) => m.user.id) },
       },
     });
 
-    const totalMembers = group.members.length;
+    const totalMembers = group.memberships.length;
     const submittedMembers = submissionCount;
     const achievedStreak = submittedMembers / totalMembers > 0.5;
 
@@ -208,16 +254,20 @@ export class GroupRepository {
   }
 
   static async getGroupWithStreaks(groupId: string) {
-    return prisma.friendGroup.findUnique({
+    const group = await prisma.friendGroup.findUnique({
       where: { id: groupId },
       include: {
-        members: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-            color: true,
+        memberships: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                image: true,
+                color: true,
+              },
+            },
           },
         },
         streakDays: {
@@ -226,5 +276,12 @@ export class GroupRepository {
         },
       },
     });
+
+    if (!group) return null;
+
+    return {
+      ...group,
+      members: group.memberships.map((membership) => membership.user),
+    };
   }
 }

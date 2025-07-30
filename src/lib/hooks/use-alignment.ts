@@ -67,10 +67,12 @@ const alignmentApi = {
     return response.json();
   },
 
-  getGroupSubmissions: async (): Promise<{
+  getGroupSubmissions: async (
+    groupId: string,
+  ): Promise<{
     submissions: GroupSubmission[];
   }> => {
-    const response = await fetch("/api/group/submissions");
+    const response = await fetch(`/api/group/submissions?groupId=${groupId}`);
     if (!response.ok) {
       throw new Error("Failed to fetch group submissions");
     }
@@ -105,10 +107,11 @@ export function useSubmitAlignment() {
   });
 }
 
-export function useGroupSubmissions() {
+export function useGroupSubmissions(groupId: string | undefined) {
   return useQuery({
-    queryKey: ["group", "submissions"],
-    queryFn: alignmentApi.getGroupSubmissions,
+    queryKey: ["group", "submissions", groupId],
+    queryFn: () => alignmentApi.getGroupSubmissions(groupId!),
+    enabled: !!groupId,
     staleTime: 1000 * 60 * 2, // 2 minutes
   });
 }
