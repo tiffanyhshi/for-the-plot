@@ -26,10 +26,12 @@ export function SignInModal({
   callbackUrl,
 }: SignInModalProps) {
   const handleGoogleSignIn = () => {
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
     signIn("google", {
-      callbackUrl: callbackUrl || "/",
+      callbackUrl: callbackUrl || `${baseUrl}/`,
     });
   };
+  
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
