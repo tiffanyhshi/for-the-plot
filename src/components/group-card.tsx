@@ -16,10 +16,10 @@ import {
   CheckCircle,
   Target,
   Users,
-  Copy,
   Flame,
   Clock,
   Award,
+  Share,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,13 +39,13 @@ interface Group {
 interface GroupCardProps {
   group: Group;
   hasSubmittedToday: boolean;
-  copyGroupCode: (code: string) => void;
+  shareGroupLink: (code: string) => void;
 }
 
 export function GroupCard({
   group,
   hasSubmittedToday,
-  copyGroupCode,
+  shareGroupLink,
 }: GroupCardProps) {
   // Only fetch group-specific data if the user has submitted today
   const { data: groupSubmissions } = useGroupSubmissions(
@@ -65,10 +65,20 @@ export function GroupCard({
     })) || [];
 
   return (
-    <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-4">
+    <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-2 md:px-4 relative">
+      {/* Mobile Share Button - positioned in top right corner */}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => shareGroupLink(group.code)}
+        className="absolute top-2 right-2 md:hidden p-2 h-8 w-8"
+      >
+        <Share className="w-4 h-4" />
+      </Button>
+
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-center gap-3 pr-8 md:pr-0">
             <div className="w-10 h-10 bg-blue-100 dark:bg-blue-950/30 rounded-xl flex items-center justify-center">
               <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
@@ -95,29 +105,34 @@ export function GroupCard({
               )}
             </div>
           </div>
+          {/* Desktop Share Button */}
           <Button
             variant="outline"
             size="sm"
-            onClick={() => copyGroupCode(group.code)}
+            onClick={() => shareGroupLink(group.code)}
+            className="hidden md:flex"
           >
-            <Copy className="w-4 h-4 mr-2" />
-            Copy Code
+            <Share className="w-4 h-4 mr-2" />
+            Share Group Link
           </Button>
         </div>
       </CardHeader>
 
       <CardContent>
         {hasSubmittedToday && groupPoints.length > 0 ? (
-          <div className="grid md:grid-cols-[4fr_3fr] gap-8">
+          <div className="grid md:grid-cols-[4fr_3fr] gap-4 md:gap-8">
             <div className="relative">
-              <h4 className="font-medium text-slate-900 dark:text-white mb-3">
+              <h4 className="font-medium text-slate-900 dark:text-white mb-3 text-sm md:text-base">
                 Today&apos;s Submissions
               </h4>
               <div className="relative">
                 <AlignmentChart
                   points={groupPoints}
                   disabled={true}
-                  className={cn("max-w-xl", !hasSubmittedToday && "blur-md")}
+                  className={cn(
+                    "max-w-sm md:max-w-xl w-full",
+                    !hasSubmittedToday && "blur-md",
+                  )}
                   dailyAxes={dailyAxes}
                 />
                 {!hasSubmittedToday && (
@@ -133,7 +148,7 @@ export function GroupCard({
               </div>
             </div>
             <div className="relative">
-              <h4 className="font-medium text-slate-900 dark:text-white mb-3">
+              <h4 className="font-medium text-slate-900 dark:text-white mb-3 text-sm md:text-base">
                 Members ({hasSubmittedToday ? groupPoints.length : "?"}/
                 {group.members.length} submitted)
               </h4>
@@ -151,7 +166,7 @@ export function GroupCard({
                     return (
                       <div
                         key={member.id}
-                        className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 space-y-2"
+                        className="p-2 md:p-3 rounded-lg bg-slate-50 dark:bg-slate-800 space-y-2"
                       >
                         <div className="flex items-center gap-3">
                           <div
@@ -194,7 +209,7 @@ export function GroupCard({
 
                         {/* Mini Alignment Sliders - Only show if submitted */}
                         {hasSubmitted && memberSubmission && (
-                          <div className="space-y-2 pl-2">
+                          <div className="space-y-1 md:space-y-2 pl-1 md:pl-2">
                             {/* X Axis Mini Slider */}
                             <div className="space-y-1">
                               <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">

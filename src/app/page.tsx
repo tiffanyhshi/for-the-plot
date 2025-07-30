@@ -232,15 +232,6 @@ export default function HomePage() {
     });
   };
 
-  const copyGroupCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      toast.success("Group code copied!");
-    } catch {
-      toast.error("Failed to copy code");
-    }
-  };
-
   const copyShareableLink = async (code: string) => {
     try {
       const shareableLink = `${window.location.origin}/join/${code}`;
@@ -313,7 +304,7 @@ export default function HomePage() {
         {/* Profile Section */}
         <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div
                   className="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold text-xl shadow-lg"
@@ -363,7 +354,7 @@ export default function HomePage() {
                   }
                   setIsEditingProfile(!isEditingProfile);
                 }}
-                className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 w-full md:w-auto"
               >
                 {isEditingProfile ? "Cancel" : "Edit Profile"}
               </Button>
@@ -469,7 +460,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Submission Panel */}
-                  <div className="flex flex-col justify-between h-full">
+                  <div className="flex flex-col lg:justify-between h-full gap-6 lg:gap-0">
                     {selectedPoint ? (
                       <Card className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                         <CardHeader>
@@ -653,7 +644,7 @@ export default function HomePage() {
                   key={group.id}
                   group={group}
                   hasSubmittedToday={hasSubmittedToday}
-                  copyGroupCode={copyGroupCode}
+                  shareGroupLink={copyShareableLink}
                 />
               ))}
             </div>
@@ -799,7 +790,7 @@ export default function HomePage() {
                     </div>
                     <Button
                       variant="outline"
-                      onClick={() => copyGroupCode(createdGroup.code)}
+                      onClick={() => copyShareableLink(createdGroup.code)}
                       className="shrink-0"
                     >
                       <Copy className="w-4 h-4 mr-2" />
