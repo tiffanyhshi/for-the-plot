@@ -7,13 +7,15 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ code: string }> },
 ) {
+  const baseUrl = process.env.NEXTAUTH_URL || request.nextUrl.origin;
+
   try {
     const resolvedParams = await params;
     const session = await getServerSession(authOptions);
 
+
     if (!session?.user?.id) {
       // Redirect to join page which will show sign-in modal and handle auto-join after sign in
-      const baseUrl = request.nextUrl.origin;
       return NextResponse.redirect(
         `${baseUrl}/join/${resolvedParams.code}?requiresAuth=true`,
       );
@@ -25,7 +27,7 @@ export async function GET(
     if (!group) {
       // Redirect to dashboard with error
       return NextResponse.redirect(
-        `${request.nextUrl.origin}?error=invalid-code`,
+        `${baseUrl}?error=invalid-code`,
       );
     }
 
@@ -42,10 +44,10 @@ export async function GET(
 
     // Redirect to dashboard with success
     return NextResponse.redirect(
-      `${request.nextUrl.origin}?joined=${group.name}`,
+      `${baseUrl}?joined=${group.name}`,
     );
   } catch (error: unknown) {
     console.error("Error auto-joining group:", error);
-    return NextResponse.redirect(`${request.nextUrl.origin}?error=join-failed`);
+    return NextResponse.redirect(`${baseUrl}?error=join-failed`);
   }
 }

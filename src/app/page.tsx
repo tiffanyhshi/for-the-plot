@@ -1,20 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { AlignmentChart } from "@/components/alignment-chart";
-import { GroupCard } from "@/components/group-card";
+import { DashboardHeader } from "@/components/dashboard-header";
+import { UserProfileSection } from "@/components/user-profile-section";
+import { AlignmentSubmissionSection } from "@/components/alignment-submission-section";
+import { GroupsSection } from "@/components/groups-section";
 import {
   Dialog,
   DialogContent,
@@ -24,19 +17,8 @@ import {
 } from "@/components/ui/dialog";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import {
-  CheckCircle,
   RefreshCw,
-  Target,
-  Sparkles,
-  Calendar,
-  Users,
-  Plus,
   Copy,
-  Save,
-  Loader2,
-  Check,
-  Flame,
-  LogOut,
 } from "lucide-react";
 import {
   useTodaysSubmission,
@@ -242,14 +224,7 @@ export default function HomePage() {
     }
   };
 
-  const getCurrentDate = () => {
-    return new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+
 
   // Show loading while checking authentication or loading profile
   if (status === "loading" || (status === "authenticated" && profileLoading)) {
@@ -269,491 +244,52 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      {/* Header */}
-      <header className="border-b border-purple-200/60 dark:border-purple-800/60 backdrop-blur-xl bg-white/90 dark:bg-purple-950/90 sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Target className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-semibold text-xl text-slate-900 dark:text-white">
-              For The Plot
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge
-              variant="outline"
-              className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
-            >
-              {session?.user?.name?.split(" ")[0]}
-            </Badge>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => signOut({ callbackUrl: "/" })}
-              className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign Out
-            </Button>
-          </div>
-        </div>
-      </header>
+      <DashboardHeader userName={session?.user?.name} />
 
       <main className="container mx-auto px-6 py-8 max-w-6xl space-y-12">
-        {/* Profile Section */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
-          <CardHeader>
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div
-                  className="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold text-xl shadow-lg"
-                  style={{
-                    background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}60)`,
-                  }}
-                >
-                  {userProfile?.name?.charAt(0)?.toUpperCase() ||
-                    session?.user?.name?.charAt(0)?.toUpperCase() ||
-                    "U"}
-                </div>
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                    {userProfile?.name || session?.user?.name || "Anonymous"}
-                  </h2>
-                  <p className="text-slate-600 dark:text-slate-400">
-                    {session?.user?.email}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="flex items-center gap-1">
-                      <Flame className="w-4 h-4 text-orange-500" />
-                      <span className="text-sm text-slate-600 dark:text-slate-400">
-                        {todaysSubmission?.hasSubmitted ? "1 day" : "0 days"}{" "}
-                        streak
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div
-                        className="w-3 h-3 rounded-full border border-slate-200 dark:border-slate-600"
-                        style={{ backgroundColor: selectedColor }}
-                      />
-                      <span className="text-sm text-slate-600 dark:text-slate-400">
-                        Your color
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  // Check if user is authenticated before editing profile
-                  if (status === "unauthenticated") {
-                    setShowSignInModal(true);
-                    return;
-                  }
-                  setIsEditingProfile(!isEditingProfile);
-                }}
-                className="text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 w-full md:w-auto"
-              >
-                {isEditingProfile ? "Cancel" : "Edit Profile"}
-              </Button>
-            </div>
-          </CardHeader>
+        <UserProfileSection
+          userProfile={userProfile}
+          sessionUserName={session?.user?.name}
+          sessionUserEmail={session?.user?.email}
+          selectedColor={selectedColor}
+          todaysSubmissionHasSubmitted={todaysSubmission?.hasSubmitted}
+          isEditingProfile={isEditingProfile}
+          editName={editName}
+          editColor={editColor}
+          isUpdatingProfile={updateProfileMutation.isPending}
+          isUnauthenticated={status === "unauthenticated"}
+          colors={COLORS}
+          onEditProfileClick={() => setIsEditingProfile(!isEditingProfile)}
+          onEditNameChange={setEditName}
+          onEditColorChange={setEditColor}
+          onSaveProfile={handleSaveProfile}
+          onCancelEdit={() => setIsEditingProfile(false)}
+          onShowSignInModal={() => setShowSignInModal(true)}
+        />
 
-          {isEditingProfile && (
-            <CardContent className="border-t border-slate-200 dark:border-slate-700 pt-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
-                    Display Name
-                  </label>
-                  <Input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    placeholder="Enter your display name"
-                    className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
-                    Your Color
-                  </label>
-                  <div className="flex gap-2">
-                    {COLORS.map((color) => (
-                      <button
-                        key={color}
-                        onClick={() => setEditColor(color)}
-                        className={cn(
-                          "w-8 h-8 rounded-full border-2 transition-all",
-                          editColor === color
-                            ? "border-slate-800 dark:border-slate-200 scale-110"
-                            : "border-slate-300 dark:border-slate-600 hover:scale-105",
-                        )}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <Button
-                    onClick={handleSaveProfile}
-                    disabled={updateProfileMutation.isPending}
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-                  >
-                    {updateProfileMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-4 h-4 mr-2" />
-                        Save Changes
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsEditingProfile(false)}
-                    className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          )}
-        </Card>
+        <AlignmentSubmissionSection
+          hasSubmittedToday={hasSubmittedToday}
+          selectedPoint={selectedPoint}
+          selectedColor={selectedColor}
+          dailyAxes={dailyAxes}
+          isSubmitting={isSubmitting}
+          onPointSelect={(x, y) => setSelectedPoint({ x, y })}
+          onSubmit={handleSubmit}
+        />
 
-        {/* Daily Alignment Section */}
-        {!hasSubmittedToday ? (
-          <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg pb-8">
-            <CardHeader>
-              <div className="text-center py-4">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-full text-blue-700 dark:text-blue-300 text-sm font-medium mb-6">
-                  <Calendar className="w-4 h-4" />
-                  Daily Check-in
-                </div>
-                <CardTitle className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
-                  Where are you at{" "}
-                  <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                    today?
-                  </span>
-                </CardTitle>
-                <CardDescription className="text-lg text-slate-600 dark:text-slate-400">
-                  {getCurrentDate()}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="px-8">
-              <div className="flex flex-col lg:flex-row gap-6 h-full">
-                <div className="grid lg:grid-cols-3 gap-6 items-stretch flex-1">
-                  {/* Chart */}
-                  <div className="lg:col-span-2 ">
-                    <AlignmentChart
-                      onPointSelect={(x, y) => setSelectedPoint({ x, y })}
-                      selectedPoint={selectedPoint}
-                      selectedColor={selectedColor}
-                      dailyAxes={dailyAxes}
-                    />
-                  </div>
-
-                  {/* Submission Panel */}
-                  <div className="flex flex-col lg:justify-between h-full gap-6 lg:gap-0">
-                    {selectedPoint ? (
-                      <Card className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                        <CardHeader>
-                          <div className="flex items-center gap-3 mb-2">
-                            <div className="w-10 h-10 bg-green-100 dark:bg-green-950/30 rounded-xl flex items-center justify-center">
-                              <Sparkles className="w-5 h-5 text-green-600 dark:text-green-400" />
-                            </div>
-                            <div>
-                              <CardTitle className="text-lg">
-                                Ready to Submit
-                              </CardTitle>
-                              <CardDescription>
-                                Selected position for today
-                              </CardDescription>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                          {/* Position Display */}
-                          <div className="space-y-4">
-                            {/* X Axis Slider */}
-                            <div className="space-y-2">
-                              <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400 mb-1">
-                                <span>
-                                  {dailyAxes?.xNegativeLabel || "Structured"}
-                                </span>
-                                <span>
-                                  {dailyAxes?.xPositiveLabel || "Creative"}
-                                </span>
-                              </div>
-                              <div className="relative">
-                                <div className="h-2 bg-gradient-to-r from-purple-200 to-blue-200 dark:from-purple-800 dark:to-blue-800 rounded-full">
-                                  <div
-                                    className="absolute top-1/2 w-4 h-4 bg-white dark:bg-slate-100 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-lg transform -translate-y-1/2"
-                                    style={{
-                                      left: `${((selectedPoint.x + 10) / 20) * 100}%`,
-                                      transform:
-                                        "translateX(-50%) translateY(-50%)",
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                                  {((selectedPoint.x + 10) / 2).toFixed(1)}
-                                </span>
-                                <span className="text-xs text-slate-600 dark:text-slate-400 ml-1">
-                                  / 10
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Y Axis Slider */}
-                            <div className="space-y-2">
-                              <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400 mb-1">
-                                <span>
-                                  {dailyAxes?.yNegativeLabel || "Introverted"}
-                                </span>
-                                <span>
-                                  {dailyAxes?.yPositiveLabel || "Extroverted"}
-                                </span>
-                              </div>
-                              <div className="relative">
-                                <div className="h-2 bg-gradient-to-r from-purple-200 to-blue-200 dark:from-purple-800 dark:to-blue-800 rounded-full">
-                                  <div
-                                    className="absolute top-1/2 w-4 h-4 bg-white dark:bg-slate-100 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-lg transform -translate-y-1/2"
-                                    style={{
-                                      left: `${((selectedPoint.y + 10) / 20) * 100}%`,
-                                      transform:
-                                        "translateX(-50%) translateY(-50%)",
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                              <div className="text-center">
-                                <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                                  {((selectedPoint.y + 10) / 2).toFixed(1)}
-                                </span>
-                                <span className="text-xs text-slate-600 dark:text-slate-400 ml-1">
-                                  / 10
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <Button
-                            onClick={handleSubmit}
-                            disabled={isSubmitting}
-                            className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
-                          >
-                            {isSubmitting ? (
-                              <>
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                Submitting...
-                              </>
-                            ) : (
-                              <>
-                                <Check className="w-4 h-4 mr-2" />
-                                Submit Today&apos;s Alignment
-                              </>
-                            )}
-                          </Button>
-                        </CardContent>
-                      </Card>
-                    ) : (
-                      <Card className="border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-800/30 py-12">
-                        <CardContent className="flex flex-col items-center justify-center py-12">
-                          <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mb-4">
-                            <Target className="w-6 h-6 text-slate-600 dark:text-slate-400" />
-                          </div>
-                          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
-                            Select Your Position
-                          </h3>
-                          <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
-                            Click anywhere on the chart to set your alignment
-                            for today
-                          </p>
-                        </CardContent>
-                      </Card>
-                    )}
-
-                    {/* How it works card */}
-                    <Card className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border border-blue-200 dark:border-blue-800">
-                      <CardHeader>
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950/30 rounded-lg flex items-center justify-center">
-                            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <CardTitle className="text-base text-slate-900 dark:text-slate-100">
-                            How it works
-                          </CardTitle>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pb-4">
-                          Plot your daily position on a 2-axis alignment chart
-                          with different themes each day. Track your personal
-                          streak and join groups with friends to compare
-                          results. If at least 50% of a group submits on the
-                          same day, the group earns a streak too. See how you
-                          align with others over time!
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-950/20 dark:to-blue-950/20 border border-green-200 dark:border-green-800">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/40 rounded-xl flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white mb-1">
-                    Today&apos;s alignment submitted!
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    You can see how your group is aligning below.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Groups Section */}
-        <div className="space-y-6">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Your Groups
-          </h2>
-
-          {/* All Groups */}
-          {allGroups?.groups && allGroups.groups.length > 0 ? (
-            <div className="space-y-4">
-              {allGroups.groups.map((group) => (
-                <GroupCard
-                  key={group.id}
-                  group={group}
-                  hasSubmittedToday={hasSubmittedToday}
-                  shareGroupLink={copyShareableLink}
-                />
-              ))}
-            </div>
-          ) : (
-            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
-              <CardContent className="py-12 text-center">
-                <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <Users className="w-6 h-6 text-slate-600 dark:text-slate-400" />
-                </div>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
-                  No Groups Yet
-                </h3>
-                <p className="text-slate-600 dark:text-slate-400">
-                  Join an existing group or create a new one to start tracking
-                  alignments with friends.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Join/Create Group Actions */}
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* Join Group */}
-            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                  <Users className="w-5 h-5" />
-                  Join Existing Group
-                </CardTitle>
-                <CardDescription className="text-slate-600 dark:text-slate-400">
-                  Enter a 6-character group code to join your friends
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Input
-                  placeholder="Enter group code"
-                  value={groupCode}
-                  onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
-                  maxLength={6}
-                  className="text-center font-mono"
-                />
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleJoinGroup}
-                    disabled={!groupCode.trim() || isJoining}
-                    variant="outline"
-                    className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-                  >
-                    {isJoining ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                        Joining...
-                      </>
-                    ) : (
-                      <>
-                        <Users className="w-4 h-4 mr-2" />
-                        Join Group
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Create Group */}
-            <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-                  <Plus className="w-5 h-5" />
-                  Create New Group
-                </CardTitle>
-                <CardDescription className="text-slate-600 dark:text-slate-400">
-                  Start a new group and invite your friends to join
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <Input
-                    placeholder="Enter new group name"
-                    value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
-                    maxLength={50}
-                    className="text-center font-mono"
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={handleCreateGroup}
-                      disabled={!groupName.trim() || isCreating}
-                      className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-                      variant="outline"
-                    >
-                      {isCreating ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle className="w-4 h-4 mr-2" />
-                          Create
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        <GroupsSection
+          groups={allGroups?.groups}
+          hasSubmittedToday={hasSubmittedToday}
+          groupCode={groupCode}
+          groupName={groupName}
+          isJoining={isJoining}
+          isCreating={isCreating}
+          onGroupCodeChange={setGroupCode}
+          onGroupNameChange={setGroupName}
+          onJoinGroup={handleJoinGroup}
+          onCreateGroup={handleCreateGroup}
+          onShareGroupLink={copyShareableLink}
+        />
       </main>
 
       {/* Group Creation Success Modal */}
