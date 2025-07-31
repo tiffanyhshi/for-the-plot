@@ -10,12 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { GroupCard } from "@/components/group-card";
-import {
-  Users,
-  Plus,
-  RefreshCw,
-  CheckCircle,
-} from "lucide-react";
+import { Users, Plus, RefreshCw, CheckCircle } from "lucide-react";
 
 interface Group {
   id: string;
@@ -37,6 +32,7 @@ interface GroupsSectionProps {
   groupName: string;
   isJoining: boolean;
   isCreating: boolean;
+  currentUserId?: string;
   onGroupCodeChange: (code: string) => void;
   onGroupNameChange: (name: string) => void;
   onJoinGroup: () => void;
@@ -51,6 +47,7 @@ export function GroupsSection({
   groupName,
   isJoining,
   isCreating,
+  currentUserId,
   onGroupCodeChange,
   onGroupNameChange,
   onJoinGroup,
@@ -72,6 +69,7 @@ export function GroupsSection({
               group={group}
               hasSubmittedToday={hasSubmittedToday}
               shareGroupLink={onShareGroupLink}
+              currentUserId={currentUserId}
             />
           ))}
         </div>
@@ -182,4 +180,4 @@ export function GroupsSection({
       </div>
     </div>
   );
-} 
+}

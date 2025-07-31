@@ -13,7 +13,6 @@ export async function GET(
     const resolvedParams = await params;
     const session = await getServerSession(authOptions);
 
-
     if (!session?.user?.id) {
       // Redirect to join page which will show sign-in modal and handle auto-join after sign in
       return NextResponse.redirect(
@@ -26,9 +25,7 @@ export async function GET(
 
     if (!group) {
       // Redirect to dashboard with error
-      return NextResponse.redirect(
-        `${baseUrl}?error=invalid-code`,
-      );
+      return NextResponse.redirect(`${baseUrl}?error=invalid-code`);
     }
 
     // Check if user is already in the group
@@ -43,9 +40,7 @@ export async function GET(
     }
 
     // Redirect to dashboard with success
-    return NextResponse.redirect(
-      `${baseUrl}?joined=${group.name}`,
-    );
+    return NextResponse.redirect(`${baseUrl}?joined=${group.name}`);
   } catch (error: unknown) {
     console.error("Error auto-joining group:", error);
     return NextResponse.redirect(`${baseUrl}?error=join-failed`);

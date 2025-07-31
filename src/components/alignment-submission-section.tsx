@@ -71,7 +71,7 @@ export function AlignmentSubmissionSection({
                 Today&apos;s alignment submitted!
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                You can see how your group is aligning below.
+                Check back tomorrow for a new prompt drop.
               </p>
             </div>
           </div>
@@ -122,7 +122,9 @@ export function AlignmentSubmissionSection({
                         <Sparkles className="w-5 h-5 text-green-600 dark:text-green-400" />
                       </div>
                       <div>
-                        <CardTitle className="text-lg">Ready to Submit</CardTitle>
+                        <CardTitle className="text-lg">
+                          Ready to Submit
+                        </CardTitle>
                         <CardDescription>
                           Selected position for today
                         </CardDescription>
@@ -138,9 +140,7 @@ export function AlignmentSubmissionSection({
                           <span>
                             {dailyAxes?.xNegativeLabel || "Structured"}
                           </span>
-                          <span>
-                            {dailyAxes?.xPositiveLabel || "Creative"}
-                          </span>
+                          <span>{dailyAxes?.xPositiveLabel || "Creative"}</span>
                         </div>
                         <div className="relative">
                           <div className="h-2 bg-gradient-to-r from-purple-200 to-blue-200 dark:from-purple-800 dark:to-blue-800 rounded-full">
@@ -224,7 +224,8 @@ export function AlignmentSubmissionSection({
                       Select Your Position
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
-                      Click anywhere on the chart to set your alignment for today
+                      Click anywhere on the chart to set your alignment for
+                      today
                     </p>
                   </CardContent>
                 </Card>
@@ -248,7 +249,7 @@ export function AlignmentSubmissionSection({
                     different themes each day. Track your personal streak and
                     join groups with friends to compare results. If at least 50%
                     of a group submits on the same day, the group earns a streak
-                    too. See how you align with others over time!
+                    too. New prompt drops every day.
                   </p>
                 </CardContent>
               </Card>
@@ -258,4 +259,4 @@ export function AlignmentSubmissionSection({
       </CardContent>
     </Card>
   );
-} 
+}

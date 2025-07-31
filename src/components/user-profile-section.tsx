@@ -1,14 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Flame, Save, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NotificationSettings } from "./notification-settings";
 
 interface UserProfile {
   name?: string | null;
@@ -148,6 +145,7 @@ export function UserProfileSection({
                 ))}
               </div>
             </div>
+            <NotificationSettings />
             <div className="flex gap-3 pt-2">
               <Button
                 onClick={onSaveProfile}
@@ -179,4 +177,4 @@ export function UserProfileSection({
       )}
     </Card>
   );
-} 
+}

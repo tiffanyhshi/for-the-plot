@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useGroupSubmissions, useDailyAxes } from "@/lib/hooks/use-alignment";
 import { useGroupStreak } from "@/lib/hooks/use-group";
 import { Button } from "@/components/ui/button";
@@ -40,12 +41,14 @@ interface GroupCardProps {
   group: Group;
   hasSubmittedToday: boolean;
   shareGroupLink: (code: string) => void;
+  currentUserId?: string;
 }
 
 export function GroupCard({
   group,
   hasSubmittedToday,
   shareGroupLink,
+  currentUserId,
 }: GroupCardProps) {
   // Only fetch group-specific data if the user has submitted today
   const { data: groupSubmissions } = useGroupSubmissions(
@@ -56,13 +59,48 @@ export function GroupCard({
   );
   const { data: dailyAxes } = useDailyAxes();
 
-  const groupPoints =
-    groupSubmissions?.submissions.map((submission) => ({
-      x: submission.x,
-      y: submission.y,
-      color: submission.user.color || "#3B82F6",
-      user: submission.user,
-    })) || [];
+  const groupPoints = React.useMemo(
+    () =>
+      groupSubmissions?.submissions.map((submission) => ({
+        x: submission.x,
+        y: submission.y,
+        color: submission.user.color || "#3B82F6",
+        user: submission.user,
+      })) || [],
+    [groupSubmissions?.submissions],
+  );
+
+  // Calculate distances to find closest and farthest users
+  const currentUserSubmission = groupPoints.find(
+    (point) => point.user.id === currentUserId,
+  );
+
+  const distanceInfo = React.useMemo(() => {
+    if (!currentUserSubmission || groupPoints.length < 2) {
+      return null;
+    }
+
+    const distances = groupPoints
+      .filter((point) => point.user.id !== currentUserId)
+      .map((point) => {
+        const distance = Math.sqrt(
+          Math.pow(point.x - currentUserSubmission.x, 2) +
+            Math.pow(point.y - currentUserSubmission.y, 2),
+        );
+        return {
+          user: point.user,
+          distance,
+        };
+      })
+      .sort((a, b) => a.distance - b.distance);
+
+    if (distances.length === 0) return null;
+
+    return {
+      closest: distances[0],
+      farthest: distances[distances.length - 1],
+    };
+  }, [groupPoints, currentUserSubmission, currentUserId]);
 
   return (
     <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-2 md:px-4 relative">
@@ -98,7 +136,7 @@ export function GroupCard({
                   <div className="flex items-center gap-1">
                     <Award className="w-4 h-4 text-yellow-500" />
                     <span className="text-sm text-slate-600 dark:text-slate-400">
-                      {groupStreak.group.longestStreak} best
+                      {groupStreak.group.longestStreak} longest streak
                     </span>
                   </div>
                 </div>
@@ -152,6 +190,69 @@ export function GroupCard({
                 Members ({hasSubmittedToday ? groupPoints.length : "?"}/
                 {group.members.length} submitted)
               </h4>
+
+              {/* Distance Info */}
+              {distanceInfo && hasSubmittedToday && (
+                <div className="mb-4 p-3 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="text-center">
+                      <div className="text-blue-600 dark:text-blue-400 font-medium mb-1">
+                        Closest to you
+                      </div>
+                      <div className="flex items-center justify-center gap-2">
+                        <div
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+                          style={{
+                            backgroundColor:
+                              distanceInfo.closest.user.color || "#3B82F6",
+                          }}
+                        >
+                          {distanceInfo.closest.user.name
+                            ?.charAt(0)
+                            ?.toUpperCase() ||
+                            distanceInfo.closest.user.email
+                              .charAt(0)
+                              ?.toUpperCase()}
+                        </div>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {distanceInfo.closest.user.name || "Anonymous"}
+                        </span>
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 mt-1">
+                        {distanceInfo.closest.distance.toFixed(1)} away
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-purple-600 dark:text-purple-400 font-medium mb-1">
+                        Farthest from you
+                      </div>
+                      <div className="flex items-center justify-center gap-2">
+                        <div
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+                          style={{
+                            backgroundColor:
+                              distanceInfo.farthest.user.color || "#3B82F6",
+                          }}
+                        >
+                          {distanceInfo.farthest.user.name
+                            ?.charAt(0)
+                            ?.toUpperCase() ||
+                            distanceInfo.farthest.user.email
+                              .charAt(0)
+                              ?.toUpperCase()}
+                        </div>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {distanceInfo.farthest.user.name || "Anonymous"}
+                        </span>
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 mt-1">
+                        {distanceInfo.farthest.distance.toFixed(1)} away
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="relative">
                 <div
                   className={cn("space-y-2", !hasSubmittedToday && "blur-sm")}

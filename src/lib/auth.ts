@@ -1,5 +1,6 @@
 import { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
+import AppleProvider from "next-auth/providers/apple";
 import { prisma } from "./db";
 
 export const authOptions: NextAuthOptions = {
@@ -15,10 +16,14 @@ export const authOptions: NextAuthOptions = {
         },
       },
     }),
+    AppleProvider({
+      clientId: process.env.APPLE_CLIENT_ID!,
+      clientSecret: process.env.APPLE_CLIENT_SECRET!,
+    }),
   ],
   debug: process.env.NODE_ENV === "development",
   callbacks: {
-    async signIn({ user, account, profile: _profile }) {
+    async signIn({ user, account }) {
       // Custom user creation/update logic
       if (account?.provider === "google" && user.email) {
         try {
@@ -43,7 +48,7 @@ export const authOptions: NextAuthOptions = {
       }
       return true;
     },
-    async session({ session, token: _token }) {
+    async session({ session }) {
       if (session?.user?.email) {
         try {
           const dbUser = await prisma.user.findUnique({

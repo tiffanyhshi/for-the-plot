@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/lib/hooks/use-auth";
 
 import { Button } from "@/components/ui/button";
 import { DashboardHeader } from "@/components/dashboard-header";
@@ -16,10 +16,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { SignInModal } from "@/components/auth/sign-in-modal";
-import {
-  RefreshCw,
-  Copy,
-} from "lucide-react";
+import { RefreshCw, Copy } from "lucide-react";
 import {
   useTodaysSubmission,
   useSubmitAlignment,
@@ -34,8 +31,8 @@ import {
   useUserProfile,
   useUpdateUserProfile,
 } from "@/lib/hooks/use-user-profile";
+import { usePushNotifications } from "@/lib/hooks/use-push-notifications";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
 const COLORS = [
   "#3B82F6", // blue
@@ -49,18 +46,21 @@ const COLORS = [
 ];
 
 export default function HomePage() {
-  const { data: session, status } = useSession();
+  const { user: session, isAuthenticated, isLoading: authLoading } = useAuth();
   const { data: userProfile, isLoading: profileLoading } = useUserProfile();
+
+  // Initialize push notifications
+  const { initializeNotifications } = usePushNotifications();
   const updateProfileMutation = useUpdateUserProfile();
 
   // Show sign-in modal if not authenticated
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (!isAuthenticated) {
       setShowSignInModal(true);
-    } else if (status === "authenticated") {
+    } else {
       setShowSignInModal(false);
     }
-  }, [status]);
+  }, [isAuthenticated]);
 
   // Alignment state
   const [selectedPoint, setSelectedPoint] = useState<{
@@ -92,6 +92,11 @@ export default function HomePage() {
 
   // Get user color from profile
   const selectedColor = userProfile?.color || "#3B82F6";
+
+  // Initialize push notifications on app load
+  useEffect(() => {
+    initializeNotifications();
+  }, [initializeNotifications]);
 
   // Handle URL parameters for auto-join success/error
   useEffect(() => {
@@ -167,7 +172,7 @@ export default function HomePage() {
     if (!selectedPoint) return;
 
     // Check if user is authenticated before submitting
-    if (status === "unauthenticated") {
+    if (!isAuthenticated) {
       setShowSignInModal(true);
       return;
     }
@@ -187,7 +192,7 @@ export default function HomePage() {
     if (!groupCode.trim()) return;
 
     // Check if user is authenticated before joining
-    if (status === "unauthenticated") {
+    if (!isAuthenticated) {
       setShowSignInModal(true);
       return;
     }
@@ -200,7 +205,7 @@ export default function HomePage() {
     if (!groupName.trim()) return;
 
     // Check if user is authenticated before creating
-    if (status === "unauthenticated") {
+    if (!isAuthenticated) {
       setShowSignInModal(true);
       return;
     }
@@ -224,10 +229,8 @@ export default function HomePage() {
     }
   };
 
-
-
   // Show loading while checking authentication or loading profile
-  if (status === "loading" || (status === "authenticated" && profileLoading)) {
+  if (authLoading || (isAuthenticated && profileLoading)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
         <div className="text-center">
@@ -244,20 +247,20 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      <DashboardHeader userName={session?.user?.name} />
+      <DashboardHeader userName={session?.name} />
 
       <main className="container mx-auto px-6 py-8 max-w-6xl space-y-12">
         <UserProfileSection
           userProfile={userProfile}
-          sessionUserName={session?.user?.name}
-          sessionUserEmail={session?.user?.email}
+          sessionUserName={session?.name}
+          sessionUserEmail={session?.email}
           selectedColor={selectedColor}
           todaysSubmissionHasSubmitted={todaysSubmission?.hasSubmitted}
           isEditingProfile={isEditingProfile}
           editName={editName}
           editColor={editColor}
           isUpdatingProfile={updateProfileMutation.isPending}
-          isUnauthenticated={status === "unauthenticated"}
+          isUnauthenticated={!isAuthenticated}
           colors={COLORS}
           onEditProfileClick={() => setIsEditingProfile(!isEditingProfile)}
           onEditNameChange={setEditName}
@@ -284,6 +287,7 @@ export default function HomePage() {
           groupName={groupName}
           isJoining={isJoining}
           isCreating={isCreating}
+          currentUserId={session?.id}
           onGroupCodeChange={setGroupCode}
           onGroupNameChange={setGroupName}
           onJoinGroup={handleJoinGroup}
@@ -324,14 +328,6 @@ export default function HomePage() {
                         {createdGroup.code}
                       </code>
                     </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => copyShareableLink(createdGroup.code)}
-                      className="shrink-0"
-                    >
-                      <Copy className="w-4 h-4 mr-2" />
-                      Copy
-                    </Button>
                   </div>
                 </div>
 
@@ -349,7 +345,7 @@ export default function HomePage() {
                     <Button
                       variant="outline"
                       onClick={() => copyShareableLink(createdGroup.code)}
-                      className="shrink-0"
+                      className="shrink-0 h-[3.25rem]"
                     >
                       <Copy className="w-4 h-4 mr-2" />
                       Copy
