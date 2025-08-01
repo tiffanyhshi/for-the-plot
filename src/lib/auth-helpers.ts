@@ -1,0 +1,93 @@
+import { NextRequest } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { verify } from "jsonwebtoken";
+import { prisma } from "@/lib/db";
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  name: string | null;
+  color: string | null;
+  image: string | null;
+}
+
+export async function getAuthenticatedUser(
+  request: NextRequest,
+): Promise<AuthenticatedUser | null> {
+  try {
+    // Try NextAuth session first (for web)
+    const session = await getServerSession(authOptions);
+    if (session?.user?.email) {
+      console.log("🌐 NextAuth session found");
+      return {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        color: session.user.color,
+        image: session.user.image,
+      };
+    }
+
+    // Try Capacitor session token (for mobile)
+    const capacitorToken = request.cookies.get(
+      "capacitor-session-token",
+    )?.value;
+    if (capacitorToken) {
+      console.log("📱 Capacitor token found, verifying...");
+
+      try {
+        const decoded = verify(
+          capacitorToken,
+          process.env.NEXTAUTH_SECRET!,
+        ) as { userId: string; [key: string]: unknown };
+
+        if (decoded.userId) {
+          // Fetch full user data from database
+          const user = await prisma.user.findUnique({
+            where: { id: decoded.userId },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              color: true,
+              image: true,
+            },
+          });
+
+          if (user) {
+            console.log("✅ Capacitor user authenticated:", user.email);
+            return user;
+          }
+        }
+      } catch (jwtError) {
+        console.error("❌ Invalid Capacitor token:", jwtError);
+      }
+    }
+
+    console.log("❌ No valid authentication found");
+    return null;
+  } catch (error) {
+    console.error("Authentication error:", error);
+    return null;
+  }
+}
+
+export async function requireAuth(
+  request: NextRequest,
+): Promise<
+  { user: AuthenticatedUser; error?: never } | { user?: never; error: Response }
+> {
+  const user = await getAuthenticatedUser(request);
+
+  if (!user) {
+    return {
+      error: new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    };
+  }
+
+  return { user };
+}

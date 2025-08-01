@@ -1,19 +1,16 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-helpers";
 import { GroupRepository } from "@/lib/repositories";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authResult = await requireAuth(request);
+    if (authResult.error) {
+      return authResult.error;
     }
+    const { user } = authResult;
 
-    const groups = await GroupRepository.findAllByUserIdWithMembers(
-      session.user.id,
-    );
+    const groups = await GroupRepository.findAllByUserIdWithMembers(user.id);
 
     return NextResponse.json({
       groups: groups.map((group) => ({

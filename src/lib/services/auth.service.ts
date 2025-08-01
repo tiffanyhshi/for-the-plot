@@ -138,15 +138,27 @@ class AuthService {
       }
 
       if (data.success && data.user) {
+        console.log("✅ Login successful, storing user data:", {
+          userId: data.user.id,
+          email: data.user.email,
+          hasToken: !!data.sessionToken,
+        });
+
         // Store user data and session token in localStorage for persistence
         localStorage.setItem("capacitor-user", JSON.stringify(data.user));
         localStorage.setItem("capacitor-session-token", data.sessionToken);
+
+        console.log("💾 Stored in localStorage:", {
+          user: localStorage.getItem("capacitor-user") ? "✅" : "❌",
+          token: localStorage.getItem("capacitor-session-token") ? "✅" : "❌",
+        });
 
         return {
           success: true,
           user: data.user,
         };
       } else {
+        console.error("❌ Login response invalid:", data);
         throw new Error("Invalid response from server");
       }
     } catch (error) {
@@ -220,7 +232,13 @@ class AuthService {
 
     try {
       const storedUser = localStorage.getItem("capacitor-user");
-      return storedUser ? JSON.parse(storedUser) : null;
+      const user = storedUser ? JSON.parse(storedUser) : null;
+      console.log("🔍 Getting stored user:", {
+        hasStoredData: !!storedUser,
+        userId: user?.id,
+        isCapacitor: this.isCapacitor,
+      });
+      return user;
     } catch (error) {
       console.error("Failed to get stored user:", error);
       return null;

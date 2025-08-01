@@ -246,10 +246,10 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <div className="min-h-screen min-h-dvh bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
       <DashboardHeader userName={session?.name} />
 
-      <main className="container mx-auto px-6 py-8 max-w-6xl space-y-12">
+      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-32 md:pb-8 max-w-6xl space-y-8 sm:space-y-12">
         <UserProfileSection
           userProfile={userProfile}
           sessionUserName={session?.name}
