@@ -9,7 +9,10 @@
     <string>Editor</string>
     <key>CFBundleURLSchemes</key>
     <array>
+      <string>com.googleusercontent.apps.1001187290146-1okn3i9n7r8lcjv7shv3vcdhqnfucagl</string>
       <string>com.googleusercontent.apps.1001187290146-vqj1rll9250g11kqbeab0btl8a000te9</string>
+	        <string>com.tiffanyshi.fortheplot.service</string>
+
     </array>
   </dict>
 </array>
@@ -57,5 +60,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>ASAuthorizationAppleID</key>
+<true/>
 </dict>
 </plist>

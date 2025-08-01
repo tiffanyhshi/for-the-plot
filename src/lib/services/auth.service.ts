@@ -37,7 +37,7 @@ class AuthService {
   private async initializeGoogleAuth() {
     try {
       await GoogleAuth.initialize({
-        clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
+        clientId: process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID!, // iOS-specific client ID
         scopes: ["profile", "email"],
         grantOfflineAccess: true,
       });
@@ -65,6 +65,8 @@ class AuthService {
   private async signInWithCapacitor(
     provider: AuthProvider,
   ): Promise<AuthResult> {
+    console.log(`🔄 Capacitor sign-in started with provider: ${provider}`);
+
     try {
       let idToken: string;
       let authData: {
@@ -82,6 +84,10 @@ class AuthService {
       };
 
       if (provider === "google") {
+        console.log("📱 Using Google OAuth for iOS");
+        console.log(
+          `🆔 iOS Client ID: ${process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID?.slice(-20)}`,
+        );
         // Sign in with Google using Capacitor plugin
         const result = await GoogleAuth.signIn();
 

@@ -8,6 +8,9 @@ const config: CapacitorConfig = {
     url: process.env.CAPACITOR_SERVER_URL || "http://localhost:3000",
     cleartext: process.env.NODE_ENV === "development",
   },
+  ios: {
+    scheme: "For The Plot",
+  },
   plugins: {
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
@@ -19,7 +22,8 @@ const config: CapacitorConfig = {
     },
     GoogleAuth: {
       scopes: ["profile", "email"],
-      serverClientId: process.env.GOOGLE_CLIENT_ID,
+      serverClientId: process.env.GOOGLE_CLIENT_ID, // Web client for backend
+      iosClientId: process.env.GOOGLE_IOS_CLIENT_ID, // iOS client for mobile
       forceCodeForRefreshToken: true,
     },
     SignInWithApple: {

@@ -22,16 +22,47 @@ export async function POST(request: NextRequest) {
     let picture: string | null = null;
 
     if (provider === "google") {
-      // Verify the Google ID token
-      const ticket = await googleClient.verifyIdToken({
-        idToken: idToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
+      // Verify the Google ID token against both web and iOS client IDs
+      let ticket;
+      let payload;
 
-      const payload = ticket.getPayload();
+      try {
+        // Try iOS client ID first (for mobile app)
+        console.log("🔍 Verifying Google token against iOS client ID...");
+        ticket = await googleClient.verifyIdToken({
+          idToken: idToken,
+          audience: process.env.GOOGLE_IOS_CLIENT_ID,
+        });
+        payload = ticket.getPayload();
+        console.log("✅ Google token verified successfully with iOS client ID");
+      } catch (iosError) {
+        console.log("❌ iOS client verification failed, trying web client...");
+        try {
+          // Fallback to web client ID (for web app)
+          console.log("🔍 Verifying Google token against web client ID...");
+          ticket = await googleClient.verifyIdToken({
+            idToken: idToken,
+            audience: process.env.GOOGLE_CLIENT_ID,
+          });
+          payload = ticket.getPayload();
+          console.log(
+            "✅ Google token verified successfully with web client ID",
+          );
+        } catch (webError) {
+          console.error("❌ Token verification failed for both clients:", {
+            iosError: iosError.message,
+            webError: webError.message,
+          });
+          return NextResponse.json(
+            { error: "Invalid Google token for both web and iOS clients" },
+            { status: 401 },
+          );
+        }
+      }
+
       if (!payload || !payload.email) {
         return NextResponse.json(
-          { error: "Invalid Google token" },
+          { error: "Invalid Google token payload" },
           { status: 401 },
         );
       }
