@@ -16,6 +16,7 @@
     "apple:generate-secret": "node scripts/generate-apple-secret.js",
     "check:oauth": "node scripts/check-oauth-setup.js",
     "test:auth": "node scripts/test-auth-endpoints.js",
+    "sessions:cleanup": "tsx scripts/cleanup-sessions.ts",
     "cap:copy": "npx cap copy",
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",

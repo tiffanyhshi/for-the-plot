@@ -24,6 +24,26 @@ model User {
   streak     UserStreak?
   notifications Notification[]
   groupMemberships GroupMembership[]
+  sessions  UserSession[]
+}
+
+model UserSession {
+  id              String   @id @default(cuid())
+  userId          String
+  sessionToken    String   @unique
+  platform        String   // "web" or "capacitor"
+  deviceInfo      Json?    // Device details (user agent, model, etc)
+  ipAddress       String?
+  createdAt       DateTime @default(now())
+  lastAccessedAt  DateTime @default(now())
+  expiresAt       DateTime?
+  isActive        Boolean  @default(true)
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([sessionToken])
+  @@index([isActive])
 }
 
 model AlignmentSubmission {

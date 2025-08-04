@@ -4,6 +4,7 @@ export { AlignmentRepository } from "./alignment.repository";
 export { StreakRepository } from "./streak.repository";
 export { NotificationRepository } from "./notification.repository";
 export { GroupRepository } from "./group.repository";
+export { SessionRepository } from "./session.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";

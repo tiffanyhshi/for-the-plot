@@ -3,6 +3,7 @@ import { OAuth2Client } from "google-auth-library";
 import appleSignin from "apple-signin-auth";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { SessionRepository } from "@/lib/repositories";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -71,12 +72,73 @@ export async function POST(request: NextRequest) {
       name = payload.name || null;
       picture = payload.picture || null;
     } else if (provider === "apple") {
-      // Verify the Apple ID token
+      // First decode the JWT token to inspect its contents
       try {
-        const applePayload = await appleSignin.verifyIdToken(idToken, {
-          audience: process.env.APPLE_CLIENT_ID,
-          ignoreExpiration: false,
-        });
+        const decodedAppleToken = jwt.decode(idToken, { complete: true });
+        console.log(
+          "🍎 Apple JWT Token Headers:",
+          JSON.stringify(decodedAppleToken?.header, null, 2),
+        );
+        console.log(
+          "🍎 Apple JWT Token Payload:",
+          JSON.stringify(decodedAppleToken?.payload, null, 2),
+        );
+
+        if (
+          decodedAppleToken?.payload &&
+          typeof decodedAppleToken.payload === "object" &&
+          "aud" in decodedAppleToken.payload
+        ) {
+          console.log(
+            "🍎 Apple JWT Audience (aud):",
+            decodedAppleToken.payload.aud,
+          );
+          console.log(
+            "🍎 Expected Apple Client ID:",
+            process.env.APPLE_CLIENT_ID,
+          );
+          console.log(
+            "🍎 Audience matches expected?",
+            decodedAppleToken.payload.aud === process.env.APPLE_CLIENT_ID,
+          );
+        }
+      } catch (decodeError) {
+        console.error(
+          "🍎 Failed to decode Apple JWT for inspection:",
+          decodeError,
+        );
+      }
+
+      // Verify the Apple ID token
+      // For native iOS apps, Apple uses the App ID as audience
+      // For web apps, Apple uses the Service ID as audience
+      // We need to accept both as valid
+      try {
+        let applePayload;
+        const serviceId = process.env.APPLE_CLIENT_ID; // com.tiffanyshi.fortheplot.service
+        const appId = serviceId?.replace(".service", ""); // com.tiffanyshi.fortheplot
+
+        console.log("🍎 Apple verification - Service ID:", serviceId);
+        console.log("🍎 Apple verification - App ID:", appId);
+
+        try {
+          // Try App ID first (most common for native iOS)
+          console.log("🍎 Attempting verification with App ID:", appId);
+          applePayload = await appleSignin.verifyIdToken(idToken, {
+            audience: appId,
+            ignoreExpiration: false,
+          });
+          console.log("✅ Apple token verified with App ID (native iOS)");
+        } catch (appIdError) {
+          console.log("❌ App ID verification failed, trying Service ID...");
+          // Fallback to Service ID (for web)
+          console.log("🍎 Attempting verification with Service ID:", serviceId);
+          applePayload = await appleSignin.verifyIdToken(idToken, {
+            audience: serviceId,
+            ignoreExpiration: false,
+          });
+          console.log("✅ Apple token verified with Service ID (web)");
+        }
 
         if (!applePayload || !applePayload.email) {
           return NextResponse.json(
@@ -149,6 +211,42 @@ export async function POST(request: NextRequest) {
       },
       process.env.NEXTAUTH_SECRET!,
     );
+
+    // Collect device information for session tracking
+    const userAgent = request.headers.get("user-agent") || undefined;
+    const ipAddress =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("x-real-ip") ||
+      undefined;
+
+    const deviceInfo = {
+      userAgent,
+      platform: "mobile",
+      appVersion: request.headers.get("x-app-version") || undefined,
+      deviceModel: request.headers.get("x-device-model") || undefined,
+      operatingSystem:
+        request.headers.get("x-os") ||
+        (userAgent?.includes("iPhone")
+          ? "iOS"
+          : userAgent?.includes("Android")
+            ? "Android"
+            : undefined),
+      authProvider: provider,
+      loginTimestamp: new Date().toISOString(),
+    };
+
+    // Create session record for tracking
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days
+
+    await SessionRepository.createSession({
+      userId: user.id,
+      sessionToken,
+      platform: "capacitor",
+      deviceInfo,
+      ipAddress,
+      expiresAt,
+    });
 
     // Set the session cookie for consistency with NextAuth
     const response = NextResponse.json({

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   authService,
   AuthUser,
@@ -19,6 +20,7 @@ export interface UseAuthReturn {
 
 export const useAuth = (): UseAuthReturn => {
   const { data: nextAuthSession, status: nextAuthStatus } = useSession();
+  const queryClient = useQueryClient();
   const [capacitorUser, setCapacitorUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,15 @@ export const useAuth = (): UseAuthReturn => {
       const result = await authService.signIn(provider);
 
       if (result.success && isCapacitor && result.user) {
+        console.log("✅ useAuth: Sign-in successful, updating user state");
         setCapacitorUser(result.user);
+
+        // Invalidate all user-related queries to refresh data
+        console.log("🔄 Invalidating React Query caches...");
+        queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+        queryClient.invalidateQueries({ queryKey: ["alignment"] });
+        queryClient.invalidateQueries({ queryKey: ["group"] });
+        console.log("✅ Query caches invalidated");
       } else if (!result.success && result.error) {
         setError(result.error);
       }
@@ -87,7 +97,12 @@ export const useAuth = (): UseAuthReturn => {
 
       console.log("✅ useAuth: Sign out completed successfully");
 
-      // Force a page reload on successful sign out to reset all state
+      // Clear all React Query caches
+      console.log("🔄 Clearing React Query caches...");
+      queryClient.clear();
+      console.log("✅ Query caches cleared");
+
+      // Redirect to home page
       if (typeof window !== "undefined") {
         window.location.href = "/";
       }

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { verify } from "jsonwebtoken";
 import { prisma } from "@/lib/db";
+import { SessionRepository } from "@/lib/repositories";
 
 export interface AuthenticatedUser {
   id: string;
@@ -37,12 +38,29 @@ export async function getAuthenticatedUser(
       console.log("📱 Capacitor token found, verifying...");
 
       try {
+        // First, check if session exists and is active in database
+        const session =
+          await SessionRepository.findBySessionToken(capacitorToken);
+
+        if (!session || !session.isActive) {
+          console.log("❌ Session not found or inactive in database");
+          return null;
+        }
+
+        // Check if session is expired
+        if (session.expiresAt && session.expiresAt < new Date()) {
+          console.log("❌ Session expired");
+          await SessionRepository.invalidateSession(capacitorToken);
+          return null;
+        }
+
+        // Verify JWT token
         const decoded = verify(
           capacitorToken,
           process.env.NEXTAUTH_SECRET!,
         ) as { userId: string; [key: string]: unknown };
 
-        if (decoded.userId) {
+        if (decoded.userId && decoded.userId === session.userId) {
           // Fetch full user data from database
           const user = await prisma.user.findUnique({
             where: { id: decoded.userId },
@@ -57,11 +75,23 @@ export async function getAuthenticatedUser(
 
           if (user) {
             console.log("✅ Capacitor user authenticated:", user.email);
+            // Session is automatically updated with lastAccessedAt by findBySessionToken
             return user;
           }
         }
       } catch (jwtError) {
         console.error("❌ Invalid Capacitor token:", jwtError);
+        // Invalidate the session if JWT is invalid
+        if (capacitorToken) {
+          try {
+            await SessionRepository.invalidateSession(capacitorToken);
+          } catch (invalidateError) {
+            console.error(
+              "Failed to invalidate invalid session:",
+              invalidateError,
+            );
+          }
+        }
       }
     }
 
