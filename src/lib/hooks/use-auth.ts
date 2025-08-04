@@ -84,9 +84,9 @@ export const useAuth = (): UseAuthReturn => {
         console.log("📱 useAuth: Clearing Capacitor user state...");
         setCapacitorUser(null);
       }
-      
+
       console.log("✅ useAuth: Sign out completed successfully");
-      
+
       // Force a page reload on successful sign out to reset all state
       if (typeof window !== "undefined") {
         window.location.href = "/";

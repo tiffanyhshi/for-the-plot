@@ -188,8 +188,10 @@ class AuthService {
   }
 
   async signOut(): Promise<void> {
-    console.log(`🚪 Starting sign out process... Platform: ${this.isCapacitor ? 'Capacitor' : 'Web'}`);
-    
+    console.log(
+      `🚪 Starting sign out process... Platform: ${this.isCapacitor ? "Capacitor" : "Web"}`,
+    );
+
     try {
       if (this.isCapacitor) {
         console.log("📱 Using Capacitor sign out");
@@ -224,9 +226,12 @@ class AuthService {
         method: "POST",
         credentials: "include",
       });
-      
+
       if (!response.ok) {
-        console.warn("⚠️ Logout endpoint returned non-OK status:", response.status);
+        console.warn(
+          "⚠️ Logout endpoint returned non-OK status:",
+          response.status,
+        );
       } else {
         console.log("✅ Server-side logout successful");
       }

@@ -41,7 +41,9 @@ export function DashboardHeader({ userName }: DashboardHeaderProps) {
             ) : (
               <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 sm:mr-2" />
             )}
-            <span className="hidden sm:inline">{isLoading ? "Signing Out..." : "Sign Out"}</span>
+            <span className="hidden sm:inline">
+              {isLoading ? "Signing Out..." : "Sign Out"}
+            </span>
           </Button>
         </div>
       </div>
