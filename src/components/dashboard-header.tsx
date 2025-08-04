@@ -1,15 +1,16 @@
 "use client";
 
-import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Target, LogOut } from "lucide-react";
+import { useAuth } from "@/lib/hooks/use-auth";
 
 interface DashboardHeaderProps {
   userName?: string | null;
 }
 
 export function DashboardHeader({ userName }: DashboardHeaderProps) {
+  const { signOut, isLoading } = useAuth();
   return (
     <header className="border-b border-purple-200/60 dark:border-purple-800/60 backdrop-blur-xl bg-white/90 dark:bg-purple-950/90 sticky top-0 z-50 safe-area-inset-top">
       <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between min-h-[60px]">
@@ -31,11 +32,16 @@ export function DashboardHeader({ userName }: DashboardHeaderProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 px-2 sm:px-3 h-8 sm:h-9"
+            onClick={() => signOut()}
+            disabled={isLoading}
+            className="border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 px-2 sm:px-3 h-8 sm:h-9 disabled:opacity-50"
           >
-            <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 sm:mr-2" />
-            <span className="hidden sm:inline">Sign Out</span>
+            {isLoading ? (
+              <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 sm:mr-2" />
+            )}
+            <span className="hidden sm:inline">{isLoading ? "Signing Out..." : "Sign Out"}</span>
           </Button>
         </div>
       </div>

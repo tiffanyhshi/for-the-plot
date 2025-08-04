@@ -77,13 +77,22 @@ export const useAuth = (): UseAuthReturn => {
     setError(null);
 
     try {
+      console.log("🔄 useAuth: Starting sign out...");
       await authService.signOut();
 
       if (isCapacitor) {
+        console.log("📱 useAuth: Clearing Capacitor user state...");
         setCapacitorUser(null);
       }
+      
+      console.log("✅ useAuth: Sign out completed successfully");
+      
+      // Force a page reload on successful sign out to reset all state
+      if (typeof window !== "undefined") {
+        window.location.href = "/";
+      }
     } catch (err) {
-      console.error("Sign out error:", err);
+      console.error("❌ useAuth: Sign out error:", err);
       setError(err instanceof Error ? err.message : "Sign out failed");
     } finally {
       setIsLoading(false);

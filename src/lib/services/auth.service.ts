@@ -188,36 +188,55 @@ class AuthService {
   }
 
   async signOut(): Promise<void> {
+    console.log(`🚪 Starting sign out process... Platform: ${this.isCapacitor ? 'Capacitor' : 'Web'}`);
+    
     try {
       if (this.isCapacitor) {
+        console.log("📱 Using Capacitor sign out");
         await this.signOutCapacitor();
       } else {
+        console.log("🌐 Using NextAuth sign out");
         await this.signOutNextAuth();
       }
+      console.log("✅ Sign out completed successfully");
     } catch (error) {
-      console.error("Sign out error:", error);
+      console.error("❌ Sign out error:", error);
+      throw error; // Re-throw so the UI can handle it
     }
   }
 
   private async signOutCapacitor(): Promise<void> {
     try {
+      console.log("📱 Step 1: Signing out from Google Auth...");
       // Sign out from Google
       await GoogleAuth.signOut();
+      console.log("✅ Google Auth sign out successful");
 
+      console.log("📱 Step 2: Clearing localStorage...");
       // Clear local storage
       localStorage.removeItem("capacitor-user");
       localStorage.removeItem("capacitor-session-token");
+      console.log("✅ localStorage cleared");
 
+      console.log("📱 Step 3: Calling logout endpoint...");
       // Call logout endpoint to clear server-side session
-      await fetch("/api/logout", {
+      const response = await fetch("/api/logout", {
         method: "POST",
         credentials: "include",
       });
+      
+      if (!response.ok) {
+        console.warn("⚠️ Logout endpoint returned non-OK status:", response.status);
+      } else {
+        console.log("✅ Server-side logout successful");
+      }
     } catch (error) {
-      console.error("Capacitor sign out error:", error);
+      console.error("❌ Capacitor sign out error:", error);
       // Still clear local storage even if Google sign out fails
+      console.log("🧹 Force clearing localStorage due to error...");
       localStorage.removeItem("capacitor-user");
       localStorage.removeItem("capacitor-session-token");
+      throw error; // Re-throw to let the caller handle it
     }
   }
 
