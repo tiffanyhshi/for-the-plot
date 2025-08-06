@@ -8,16 +8,16 @@ export function Footer() {
           <div className="flex items-center gap-1">
             <span>© {new Date().getFullYear()} For The Plot</span>
           </div>
-          
+
           <div className="flex items-center gap-6">
-            <Link 
-              href="/privacy" 
+            <Link
+              href="/privacy"
               className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               Privacy Policy
             </Link>
-            <a 
-              href="mailto:privacy@fortheplot.app" 
+            <a
+              href="mailto:privacy@fortheplot.app"
               className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               Contact
@@ -27,4 +27,4 @@ export function Footer() {
       </div>
     </footer>
   );
-} 
+}

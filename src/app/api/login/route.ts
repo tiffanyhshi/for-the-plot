@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
             ignoreExpiration: false,
           });
           console.log("✅ Apple token verified with App ID (native iOS)");
-        } catch (appIdError) {
+        } catch {
           console.log("❌ App ID verification failed, trying Service ID...");
           // Fallback to Service ID (for web)
           console.log("🍎 Attempting verification with Service ID:", serviceId);
