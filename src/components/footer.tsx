@@ -23,7 +23,7 @@ export function Footer() {
               Privacy Policy
             </Link>
             <a
-              href="mailto:tiffanyhanshi@gmail.com"
+              href="mailto:fortheplot.social@gmail.com"
               className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               Contact

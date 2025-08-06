@@ -33,7 +33,7 @@ export default function SupportPage() {
                   For technical issues, bug reports, or general questions:
                 </p>
                 <p className="font-medium text-purple-600 dark:text-purple-400">
-                  tiffanyhanshi at gmail dot com
+                  fortheplot.social at gmail dot com
                 </p>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
                   We typically respond within 24-48 hours.

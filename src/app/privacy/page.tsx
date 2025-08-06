@@ -183,7 +183,7 @@ export default function PrivacyPage() {
               </p>
               <div className="mt-4 p-4 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 <p className="font-medium">For The Plot Support</p>
-                <p>Email: tiffanyhanshi at gmail dot com</p>
+                <p>Email: fortheplot.social at gmail dot com</p>
                 <p className="mt-2">
                   <a
                     href="/support"
