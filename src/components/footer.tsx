@@ -11,13 +11,19 @@ export function Footer() {
 
           <div className="flex items-center gap-6">
             <Link
+              href="/support"
+              className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+            >
+              Support
+            </Link>
+            <Link
               href="/privacy"
               className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               Privacy Policy
             </Link>
             <a
-              href="mailto:privacy@fortheplot.app"
+              href="mailto:tiffanyhanshi@gmail.com"
               className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               Contact

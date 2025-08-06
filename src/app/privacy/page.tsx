@@ -184,6 +184,14 @@ export default function PrivacyPage() {
               <div className="mt-4 p-4 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 <p className="font-medium">For The Plot Support</p>
                 <p>Email: tiffanyhanshi at gmail dot com</p>
+                <p className="mt-2">
+                  <a
+                    href="/support"
+                    className="text-purple-600 dark:text-purple-400 hover:underline"
+                  >
+                    Visit our Support page
+                  </a>
+                </p>
               </div>
             </section>
           </div>
