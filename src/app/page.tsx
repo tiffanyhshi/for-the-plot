@@ -8,6 +8,7 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { UserProfileSection } from "@/components/user-profile-section";
 import { AlignmentSubmissionSection } from "@/components/alignment-submission-section";
 import { GroupsSection } from "@/components/groups-section";
+import { Footer } from "@/components/footer";
 import {
   Dialog,
   DialogContent,
@@ -247,10 +248,10 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen min-h-dvh bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <div className="min-h-screen min-h-dvh bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col">
       <DashboardHeader userName={session?.name} />
 
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-32 md:pb-8 max-w-6xl space-y-8 sm:space-y-12">
+      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-32 md:pb-8 max-w-6xl space-y-8 sm:space-y-12 flex-1">
         <UserProfileSection
           userProfile={userProfile}
           sessionUserName={session?.name}
@@ -296,6 +297,8 @@ export default function HomePage() {
           onShareGroupLink={copyShareableLink}
         />
       </main>
+
+      <Footer />
 
       {/* Group Creation Success Modal */}
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
