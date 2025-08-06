@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth-helpers";
 import { GroupRepository, AlignmentRepository } from "@/lib/repositories";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const { user, error } = await requireAuth(request);
 
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (error) {
+      return error;
     }
 
     const { searchParams } = new URL(request.url);
@@ -23,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     // Check if user is a member of this group
     const isMember = await GroupRepository.findUserGroupMembership(
-      session.user.id,
+      user.id,
       groupId,
     );
 

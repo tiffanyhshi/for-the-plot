@@ -49,6 +49,7 @@ export default function HomePage() {
   const { user: session, isAuthenticated, isLoading: authLoading } = useAuth();
   const { data: userProfile, isLoading: profileLoading } = useUserProfile();
 
+  console.log("isAuthenticated🦋", isAuthenticated);
   // Initialize push notifications
   const { initializeNotifications } = usePushNotifications();
   const updateProfileMutation = useUpdateUserProfile();

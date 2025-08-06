@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getAuthenticatedUser } from "@/lib/auth-helpers";
 import { GroupRepository } from "@/lib/repositories";
 
 export async function GET(
@@ -11,9 +10,9 @@ export async function GET(
 
   try {
     const resolvedParams = await params;
-    const session = await getServerSession(authOptions);
+    const user = await getAuthenticatedUser(request);
 
-    if (!session?.user?.id) {
+    if (!user) {
       // Redirect to join page which will show sign-in modal and handle auto-join after sign in
       return NextResponse.redirect(
         `${baseUrl}/join/${resolvedParams.code}?requiresAuth=true`,
@@ -30,13 +29,13 @@ export async function GET(
 
     // Check if user is already in the group
     const existingMembership = await GroupRepository.findUserGroupMembership(
-      session.user.id,
+      user.id,
       group.id,
     );
 
     if (!existingMembership) {
       // Join the user to the group
-      await GroupRepository.joinUserToGroup(session.user.id, group.id);
+      await GroupRepository.joinUserToGroup(user.id, group.id);
     }
 
     // Redirect to dashboard with success

@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth-helpers";
 import { AlignmentRepository } from "@/lib/repositories";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const { user, error } = await requireAuth(request);
 
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (error) {
+      return error;
     }
 
     const { x, y } = await request.json();
@@ -29,9 +28,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user has already submitted today
-    const hasSubmitted = await AlignmentRepository.hasSubmittedToday(
-      session.user.id,
-    );
+    const hasSubmitted = await AlignmentRepository.hasSubmittedToday(user.id);
 
     if (hasSubmitted) {
       return NextResponse.json(
@@ -42,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     // Create submission
     const submission = await AlignmentRepository.create(
-      session.user.id,
+      user.id,
       x,
       y,
       new Date(),
