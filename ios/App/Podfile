@@ -1,25 +1,33 @@
 require_relative '../../node_modules/.pnpm/@capacitor+ios@7.4.2_@capacitor+core@7.4.2/node_modules/@capacitor/ios/scripts/pods_helpers'
 
-platform :ios, '14.0'
+platform :ios, '15.0'
 use_frameworks!
 
-# workaround to avoid Xcode caching of Pods that requires
-# Product -> Clean Build Folder after new Cordova plugins installed
-# Requires CocoaPods 1.6 or newer
+# Prevent caching issues when adding Cordova/Capacitor plugins
 install! 'cocoapods', :disable_input_output_paths => true
 
 def capacitor_pods
   pod 'Capacitor', :path => '../../node_modules/.pnpm/@capacitor+ios@7.4.2_@capacitor+core@7.4.2/node_modules/@capacitor/ios'
   pod 'CapacitorCordova', :path => '../../node_modules/.pnpm/@capacitor+ios@7.4.2_@capacitor+core@7.4.2/node_modules/@capacitor/ios'
+
+  # Capacitor community plugins
   pod 'CapacitorCommunityAppleSignIn', :path => '../../node_modules/.pnpm/@capacitor-community+apple-sign-in@7.0.1_@capacitor+core@7.4.2/node_modules/@capacitor-community/apple-sign-in'
   pod 'CapacitorLocalNotifications', :path => '../../node_modules/.pnpm/@capacitor+local-notifications@7.0.1_@capacitor+core@7.4.2/node_modules/@capacitor/local-notifications'
   pod 'CapacitorPushNotifications', :path => '../../node_modules/.pnpm/@capacitor+push-notifications@7.0.1_@capacitor+core@7.4.2/node_modules/@capacitor/push-notifications'
+
+  # Google Auth plugin
   pod 'CodetrixStudioCapacitorGoogleAuth', :path => '../../node_modules/.pnpm/@codetrix-studio+capacitor-google-auth@3.4.0-rc.4_@capacitor+core@7.4.2/node_modules/@codetrix-studio/capacitor-google-auth'
+
+  # ✅ Override required Google SDKs to include privacy manifests
+  # ✅ Override required Google SDKs to include privacy manifests
+  pod 'GoogleSignIn', '>= 7.0'
+  pod 'GTMAppAuth', '>= 1.4'
+  pod 'GTMSessionFetcher', '>= 1.9'
+
 end
 
 target 'App' do
   capacitor_pods
-  # Add your Pods here
 end
 
 post_install do |installer|

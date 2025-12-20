@@ -1,0 +1,128 @@
+"use client";
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+// Types
+export interface BingoImage {
+  id: string;
+  url: string;
+  alt: string | null;
+  width: number | null;
+  height: number | null;
+}
+
+export interface BingoCell {
+  id: string;
+  index: number;
+  label: string;
+  description: string | null;
+  image: BingoImage | null;
+}
+
+export interface BingoCard {
+  id: string;
+  title: string;
+  theme: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+  cells: BingoCell[];
+}
+
+// API Functions
+async function fetchActiveCard(): Promise<BingoCard> {
+  const response = await fetch("/api/v1/bingo/cards/active");
+  if (!response.ok) {
+    throw new Error("Failed to fetch active card");
+  }
+  const data = await response.json();
+  return data.card;
+}
+
+async function updateCard(cardId: string, updates: { title?: string }) {
+  const response = await fetch(`/api/v1/bingo/cards/${cardId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(updates),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to update card");
+  }
+  return response.json();
+}
+
+async function updateCell(
+  cellId: string,
+  updates: { label?: string; description?: string; imageId?: string | null },
+) {
+  const response = await fetch(`/api/v1/bingo/cells/${cellId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(updates),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to update cell");
+  }
+  return response.json();
+}
+
+async function createImage(data: {
+  url: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+}) {
+  const response = await fetch("/api/v1/bingo/images", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to create image");
+  }
+  return response.json();
+}
+
+// React Hooks
+export function useActiveCard() {
+  return useQuery({
+    queryKey: ["bingo", "active-card"],
+    queryFn: fetchActiveCard,
+  });
+}
+
+export function useUpdateCard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ cardId, updates }: { cardId: string; updates: { title?: string } }) =>
+      updateCard(cardId, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+    },
+  });
+}
+
+export function useUpdateCell() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      cellId,
+      updates,
+    }: {
+      cellId: string;
+      updates: { label?: string; description?: string; imageId?: string | null };
+    }) => updateCell(cellId, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+    },
+  });
+}
+
+export function useCreateImage() {
+  return useMutation({
+    mutationFn: (data: { url: string; alt?: string; width?: number; height?: number }) =>
+      createImage(data),
+  });
+}
+
