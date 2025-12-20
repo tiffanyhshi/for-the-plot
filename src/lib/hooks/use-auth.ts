@@ -95,6 +95,13 @@ export const useAuth = (): UseAuthReturn => {
     }
   }, []); // Empty dependency array to run only once on mount
 
+  // Update loading state for web when NextAuth status changes
+  useEffect(() => {
+    if (!isCapacitor) {
+      setIsLoading(nextAuthStatus === "loading");
+    }
+  }, [nextAuthStatus, isCapacitor]);
+
   // Clear error when authentication state changes
   useEffect(() => {
     setError(null);

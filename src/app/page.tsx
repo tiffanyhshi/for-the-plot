@@ -35,15 +35,16 @@ import {
 import { usePushNotifications } from "@/lib/hooks/use-push-notifications";
 import { toast } from "sonner";
 
+// Cinematic color palette - muted and sophisticated
 const COLORS = [
-  "#3B82F6", // blue
-  "#10B981", // green
-  "#8B5CF6", // purple
-  "#EC4899", // pink
-  "#F59E0B", // amber
-  "#EF4444", // red
-  "#6366F1", // indigo
-  "#14B8A6", // teal
+  "#6b7b6b", // sage-500
+  "#b8a082", // stone-500
+  "#8f9f8f", // sage-400
+  "#d6c7ac", // stone-400
+  "#556555", // sage-600
+  "#9a8066", // stone-600
+  "#b5c1b5", // sage-300
+  "#ede4d3", // stone-300
 ];
 
 export default function HomePage() {
@@ -82,18 +83,18 @@ export default function HomePage() {
   // Profile edit state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editName, setEditName] = useState("");
-  const [editColor, setEditColor] = useState("#3B82F6");
+  const [editColor, setEditColor] = useState("#6b7b6b");
 
   // Initialize edit form when opening
   useEffect(() => {
     if (isEditingProfile && userProfile) {
       setEditName(userProfile.name || "");
-      setEditColor(userProfile.color || "#3B82F6");
+      setEditColor(userProfile.color || "#6b7b6b");
     }
   }, [isEditingProfile, userProfile]);
 
   // Get user color from profile
-  const selectedColor = userProfile?.color || "#3B82F6";
+  const selectedColor = userProfile?.color || "#6b7b6b";
 
   // Initialize push notifications on app load
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function HomePage() {
     const joinError = urlParams.get("error");
 
     if (joinedGroup) {
-      toast.success(`Successfully joined "${joinedGroup}"! 🎉`);
+      toast.success(`Successfully joined "${joinedGroup}"`);
       // Clean up URL
       window.history.replaceState({}, "", "/");
     } else if (joinError) {
@@ -152,7 +153,7 @@ export default function HomePage() {
     }
 
     // Only include color if it has changed
-    if (editColor !== (userProfile?.color || "#3B82F6")) {
+    if (editColor !== (userProfile?.color || "#6b7b6b")) {
       updateData.color = editColor;
     }
 
@@ -225,7 +226,7 @@ export default function HomePage() {
     try {
       const shareableLink = `${window.location.origin}/join/${code}`;
       await navigator.clipboard.writeText(shareableLink);
-      toast.success("Shareable link copied!");
+      toast.success("Shareable link copied");
     } catch {
       toast.error("Failed to copy link");
     }
@@ -234,13 +235,13 @@ export default function HomePage() {
   // Show loading while checking authentication or loading profile
   if (authLoading || (isAuthenticated && profileLoading)) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 bg-blue-100 dark:bg-blue-950/30 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <RefreshCw className="w-6 h-6 animate-spin text-blue-600 dark:text-blue-400" />
+      <div className="min-h-screen bg-stone-50 dark:bg-sage-950 flex items-center justify-center">
+        <div className="text-center animate-fade-in">
+          <div className="w-16 h-16 bg-stone-100 dark:bg-sage-900 border border-sage-200 dark:border-sage-700 flex items-center justify-center mx-auto mb-6">
+            <RefreshCw className="w-6 h-6 animate-spin text-sage-600 dark:text-sage-300" />
           </div>
-          <p className="text-slate-600 dark:text-slate-400 font-medium">
-            Loading your dashboard...
+          <p className="text-sage-700 dark:text-sage-300 font-light tracking-wide">
+            Loading your dashboard
           </p>
         </div>
       </div>
@@ -248,10 +249,10 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen min-h-dvh bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col">
+    <div className="min-h-screen min-h-dvh bg-stone-50 dark:bg-sage-950 flex flex-col">
       <DashboardHeader userName={session?.name} />
 
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-32 md:pb-8 max-w-6xl space-y-8 sm:space-y-12 flex-1">
+      <main className="container mx-auto px-6 py-12 max-w-5xl space-y-18 flex-1 animate-fade-in">
         <UserProfileSection
           userProfile={userProfile}
           sessionUserName={session?.name}
@@ -302,33 +303,36 @@ export default function HomePage() {
 
       {/* Group Creation Success Modal */}
       <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>🎉 Group Created Successfully!</DialogTitle>
+            <DialogTitle>
+              <div className="font-serif text-2xl text-center">
+                Group Created
+              </div>
+            </DialogTitle>
             <DialogClose onClick={() => setShowSuccessModal(false)} />
           </DialogHeader>
 
           {createdGroup && (
-            <div className="space-y-6">
+            <div className="space-y-8 p-2">
               <div className="text-center">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+                <h3 className="font-serif text-xl text-foreground mb-3">
                   {createdGroup.name}
                 </h3>
-                <p className="text-slate-600 dark:text-slate-400">
-                  Your group has been created! Share the code or link below with
-                  your friends.
+                <p className="text-muted-foreground font-light leading-relaxed">
+                  Your group has been created. Share the code or link below.
                 </p>
               </div>
 
               {/* Group Code */}
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                  <label className="block text-sm font-light text-foreground mb-3">
                     Group Code
                   </label>
-                  <div className="flex gap-2">
-                    <div className="flex-1 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                      <code className="text-lg font-mono text-slate-900 dark:text-white">
+                  <div className="flex gap-3">
+                    <div className="flex-1 p-4 bg-stone-100 dark:bg-sage-900 border border-sage-200 dark:border-sage-700">
+                      <code className="text-lg font-mono text-foreground tracking-wider">
                         {createdGroup.code}
                       </code>
                     </div>
@@ -337,32 +341,30 @@ export default function HomePage() {
 
                 {/* Shareable Link */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-2">
+                  <label className="block text-sm font-light text-foreground mb-3">
                     Shareable Link
                   </label>
-                  <div className="flex gap-2">
-                    <div className="flex-1 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg border">
-                      <code className="text-sm text-slate-700 dark:text-slate-300 break-all">
+                  <div className="flex gap-3">
+                    <div className="flex-1 p-4 bg-stone-100 dark:bg-sage-900 border border-sage-200 dark:border-sage-700">
+                      <code className="text-sm text-muted-foreground break-all font-light">
                         {window.location.origin}/join/{createdGroup.code}
                       </code>
                     </div>
                     <Button
                       variant="outline"
                       onClick={() => copyShareableLink(createdGroup.code)}
-                      className="shrink-0 h-[3.25rem]"
+                      className="shrink-0 h-auto"
                     >
-                      <Copy className="w-4 h-4 mr-2" />
-                      Copy
+                      <Copy className="w-4 h-4" />
                     </Button>
                   </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                    Friends will automatically join your group when they click
-                    this link!
+                  <p className="text-xs text-muted-foreground mt-3 font-light leading-relaxed">
+                    Friends will automatically join when they click this link
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <Button
                   variant="outline"
                   onClick={() => setShowSuccessModal(false)}
@@ -371,11 +373,12 @@ export default function HomePage() {
                   Close
                 </Button>
                 <Button
+                  variant="primary"
                   onClick={() => copyShareableLink(createdGroup.code)}
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 text-white flex-1"
+                  className="flex-1"
                 >
                   <Copy className="w-4 h-4 mr-2" />
-                  Copy Link to Share
+                  Copy Link
                 </Button>
               </div>
             </div>

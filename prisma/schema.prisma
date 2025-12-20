@@ -25,6 +25,7 @@ model User {
   notifications Notification[]
   groupMemberships GroupMembership[]
   sessions  UserSession[]
+  bingoCards BingoCard[]
 }
 
 model UserSession {
@@ -138,4 +139,55 @@ enum NotificationType {
   GROUP_SUBMISSION
   STREAK_MILESTONE
   GROUP_INVITE
+}
+
+// ============================================
+// BINGO MODELS
+// ============================================
+
+model BingoCard {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String   @default("2026 Bingo")
+  slug      String?  @unique // For future public share links
+  theme     Json?    // Optional theme/style settings
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cells     BingoCell[]
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model BingoCell {
+  id          String   @id @default(cuid())
+  cardId      String
+  index       Int      // 0-24 for grid position
+  label       String   @default("") @db.VarChar(24) // Short text with 24 char limit
+  description String?  @db.VarChar(280) // Optional longer description
+  imageId     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  card        BingoCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  image       BingoImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  
+  @@unique([cardId, index])
+  @@index([cardId])
+  @@index([imageId])
+}
+
+model BingoImage {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String?
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+  
+  cells     BingoCell[]
+  
+  @@index([createdAt])
 }

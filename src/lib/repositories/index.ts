@@ -5,6 +5,7 @@ export { StreakRepository } from "./streak.repository";
 export { NotificationRepository } from "./notification.repository";
 export { GroupRepository } from "./group.repository";
 export { SessionRepository } from "./session.repository";
+export { BingoRepository } from "./bingo.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";
@@ -19,3 +20,11 @@ export type {
   CreateManyNotificationsData,
 } from "./notification.repository";
 export type { GroupWithMembers } from "./group.repository";
+export type {
+  BingoCellWithImage,
+  BingoCardWithCells,
+  CreateBingoCardData,
+  UpdateBingoCardData,
+  UpdateBingoCellData,
+  CreateBingoImageData,
+} from "./bingo.repository";

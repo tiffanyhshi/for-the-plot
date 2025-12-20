@@ -23,15 +23,16 @@ export interface AlignmentChartProps {
   };
 }
 
+// Cinematic color palette
 const COLORS = [
-  "#3B82F6", // blue
-  "#10B981", // green
-  "#8B5CF6", // purple
-  "#EC4899", // pink
-  "#F59E0B", // amber
-  "#EF4444", // red
-  "#6366F1", // indigo
-  "#14B8A6", // teal
+  "#6b7b6b", // sage-500
+  "#b8a082", // stone-500
+  "#8f9f8f", // sage-400
+  "#d6c7ac", // stone-400
+  "#556555", // sage-600
+  "#9a8066", // stone-600
+  "#b5c1b5", // sage-300
+  "#ede4d3", // stone-300
 ];
 
 export function AlignmentChart({
@@ -48,213 +49,170 @@ export function AlignmentChart({
     yPositiveLabel: "Extroverted",
   },
 }: AlignmentChartProps) {
-  const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  const [hoveredPoint, setHoveredPoint] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
-  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleChartClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (disabled || !onPointSelect) return;
 
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 20 - 10; // Convert to -10 to +10
-    const y = 10 - ((event.clientY - rect.top) / rect.height) * 20; // Convert to -10 to +10, flipped Y
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 20 - 10;
+    const y = 10 - ((e.clientY - rect.top) / rect.height) * 20;
 
-    onPointSelect(Math.round(x * 10) / 10, Math.round(y * 10) / 10); // Round to 1 decimal
+    onPointSelect(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
   };
 
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (disabled) return;
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 20 - 10;
-    const y = 10 - ((event.clientY - rect.top) / rect.height) * 20;
-
-    setHoverPoint({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
-  };
-
-  const handleMouseLeave = () => {
-    setHoverPoint(null);
-  };
-
-  // Convert coordinate to pixel position
-  const coordinateToPixel = (coord: number, isY = false) => {
-    const percent = ((coord + 10) / 20) * 100;
-    return isY ? 100 - percent : percent; // Flip Y axis
-  };
+  const getPointPosition = (x: number, y: number) => ({
+    left: `${((x + 10) / 20) * 100}%`,
+    bottom: `${((y + 10) / 20) * 100}%`,
+  });
 
   return (
-    <div className={cn("relative", className)}>
-      {/* Chart Container */}
-      <div
-        className={cn(
-          "relative aspect-square bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden",
-          disabled
-            ? "cursor-default"
-            : "cursor-crosshair hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-lg transition-all duration-200",
-        )}
-        onClick={handleClick}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-      >
-        {/* Background grid */}
-        <div
-          className="absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, rgba(100, 116, 139, 0.15) 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
-          }}
-        ></div>
-
-        {/* Quadrant backgrounds */}
-        <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20"></div>
-        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-gradient-to-bl from-purple-50/50 to-transparent dark:from-purple-950/20"></div>
-        <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-gradient-to-tr from-green-50/50 to-transparent dark:from-green-950/20"></div>
-        <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-to-tl from-pink-50/50 to-transparent dark:from-pink-950/20"></div>
-
-        {/* Axis Lines with Labels and Arrowheads */}
-        {/* X-axis line */}
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
-
-        {/* Y-axis line */}
-        <div className="absolute top-0 left-1/2 w-0.5 h-full bg-slate-300 dark:bg-slate-600 pointer-events-none"></div>
-
-        {/* Extended axis lines with labels */}
-        {/* X-axis negative (left) */}
-        <div className="absolute top-1/2 left-0 w-1/2 h-px pointer-events-none">
-          {/* Line segments with gap for label */}
-          <div className="absolute left-0 top-0 w-4 h-px bg-slate-400/60 dark:bg-slate-500/60"></div>
-          <div
-            className="absolute right-0 top-0 h-px bg-slate-400/60 dark:bg-slate-500/60"
-            style={{ width: "calc(50% - 16px)" }}
-          ></div>
-          {/* Label with background */}
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
-            {dailyAxes.xNegativeLabel}
-          </div>
-        </div>
-
-        {/* X-axis positive (right) */}
-        <div className="absolute top-1/2 right-0 w-1/2 h-px pointer-events-none">
-          {/* Line segments with gap for label */}
-          <div className="absolute right-0 top-0 w-4 h-px bg-slate-400/60 dark:bg-slate-500/60"></div>
-          <div
-            className="absolute left-0 top-0 h-px bg-slate-400/60 dark:bg-slate-500/60"
-            style={{ width: "calc(50% - 16px)" }}
-          ></div>
-          {/* Label with background */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
-            {dailyAxes.xPositiveLabel}
-          </div>
-        </div>
-
-        {/* Y-axis positive (top) */}
-        <div className="absolute top-0 left-1/2 w-px h-1/2 pointer-events-none">
-          {/* Line segments with gap for label */}
-          <div className="absolute top-0 left-0 w-px h-4 bg-slate-400/60 dark:bg-slate-500/60"></div>
-          <div
-            className="absolute bottom-0 left-0 w-px bg-slate-400/60 dark:bg-slate-500/60"
-            style={{ height: "calc(50% - 16px)" }}
-          ></div>
-          {/* Label with background */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
+    <div className={cn("space-y-8", className)}>
+      {/* Axis Labels */}
+      <div className="space-y-6">
+        {/* Top Label */}
+        <div className="text-center">
+          <span className="text-sm font-light text-muted-foreground tracking-wider uppercase">
             {dailyAxes.yPositiveLabel}
-          </div>
+          </span>
         </div>
 
-        {/* Y-axis negative (bottom) */}
-        <div className="absolute bottom-0 left-1/2 w-px h-1/2 pointer-events-none">
-          {/* Line segments with gap for label */}
-          <div className="absolute bottom-0 left-0 w-px h-4 bg-slate-400/60 dark:bg-slate-500/60"></div>
-          <div
-            className="absolute top-0 left-0 w-px bg-slate-400/60 dark:bg-slate-500/60"
-            style={{ height: "calc(50% - 16px)" }}
-          ></div>
-          {/* Label with background */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs italic text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-50 dark:bg-slate-900/50 px-1">
-            {dailyAxes.yNegativeLabel}
+        {/* Chart Container */}
+        <div className="relative">
+          {/* Side Labels */}
+          <div className="absolute left-0 top-1/2 transform -translate-y-1/2 -translate-x-full pr-6">
+            <span className="text-sm font-light text-muted-foreground tracking-wider uppercase transform -rotate-90 block w-max origin-center">
+              {dailyAxes.xNegativeLabel}
+            </span>
           </div>
-        </div>
+          <div className="absolute right-0 top-1/2 transform -translate-y-1/2 translate-x-full pl-6">
+            <span className="text-sm font-light text-muted-foreground tracking-wider uppercase transform rotate-90 block w-max origin-center">
+              {dailyAxes.xPositiveLabel}
+            </span>
+          </div>
 
-        {/* Data points */}
-        {points.map((point, index) => {
-          // Generate a deterministic RGB color based on user ID
-          const generateRGBColor = (id: string) => {
-            const hash = id.charCodeAt(0) * 137;
-            const r = (hash % 155) + 100; // 100-255 range
-            const g = ((hash * 2) % 155) + 100;
-            const b = ((hash * 3) % 155) + 100;
-            return `rgb(${r}, ${g}, ${b})`;
-          };
-
-          const pointColor =
-            (point.user && "color" in point.user
-              ? point.user.color
-              : undefined) ||
-            point.color ||
-            (point.user?.id ? generateRGBColor(point.user.id) : "#3B82F6");
-          const firstName = point.user?.name?.split(" ")[0] || "Anonymous";
-
-          return (
-            <div
-              key={index}
-              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-              style={{
-                left: `${coordinateToPixel(point.x)}%`,
-                top: `${coordinateToPixel(point.y, true)}%`,
-              }}
-            >
-              {/* Point circle */}
-              <div
-                className="w-3 h-3 rounded-full shadow-lg hover:scale-110 transition-transform duration-200"
-                style={{
-                  backgroundColor: pointColor,
-                }}
-                title={point.user?.name || "Anonymous"}
-              />
-
-              {/* First name label */}
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 rounded text-xs font-medium text-slate-700 dark:text-slate-300 shadow-sm whitespace-nowrap">
-                {firstName}
-              </div>
-
-              {/* Hover tooltip with full name */}
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
-                {point.user?.name || "Anonymous"}
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Selected point */}
-        {selectedPoint && (
+          {/* Chart Area */}
           <div
-            className="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-lg pointer-events-none animate-pulse"
-            style={{
-              left: `${coordinateToPixel(selectedPoint.x)}%`,
-              top: `${coordinateToPixel(selectedPoint.y, true)}%`,
-              backgroundColor: selectedColor,
+            className={cn(
+              "relative aspect-square w-full max-w-lg mx-auto bg-stone-50 dark:bg-sage-950/50 border border-sage-200 dark:border-sage-700",
+              !disabled && onPointSelect && "cursor-crosshair"
+            )}
+            onClick={handleChartClick}
+            onMouseMove={(e) => {
+              if (disabled) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = ((e.clientX - rect.left) / rect.width) * 20 - 10;
+              const y = 10 - ((e.clientY - rect.top) / rect.height) * 20;
+              setHoveredPoint({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
             }}
-          />
-        )}
-
-        {/* Hover point */}
-        {hoverPoint && !disabled && (
-          <div
-            className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-400 bg-white/80 pointer-events-none"
-            style={{
-              left: `${coordinateToPixel(hoverPoint.x)}%`,
-              top: `${coordinateToPixel(hoverPoint.y, true)}%`,
-            }}
+            onMouseLeave={() => setHoveredPoint(null)}
           >
-            {/* Preview dot */}
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: selectedColor }}
-            />
+            {/* Grid Lines */}
+            <svg className="absolute inset-0 w-full h-full pointer-events-none">
+              {/* Vertical grid lines */}
+              {[...Array(5)].map((_, i) => (
+                <line
+                  key={`v-${i}`}
+                  x1={`${(i * 25)}%`}
+                  y1="0%"
+                  x2={`${(i * 25)}%`}
+                  y2="100%"
+                  stroke="rgb(181 195 181 / 0.3)"
+                  strokeWidth="1"
+                />
+              ))}
+              {/* Horizontal grid lines */}
+              {[...Array(5)].map((_, i) => (
+                <line
+                  key={`h-${i}`}
+                  x1="0%"
+                  y1={`${(i * 25)}%`}
+                  x2="100%"
+                  y2={`${(i * 25)}%`}
+                  stroke="rgb(181 195 181 / 0.3)"
+                  strokeWidth="1"
+                />
+              ))}
+              {/* Center axis lines - more prominent */}
+              <line
+                x1="50%"
+                y1="0%"
+                x2="50%"
+                y2="100%"
+                stroke="rgb(107 123 107 / 0.5)"
+                strokeWidth="1"
+              />
+              <line
+                x1="0%"
+                y1="50%"
+                x2="100%"
+                y2="50%"
+                stroke="rgb(107 123 107 / 0.5)"
+                strokeWidth="1"
+              />
+            </svg>
+
+            {/* Existing Points */}
+            {points.map((point, index) => (
+              <div
+                key={index}
+                className="absolute w-3 h-3 transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 ease-cinematic hover:scale-125"
+                style={{
+                  ...getPointPosition(point.x, point.y),
+                  backgroundColor: point.color,
+                  boxShadow: `0 0 0 2px ${point.color}20`,
+                }}
+                title={point.user?.name || `Point at (${point.x}, ${point.y})`}
+              />
+            ))}
+
+            {/* Selected Point */}
+            {selectedPoint && (
+              <div
+                className="absolute w-4 h-4 border-2 border-stone-50 dark:border-sage-950 transform -translate-x-1/2 -translate-y-1/2 shadow-lg animate-fade-in"
+                style={{
+                  ...getPointPosition(selectedPoint.x, selectedPoint.y),
+                  backgroundColor: selectedColor,
+                  boxShadow: `0 0 0 3px ${selectedColor}40, 0 4px 12px ${selectedColor}30`,
+                }}
+              />
+            )}
+
+            {/* Hover Preview */}
+            {hoveredPoint && !selectedPoint && !disabled && onPointSelect && (
+              <div
+                className="absolute w-3 h-3 border border-sage-400 dark:border-sage-300 bg-stone-50 dark:bg-sage-950 transform -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150"
+                style={{
+                  ...getPointPosition(hoveredPoint.x, hoveredPoint.y),
+                  opacity: 0.6,
+                }}
+              />
+            )}
           </div>
-        )}
+        </div>
+
+        {/* Bottom Label */}
+        <div className="text-center">
+          <span className="text-sm font-light text-muted-foreground tracking-wider uppercase">
+            {dailyAxes.yNegativeLabel}
+          </span>
+        </div>
       </div>
+
+      {/* Coordinate Display */}
+      {(selectedPoint || hoveredPoint) && (
+        <div className="text-center space-y-1 animate-fade-in">
+          <p className="text-xs text-muted-foreground font-light tracking-wide">
+            {selectedPoint ? "Selected Position" : "Preview"}
+          </p>
+          <p className="text-sm font-light text-foreground tracking-wider">
+            ({(selectedPoint || hoveredPoint)?.x.toFixed(1)}, {(selectedPoint || hoveredPoint)?.y.toFixed(1)})
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,37 +1,34 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { GroupCard } from "@/components/group-card";
-import { Users, Plus, RefreshCw, CheckCircle } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { GroupCard } from "./group-card";
+import { Users, Plus, Hash } from "lucide-react";
 
 interface Group {
   id: string;
   name: string;
   code: string;
-  members: Array<{
+  memberCount?: number;
+  submissionCount?: number;
+  hasSubmittedToday?: boolean;
+  members?: Array<{
     id: string;
-    name: string | null;
-    email: string;
-    image: string | null;
-    color: string | null;
+    name?: string | null;
+    color?: string | null;
+    hasSubmittedToday?: boolean;
   }>;
 }
 
 interface GroupsSectionProps {
   groups?: Group[];
-  hasSubmittedToday: boolean;
+  hasSubmittedToday?: boolean;
   groupCode: string;
   groupName: string;
-  isJoining: boolean;
-  isCreating: boolean;
+  isJoining?: boolean;
+  isCreating?: boolean;
   currentUserId?: string;
   onGroupCodeChange: (code: string) => void;
   onGroupNameChange: (name: string) => void;
@@ -41,7 +38,7 @@ interface GroupsSectionProps {
 }
 
 export function GroupsSection({
-  groups,
+  groups = [],
   hasSubmittedToday,
   groupCode,
   groupName,
@@ -54,130 +51,173 @@ export function GroupsSection({
   onCreateGroup,
   onShareGroupLink,
 }: GroupsSectionProps) {
-  return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-        Your Groups
-      </h2>
+  const [activeTab, setActiveTab] = useState<"join" | "create">("join");
 
-      {/* All Groups */}
-      {groups && groups.length > 0 ? (
-        <div className="space-y-4">
-          {groups.map((group) => (
-            <GroupCard
-              key={group.id}
-              group={group}
-              hasSubmittedToday={hasSubmittedToday}
-              shareGroupLink={onShareGroupLink}
-              currentUserId={currentUserId}
-            />
-          ))}
+  return (
+    <div className="space-y-12 animate-slide-in">
+      {/* Header */}
+      <div className="text-center space-y-4">
+        <h3 className="font-serif text-2xl md:text-3xl text-foreground">
+          Groups
+        </h3>
+        <p className="text-muted-foreground font-light leading-relaxed max-w-2xl mx-auto">
+          Join friends in groups to compare your daily alignments and build shared streaks.
+        </p>
+      </div>
+
+      {/* Existing Groups */}
+      {groups.length > 0 && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3">
+            <Users className="w-5 h-5 text-sage-600 dark:text-sage-400" />
+            <h4 className="font-serif text-xl text-foreground">
+              Your Groups
+            </h4>
+          </div>
+          
+          <div className="grid gap-6 md:gap-8">
+            {groups.map((group) => (
+              <GroupCard
+                key={group.id}
+                group={group}
+                hasSubmittedToday={hasSubmittedToday}
+                currentUserId={currentUserId}
+                onShareGroupLink={onShareGroupLink}
+              />
+            ))}
+          </div>
         </div>
-      ) : (
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
-          <CardContent className="py-12 text-center">
-            <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Users className="w-6 h-6 text-slate-600 dark:text-slate-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
-              No Groups Yet
-            </h3>
-            <p className="text-slate-600 dark:text-slate-400">
-              Join an existing group or create a new one to start tracking
-              alignments with friends.
-            </p>
-          </CardContent>
-        </Card>
       )}
 
-      {/* Join/Create Group Actions */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Join Group */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-              <Users className="w-5 h-5" />
-              Join Existing Group
-            </CardTitle>
-            <CardDescription className="text-slate-600 dark:text-slate-400">
-              Enter a 6-character group code to join your friends
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Input
-              placeholder="Enter group code"
-              value={groupCode}
-              onChange={(e) => onGroupCodeChange(e.target.value.toUpperCase())}
-              maxLength={6}
-              className="text-center font-mono"
-            />
-            <div className="flex gap-2">
-              <Button
-                onClick={onJoinGroup}
-                disabled={!groupCode.trim() || isJoining}
-                variant="outline"
-                className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-              >
-                {isJoining ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                    Joining...
-                  </>
-                ) : (
-                  <>
-                    <Users className="w-4 h-4 mr-2" />
-                    Join Group
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Create Group */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-900 dark:text-white">
-              <Plus className="w-5 h-5" />
-              Create New Group
-            </CardTitle>
-            <CardDescription className="text-slate-600 dark:text-slate-400">
-              Start a new group and invite your friends to join
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <Input
-                placeholder="Enter new group name"
-                value={groupName}
-                onChange={(e) => onGroupNameChange(e.target.value)}
-                maxLength={50}
-                className="text-center font-mono"
-              />
-              <div className="flex gap-2">
-                <Button
-                  onClick={onCreateGroup}
-                  disabled={!groupName.trim() || isCreating}
-                  className="flex-1 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white hover:border-transparent transition-all duration-200"
-                  variant="outline"
+      {/* Join or Create Group */}
+      <Card>
+        <CardContent className="p-8 md:p-10">
+          <div className="space-y-8">
+            {/* Tab Navigation */}
+            <div className="flex items-center justify-center">
+              <div className="bg-stone-100 dark:bg-sage-900 border border-sage-200 dark:border-sage-700 p-1 flex">
+                <button
+                  onClick={() => setActiveTab("join")}
+                  className={`px-6 py-3 text-sm font-light transition-all duration-200 ease-cinematic ${
+                    activeTab === "join"
+                      ? "bg-stone-50 dark:bg-sage-950 text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  {isCreating ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      Create
-                    </>
-                  )}
-                </Button>
+                  <Hash className="w-4 h-4 mr-2 inline" />
+                  Join Group
+                </button>
+                <button
+                  onClick={() => setActiveTab("create")}
+                  className={`px-6 py-3 text-sm font-light transition-all duration-200 ease-cinematic ${
+                    activeTab === "create"
+                      ? "bg-stone-50 dark:bg-sage-950 text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Plus className="w-4 h-4 mr-2 inline" />
+                  Create Group
+                </button>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+
+            {/* Join Group Form */}
+            {activeTab === "join" && (
+              <div className="space-y-6 max-w-md mx-auto">
+                <div className="text-center space-y-2">
+                  <h4 className="font-serif text-lg text-foreground">
+                    Join an Existing Group
+                  </h4>
+                  <p className="text-sm text-muted-foreground font-light leading-relaxed">
+                    Enter the group code shared by a friend
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-light text-muted-foreground mb-3">
+                      Group Code
+                    </label>
+                    <Input
+                      placeholder="Enter group code"
+                      value={groupCode}
+                      onChange={(e) => onGroupCodeChange(e.target.value.toUpperCase())}
+                      className="text-center font-mono tracking-wider"
+                      maxLength={8}
+                    />
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    onClick={onJoinGroup}
+                    disabled={!groupCode.trim() || isJoining}
+                    className="w-full"
+                  >
+                    {isJoining ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-current border-t-transparent animate-spin mr-2" />
+                        Joining...
+                      </>
+                    ) : (
+                      <>
+                        <Hash className="w-4 h-4 mr-2" />
+                        Join Group
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Create Group Form */}
+            {activeTab === "create" && (
+              <div className="space-y-6 max-w-md mx-auto">
+                <div className="text-center space-y-2">
+                  <h4 className="font-serif text-lg text-foreground">
+                    Create a New Group
+                  </h4>
+                  <p className="text-sm text-muted-foreground font-light leading-relaxed">
+                    Start a group and invite friends to join
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-light text-muted-foreground mb-3">
+                      Group Name
+                    </label>
+                    <Input
+                      placeholder="Enter group name"
+                      value={groupName}
+                      onChange={(e) => onGroupNameChange(e.target.value)}
+                      maxLength={50}
+                    />
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    onClick={onCreateGroup}
+                    disabled={!groupName.trim() || isCreating}
+                    className="w-full"
+                  >
+                    {isCreating ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-current border-t-transparent animate-spin mr-2" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create Group
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
