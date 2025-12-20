@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-helpers";
+import { BingoRepository } from "@/lib/repositories";
+import { createCellImageSchema } from "@/lib/validations/bingo";
+
+/**
+ * POST /api/v1/bingo/cells/:cellId/images
+ * Create a new progress image for a cell
+ */
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ cellId: string }> }
+) {
+  try {
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
+
+    const params = await context.params;
+    const { cellId } = params;
+
+    // Check ownership
+    const isOwner = await BingoRepository.isCellOwner(cellId, user.id);
+    if (!isOwner) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    // Parse and validate body
+    const body = await request.json();
+    const validatedData = createCellImageSchema.parse(body);
+
+    // Create image
+    const cellImage = await BingoRepository.createCellImage({
+      cellId,
+      ...validatedData,
+    });
+
+    return NextResponse.json({ image: cellImage }, { status: 201 });
+  } catch (error: unknown) {
+    console.error("Error creating cell image:", error);
+    if (error instanceof Error && error.name === "ZodError") {
+      return NextResponse.json(
+        { error: "Invalid input", details: error },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * GET /api/v1/bingo/cells/:cellId/images
+ * Get all progress images for a cell
+ */
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ cellId: string }> }
+) {
+  try {
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
+
+    const params = await context.params;
+    const { cellId } = params;
+
+    // Check ownership
+    const isOwner = await BingoRepository.isCellOwner(cellId, user.id);
+    if (!isOwner) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    // Get images
+    const images = await BingoRepository.findCellImages(cellId);
+
+    return NextResponse.json({ images });
+  } catch (error: unknown) {
+    console.error("Error fetching cell images:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+

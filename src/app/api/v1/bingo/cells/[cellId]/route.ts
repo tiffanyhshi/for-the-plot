@@ -39,10 +39,26 @@ export async function PATCH(
       );
     }
 
+    // Transform data for repository (convert ISO string to Date if present)
+    const updates: {
+      label?: string;
+      description?: string | null;
+      imageId?: string | null;
+      completedAt?: Date | null;
+      completionNote?: string | null;
+    } = {
+      ...validation.data,
+      completedAt: validation.data.completedAt 
+        ? new Date(validation.data.completedAt)
+        : validation.data.completedAt === null
+        ? null
+        : undefined,
+    };
+
     // Update the cell using repository
     const updatedCell = await BingoRepository.updateCell(
       cellId,
-      validation.data,
+      updates,
     );
 
     return NextResponse.json({

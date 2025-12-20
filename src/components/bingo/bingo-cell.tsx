@@ -75,6 +75,24 @@ export function BingoCell({
         </div>
       )}
 
+      {/* DONE stamp for completed goals */}
+      {cell.completedAt && (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+          <div 
+            className="bg-rust border-[3px] border-ink rounded-full w-16 h-16 md:w-20 md:h-20 flex items-center justify-center shadow-folk-button"
+            style={{ transform: 'rotate(-8deg)' }}
+          >
+            <span className="text-paper font-black text-base md:text-xl uppercase tracking-tight">
+              DONE
+            </span>
+          </div>
+          {/* Sparkle next to stamp */}
+          <svg className="absolute -top-2 -right-2 w-4 h-4 text-gold" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+          </svg>
+        </div>
+      )}
+
       {/* Content */}
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
         <textarea

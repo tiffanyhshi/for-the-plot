@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Save, Loader2, Upload } from "lucide-react";
+import { X, Save, Loader2, Upload, Trash2, CheckCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,9 +20,11 @@ interface CellDetailModalProps {
   onSave: (updates: {
     label?: string;
     description?: string;
-    imageId?: string | null;
+    completedAt?: string | null;
   }) => Promise<void>;
-  onCreateImage: (url: string) => Promise<{ image: { id: string; url: string } }>;
+  onCreateCellImage: (cellId: string, data: { url: string; alt?: string }) => Promise<void>;
+  onDeleteCellImage: (cellId: string, imageId: string) => Promise<void>;
+  onShowCelebration: () => void;
 }
 
 export function CellDetailModal({
@@ -30,29 +32,28 @@ export function CellDetailModal({
   isOpen,
   onClose,
   onSave,
-  onCreateImage,
+  onCreateCellImage,
+  onDeleteCellImage,
+  onShowCelebration,
 }: CellDetailModalProps) {
   const [label, setLabel] = useState("");
   const [description, setDescription] = useState("");
-  const [currentImage, setCurrentImage] = useState<{
-    id: string;
-    url: string;
-  } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isAddingImage, setIsAddingImage] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isAddingProgressImage, setIsAddingProgressImage] = useState(false);
+  const progressFileInputRef = useRef<HTMLInputElement>(null);
 
   // Update local state when cell changes
   useEffect(() => {
     if (cell) {
       setLabel(cell.label || "");
       setDescription(cell.description || "");
-      setCurrentImage(
-        cell.image ? { id: cell.image.id, url: cell.image.url } : null,
-      );
     }
   }, [cell]);
+
+  // Count words (split by space or hyphen)
+  const words = label.trim().split(/[\s-]+/).filter(w => w);
+  const wordCount = words.length;
+  const isWithinLimit = wordCount <= 3;
 
   const handleSave = async () => {
     if (!cell) return;
@@ -62,7 +63,6 @@ export function CellDetailModal({
       const updates: {
         label?: string;
         description?: string;
-        imageId?: string | null;
       } = {};
 
       if (label !== cell.label) {
@@ -73,129 +73,104 @@ export function CellDetailModal({
       }
 
       await onSave(updates);
+      toast.success("Saved!");
       onClose();
     } catch (error) {
       console.error("Error saving cell:", error);
+      toast.error("Failed to save");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleFileUpload = async (file: File) => {
+  const handleToggleCompletion = async () => {
+    if (!cell) return;
+
+    setIsSaving(true);
+    try {
+      const newCompletedAt = cell.completedAt ? null : new Date().toISOString();
+      
+      await onSave({ completedAt: newCompletedAt });
+      
+      // If marking as complete, show celebration
+      if (newCompletedAt) {
+        onShowCelebration();
+      } else {
+        toast.success("Unmarked as complete");
+      }
+    } catch (error) {
+      console.error("Error toggling completion:", error);
+      toast.error("Failed to update");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleProgressImageUpload = async (file: File) => {
     if (!cell) return;
     
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       toast.error("Please upload an image file");
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Image must be smaller than 5MB");
       return;
     }
 
-    setIsAddingImage(true);
+    setIsAddingProgressImage(true);
     try {
-      // Convert to base64 or use a file reader
       const reader = new FileReader();
       reader.onloadend = async () => {
-        // For now, we'll upload to a free image hosting service
-        // In production, you'd want your own storage solution
-        const formData = new FormData();
-        formData.append('image', file);
+        const dataUrl = reader.result as string;
 
-        // Using imgur API as a temporary solution
-        // You should replace this with your own image hosting
-        const response = await fetch('https://api.imgur.com/3/image', {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Client-ID 4d466a84f815746', // Public demo client ID
-          },
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw new Error('Upload failed');
-        }
-
-        const data = await response.json();
-        const imageUrl = data.data.link;
-
-        // Create image record with the uploaded URL
-        const result = await onCreateImage(imageUrl);
-
-        // Update cell with new image
-        await onSave({ imageId: result.image.id });
-
-        setCurrentImage({ id: result.image.id, url: result.image.url });
-        toast.success("Image uploaded!");
+        await onCreateCellImage(cell.id, { url: dataUrl });
+        toast.success("Progress photo added!");
+        setIsAddingProgressImage(false);
       };
 
       reader.onerror = () => {
-        throw new Error('Failed to read file');
+        toast.error("Failed to read file");
+        setIsAddingProgressImage(false);
       };
 
       reader.readAsDataURL(file);
     } catch (error) {
-      console.error("Error uploading image:", error);
-      toast.error("Failed to upload image");
-      setIsAddingImage(false);
+      console.error("Error uploading progress image:", error);
+      toast.error("Failed to upload");
+      setIsAddingProgressImage(false);
     }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-
-    const file = e.dataTransfer.files[0];
-    if (file) {
-      handleFileUpload(file);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProgressFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleFileUpload(file);
+      handleProgressImageUpload(file);
     }
   };
 
-  const handleRemoveImage = async () => {
+  const handleDeleteProgressImage = async (imageId: string) => {
     if (!cell) return;
 
-    setIsSaving(true);
     try {
-      await onSave({ imageId: null });
-      setCurrentImage(null);
+      await onDeleteCellImage(cell.id, imageId);
+      toast.success("Photo deleted");
     } catch (error) {
-      console.error("Error removing image:", error);
-    } finally {
-      setIsSaving(false);
+      console.error("Error deleting progress image:", error);
+      toast.error("Failed to delete");
     }
   };
 
   const labelCharsRemaining = 24 - label.length;
   const descCharsRemaining = 280 - description.length;
 
+  if (!cell) return null;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent 
-        className="sm:max-w-lg bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal"
+        className="sm:max-w-2xl bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal max-h-[90vh] overflow-y-auto"
       >
         <DialogHeader>
           <DialogTitle>
@@ -206,31 +181,62 @@ export function CellDetailModal({
         </DialogHeader>
 
         <div className="space-y-6 pt-2">
+          {/* Completion Toggle Button */}
+          <div>
+            <Button
+              onClick={handleToggleCompletion}
+              disabled={isSaving}
+              className={`w-full py-6 text-lg font-black uppercase rounded-full border-[3px] border-ink transition-all ${
+                cell.completedAt
+                  ? 'bg-paper text-rust hover:bg-paper/80'
+                  : 'bg-olive hover:bg-olive/90 text-paper'
+              }`}
+            >
+              {cell.completedAt ? (
+                <>
+                  <X className="w-5 h-5 mr-2" strokeWidth={3} />
+                  undo completion
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-5 h-5 mr-2" strokeWidth={3} />
+                  mark as done
+                </>
+              )}
+            </Button>
+          </div>
+
           {/* Label */}
           <div>
-            <label className="block text-xs font-black text-ink mb-3 tracking-widest uppercase">
+            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
               Goal Text
             </label>
             <Input
               value={label}
               onChange={(e) => {
-                if (e.target.value.length <= 24) {
+                if (e.target.value.length <= 30) {
                   setLabel(e.target.value);
                 }
               }}
-              placeholder="add goal"
-              className={`font-black text-lg border-[3px] rounded-[18px] py-6 ${labelCharsRemaining < 5 ? "border-rust" : "border-olive"} focus:border-gold bg-white uppercase`}
+              placeholder="e.g., 'Travel more', 'Read 20 books'"
+              maxLength={30}
+              className={`font-black text-lg border-[3px] rounded-[18px] py-6 uppercase ${
+                !isWithinLimit ? "border-rust" : "border-olive"
+              } focus:border-gold bg-white`}
             />
-            <p
-              className={`text-xs mt-2 text-right font-black uppercase ${labelCharsRemaining < 5 ? "text-rust" : "text-ink/60"}`}
-            >
-              {labelCharsRemaining} left
-            </p>
+            <div className="flex justify-between items-end mt-2">
+              <p className="text-xs font-bold lowercase text-ink/60">
+                short + sweet. three words or less hits different.
+              </p>
+              <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-rust" : "text-ink/60"}`}>
+                {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
+              </p>
+            </div>
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-black text-ink mb-3 tracking-widest uppercase">
+            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
               Details (optional)
             </label>
             <textarea
@@ -240,97 +246,91 @@ export function CellDetailModal({
                   setDescription(e.target.value);
                 }
               }}
-              placeholder="tell us more about this goal..."
+              placeholder="tell us more about this goal"
               rows={4}
-              className={`w-full rounded-[18px] border-[3px] px-5 py-4 text-base resize-none font-bold text-ink lowercase ${descCharsRemaining < 20 ? "border-rust" : "border-olive"} focus:outline-none focus:border-gold bg-white`}
+              className={`w-full rounded-[18px] border-[3px] px-5 py-4 text-base resize-none font-bold text-ink lowercase ${
+                descCharsRemaining < 20 ? "border-rust" : "border-olive"
+              } focus:outline-none focus:border-gold bg-white`}
             />
-            <p
-              className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-rust" : "text-ink/60"}`}
-            >
+            <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-rust" : "text-ink/60"}`}>
               {descCharsRemaining} left
             </p>
           </div>
 
-          {/* Image */}
+          {/* Progress Photos Section */}
           <div>
-            <label className="block text-xs font-black text-ink mb-3 tracking-widest uppercase">
-              Add Image (optional)
-            </label>
+            <div className="mb-3">
+              <label className="block text-xs font-black text-ink tracking-widest uppercase">
+                Progress Photos
+              </label>
+              <p className="text-xs font-bold lowercase text-ink/60 mt-1">
+                receipts welcome. add pics, screenshots, anything.
+              </p>
+            </div>
 
-            {currentImage ? (
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={currentImage.url}
-                  alt="Goal"
-                  className="w-full h-56 object-cover rounded-[18px] border-[3px] border-ink shadow-folk-cell"
-                />
-                <button
-                  onClick={handleRemoveImage}
-                  className="absolute top-3 right-3 bg-rust text-paper p-3 rounded-full hover:bg-rust/90 transition border-[2px] border-ink shadow-folk-cell"
-                >
-                  <X className="w-5 h-5" strokeWidth={3} />
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {/* Drag and Drop Zone */}
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`relative border-[3px] border-dashed rounded-[18px] p-8 text-center cursor-pointer transition-all
-                             ${isDragging 
-                               ? 'border-gold bg-gold/10' 
-                               : 'border-olive hover:border-gold hover:bg-gold/5'}`}
-                >
-                  {isAddingImage ? (
-                    <div className="flex flex-col items-center gap-3">
-                      <Loader2 className="w-12 h-12 text-olive animate-spin" strokeWidth={3} />
-                      <p className="text-sm font-black uppercase text-ink">uploading...</p>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3">
-                      <Upload className="w-12 h-12 text-olive" strokeWidth={3} />
-                      <div>
-                        <p className="text-base font-black uppercase text-ink mb-1">
-                          drag & drop image here
-                        </p>
-                        <p className="text-xs font-bold lowercase text-ink/60">
-                          or click to browse (max 5mb)
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileInputChange}
-                    className="hidden"
-                  />
-                </div>
+            {/* Progress Images Grid */}
+            {cell.progressImages && cell.progressImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-3 mb-3">
+                {cell.progressImages.map((img) => (
+                  <div key={img.id} className="relative group aspect-square">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img.url}
+                      alt={img.alt || "Progress photo"}
+                      className="w-full h-full object-cover rounded-[12px] border-[2px] border-ink"
+                    />
+                    <button
+                      onClick={() => handleDeleteProgressImage(img.id)}
+                      className="absolute top-1 right-1 bg-rust text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
+                    >
+                      <Trash2 className="w-3 h-3" strokeWidth={3} />
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
+
+            {/* Add Progress Image Button */}
+            <Button
+              onClick={() => progressFileInputRef.current?.click()}
+              disabled={isAddingProgressImage}
+              className="w-full border-[3px] border-dashed border-olive hover:border-gold bg-transparent hover:bg-gold/5 text-ink font-black uppercase rounded-[18px] py-6"
+            >
+              {isAddingProgressImage ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={3} />
+                  uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-5 h-5 mr-2" strokeWidth={3} />
+                  add photo
+                </>
+              )}
+            </Button>
+            <input
+              ref={progressFileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleProgressFileInputChange}
+              className="hidden"
+            />
           </div>
 
           {/* Actions */}
-          <div className="flex gap-4 justify-end pt-6">
+          <div className="flex gap-4 justify-end pt-4 border-t-2 border-ink/10">
             <Button 
               variant="outline" 
               onClick={onClose} 
               disabled={isSaving}
-              className="border-[3px] border-ink rounded-full font-black text-base uppercase px-6 py-6 hover:bg-paper/80"
+              className="border-[3px] border-ink rounded-full font-bold text-base uppercase px-6 py-5 hover:bg-paper/80"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
               disabled={isSaving}
-              className="bg-rust hover:bg-rust/90
-                       text-paper font-black text-base uppercase px-8 py-6 rounded-full 
-                       hover:scale-105 transition-all border-[3px] border-ink shadow-folk-cell"
+              className="bg-rust hover:bg-rust/90 text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
             >
               {isSaving ? (
                 <>
@@ -340,7 +340,7 @@ export function CellDetailModal({
               ) : (
                 <>
                   <Save className="w-5 h-5 mr-2" strokeWidth={3} />
-                  save goal
+                  save
                 </>
               )}
             </Button>

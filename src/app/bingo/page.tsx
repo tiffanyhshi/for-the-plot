@@ -6,13 +6,16 @@ import {
   useActiveCard,
   useUpdateCard,
   useUpdateCell,
-  useCreateImage,
+  useCreateCellImage,
+  useDeleteCellImage,
   BingoCell as BingoCellType,
 } from "@/lib/hooks/use-bingo";
 import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { CellDetailModal } from "@/components/bingo/cell-detail-modal";
+import { CelebrationModal } from "@/components/bingo/celebration-modal";
 import { ShareButton } from "@/components/bingo/share-button";
 import { DoodleLayer } from "@/components/bingo/doodle-layer";
+import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,9 +27,11 @@ export default function BingoPage() {
   const { data: card, isLoading: cardLoading, error } = useActiveCard();
   const updateCardMutation = useUpdateCard();
   const updateCellMutation = useUpdateCell();
-  const createImageMutation = useCreateImage();
+  const createCellImageMutation = useCreateCellImage();
+  const deleteCellImageMutation = useDeleteCellImage();
 
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
   const [selectedCell, setSelectedCell] = useState<BingoCellType | null>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState("");
@@ -80,7 +85,7 @@ export default function BingoPage() {
   const handleCellDetailSave = async (updates: {
     label?: string;
     description?: string;
-    imageId?: string | null;
+    completedAt?: string | null;
   }) => {
     if (!selectedCell) return;
 
@@ -90,10 +95,23 @@ export default function BingoPage() {
     });
   };
 
-  const handleCreateImage = async (url: string) => {
-    const result = await createImageMutation.mutateAsync({ url });
-    return result;
+  const handleCreateCellImage = async (cellId: string, data: { url: string; alt?: string }) => {
+    await createCellImageMutation.mutateAsync({ cellId, data });
   };
+
+  const handleDeleteCellImage = async (cellId: string, imageId: string) => {
+    await deleteCellImageMutation.mutateAsync({ cellId, imageId });
+  };
+
+  const handleShowCelebration = () => {
+    setShowCelebration(true);
+  };
+
+  const handleCelebrationAddPhotos = () => {
+    setShowCelebration(false);
+    // Modal is already open with selectedCell, user can add progress photos
+  };
+
 
   // Loading state
   if (authLoading || cardLoading) {
@@ -133,6 +151,9 @@ export default function BingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Hamburger Menu */}
+      <HamburgerMenu />
+
       {/* Main poster container */}
       <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
         {/* Centered Poster Frame */}
@@ -191,6 +212,50 @@ export default function BingoPage() {
                 <path d="M 0 3 Q 40 0, 80 3 T 160 3" stroke="#6F7A3A" strokeWidth="4" fill="none" strokeLinecap="round" />
               </svg>
             </div>
+
+            {/* Instructions Section */}
+            <div className="mt-8 max-w-2xl mx-auto bg-paper/50 border-[3px] border-ink rounded-[20px] p-6 md:p-8">
+              <h3 className="text-2xl md:text-3xl font-black uppercase text-ink mb-4 tracking-tight">
+                how to play
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <svg className="w-6 h-6 text-gold flex-shrink-0 mt-1" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+                  </svg>
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
+                    drop in 25 <span className="font-black italic">short</span> goals. keep it punchy.
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <svg className="w-6 h-6 text-olive flex-shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <path d="M 8 12 L 11 15 L 16 9" />
+                  </svg>
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
+                    click a square for the backstory + progress pics.
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <svg className="w-6 h-6 text-rust flex-shrink-0 mt-1" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="12" r="10" />
+                    <text x="12" y="17" fontSize="12" fontWeight="bold" fill="white" textAnchor="middle">✓</text>
+                  </svg>
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
+                    when you do the thing: mark it <span className="font-black uppercase">done</span>. we will celebrate accordingly.
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <svg className="w-6 h-6 text-gold flex-shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <path d="M 4 16 L 4 20 L 20 20 L 20 16" />
+                    <path d="M 12 4 L 12 16 M 8 12 L 12 16 L 16 12" />
+                  </svg>
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
+                    hit share to download your card like it&apos;s a poster.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Grid */}
@@ -223,7 +288,7 @@ export default function BingoPage() {
             click any square to edit!
           </p>
           <p className="text-base text-gold font-bold lowercase">
-            type directly (24 chars) or click for details ✨
+            type directly or click for details ✨
           </p>
         </div>
       </div>
@@ -234,7 +299,15 @@ export default function BingoPage() {
         isOpen={!!selectedCell}
         onClose={() => setSelectedCell(null)}
         onSave={handleCellDetailSave}
-        onCreateImage={handleCreateImage}
+        onCreateCellImage={handleCreateCellImage}
+        onDeleteCellImage={handleDeleteCellImage}
+        onShowCelebration={handleShowCelebration}
+      />
+
+      <CelebrationModal
+        isOpen={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        onAddPhotos={handleCelebrationAddPhotos}
       />
 
       <SignInModal

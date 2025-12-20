@@ -11,12 +11,23 @@ export interface BingoImage {
   height: number | null;
 }
 
+export interface BingoCellImage {
+  id: string;
+  url: string;
+  alt: string | null;
+  kind: string;
+  createdAt: string;
+}
+
 export interface BingoCell {
   id: string;
   index: number;
   label: string;
   description: string | null;
   image: BingoImage | null;
+  completedAt: string | null;
+  completionNote: string | null;
+  progressImages: BingoCellImage[];
 }
 
 export interface BingoCard {
@@ -52,7 +63,13 @@ async function updateCard(cardId: string, updates: { title?: string }) {
 
 async function updateCell(
   cellId: string,
-  updates: { label?: string; description?: string; imageId?: string | null },
+  updates: { 
+    label?: string; 
+    description?: string; 
+    imageId?: string | null;
+    completedAt?: string | null;
+    completionNote?: string | null;
+  },
 ) {
   const response = await fetch(`/api/v1/bingo/cells/${cellId}`, {
     method: "PATCH",
@@ -78,6 +95,32 @@ async function createImage(data: {
   });
   if (!response.ok) {
     throw new Error("Failed to create image");
+  }
+  return response.json();
+}
+
+async function createCellImage(cellId: string, data: {
+  url: string;
+  alt?: string;
+  kind?: string;
+}) {
+  const response = await fetch(`/api/v1/bingo/cells/${cellId}/images`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to create cell image");
+  }
+  return response.json();
+}
+
+async function deleteCellImage(cellId: string, imageId: string) {
+  const response = await fetch(`/api/v1/bingo/cells/${cellId}/images/${imageId}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    throw new Error("Failed to delete cell image");
   }
   return response.json();
 }
@@ -111,7 +154,13 @@ export function useUpdateCell() {
       updates,
     }: {
       cellId: string;
-      updates: { label?: string; description?: string; imageId?: string | null };
+      updates: { 
+        label?: string; 
+        description?: string; 
+        imageId?: string | null;
+        completedAt?: string | null;
+        completionNote?: string | null;
+      };
     }) => updateCell(cellId, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
@@ -123,6 +172,32 @@ export function useCreateImage() {
   return useMutation({
     mutationFn: (data: { url: string; alt?: string; width?: number; height?: number }) =>
       createImage(data),
+  });
+}
+
+export function useCreateCellImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ cellId, data }: { 
+      cellId: string; 
+      data: { url: string; alt?: string; kind?: string } 
+    }) => createCellImage(cellId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+    },
+  });
+}
+
+export function useDeleteCellImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ cellId, imageId }: { cellId: string; imageId: string }) =>
+      deleteCellImage(cellId, imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+    },
   });
 }
 

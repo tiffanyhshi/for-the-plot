@@ -1,9 +1,10 @@
 import { prisma } from "../db";
-import { BingoCard, BingoCell, BingoImage } from "@prisma/client";
+import { BingoCard, BingoCell, BingoImage, BingoCellImage } from "@prisma/client";
 
 // Types
 export interface BingoCellWithImage extends BingoCell {
   image: BingoImage | null;
+  progressImages: BingoCellImage[];
 }
 
 export interface BingoCardWithCells extends BingoCard {
@@ -27,6 +28,8 @@ export interface UpdateBingoCellData {
   label?: string;
   description?: string | null;
   imageId?: string | null;
+  completedAt?: Date | null;
+  completionNote?: string | null;
 }
 
 export interface CreateBingoImageData {
@@ -34,6 +37,13 @@ export interface CreateBingoImageData {
   alt?: string | null;
   width?: number | null;
   height?: number | null;
+}
+
+export interface CreateBingoCellImageData {
+  cellId: string;
+  url: string;
+  alt?: string | null;
+  kind?: string;
 }
 
 export class BingoRepository {
@@ -59,6 +69,9 @@ export class BingoRepository {
           orderBy: { index: "asc" },
           include: {
             image: true,
+            progressImages: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
@@ -79,6 +92,9 @@ export class BingoRepository {
           orderBy: { index: "asc" },
           include: {
             image: true,
+            progressImages: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
@@ -108,6 +124,9 @@ export class BingoRepository {
           orderBy: { index: "asc" },
           include: {
             image: true,
+            progressImages: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
@@ -138,6 +157,9 @@ export class BingoRepository {
           orderBy: { index: "asc" },
           include: {
             image: true,
+            progressImages: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
@@ -216,6 +238,9 @@ export class BingoRepository {
       where: { id: cellId },
       include: {
         image: true,
+        progressImages: {
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
   }
@@ -234,6 +259,9 @@ export class BingoRepository {
       include: {
         card: true,
         image: true,
+        progressImages: {
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
   }
@@ -250,6 +278,9 @@ export class BingoRepository {
       data,
       include: {
         image: true,
+        progressImages: {
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
   }
@@ -331,6 +362,67 @@ export class BingoRepository {
   }
 
   // ============================================
+  // CELL IMAGE (PROGRESS PHOTOS) METHODS
+  // ============================================
+
+  /**
+   * Create a new progress/milestone image for a cell
+   */
+  static async createCellImage(
+    data: CreateBingoCellImageData,
+  ): Promise<BingoCellImage> {
+    return prisma.bingoCellImage.create({
+      data: {
+        cellId: data.cellId,
+        url: data.url,
+        alt: data.alt ?? null,
+        kind: data.kind ?? "PROGRESS",
+      },
+    });
+  }
+
+  /**
+   * Get all progress images for a cell
+   */
+  static async findCellImages(cellId: string): Promise<BingoCellImage[]> {
+    return prisma.bingoCellImage.findMany({
+      where: { cellId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  /**
+   * Delete a progress image
+   */
+  static async deleteCellImage(imageId: string): Promise<BingoCellImage> {
+    return prisma.bingoCellImage.delete({
+      where: { id: imageId },
+    });
+  }
+
+  /**
+   * Check if user owns a cell image (through cell -> card -> user)
+   */
+  static async isCellImageOwner(
+    imageId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const cellImage = await prisma.bingoCellImage.findUnique({
+      where: { id: imageId },
+      include: {
+        cell: {
+          include: {
+            card: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+    });
+    return cellImage?.cell.card.userId === userId;
+  }
+
+  // ============================================
   // UTILITY METHODS
   // ============================================
 
@@ -371,20 +463,27 @@ export class BingoRepository {
   static async getCardStats(cardId: string): Promise<{
     totalCells: number;
     filledCells: number;
+    completedCells: number;
     cellsWithImages: number;
     cellsWithDescriptions: number;
+    cellsWithProgressImages: number;
   }> {
     const cells = await prisma.bingoCell.findMany({
       where: { cardId },
+      include: {
+        progressImages: true,
+      },
     });
 
     return {
       totalCells: cells.length,
       filledCells: cells.filter((cell) => cell.label.trim().length > 0).length,
+      completedCells: cells.filter((cell) => cell.completedAt !== null).length,
       cellsWithImages: cells.filter((cell) => cell.imageId !== null).length,
       cellsWithDescriptions: cells.filter(
         (cell) => cell.description && cell.description.trim().length > 0,
       ).length,
+      cellsWithProgressImages: cells.filter((cell) => cell.progressImages.length > 0).length,
     };
   }
 }

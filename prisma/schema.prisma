@@ -162,21 +162,39 @@ model BingoCard {
 }
 
 model BingoCell {
-  id          String   @id @default(cuid())
-  cardId      String
-  index       Int      // 0-24 for grid position
-  label       String   @default("") @db.VarChar(24) // Short text with 24 char limit
-  description String?  @db.VarChar(280) // Optional longer description
-  imageId     String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(cuid())
+  cardId         String
+  index          Int      // 0-24 for grid position
+  label          String   @default("") @db.VarChar(24) // Short text with 24 char limit
+  description    String?  @db.VarChar(280) // Optional longer description
+  imageId        String?  // Main display image
+  completedAt    DateTime? // When the goal was completed (null = not completed)
+  completionNote String?  @db.VarChar(280) // Optional note about completion
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
   
-  card        BingoCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  image       BingoImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  card           BingoCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  image          BingoImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  progressImages BingoCellImage[] // Multiple progress photos
   
   @@unique([cardId, index])
   @@index([cardId])
   @@index([imageId])
+  @@index([completedAt])
+}
+
+model BingoCellImage {
+  id        String   @id @default(cuid())
+  cellId    String
+  url       String
+  alt       String?
+  kind      String   @default("PROGRESS") // PROGRESS | MILESTONE (for future)
+  createdAt DateTime @default(now())
+  
+  cell      BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
+  
+  @@index([cellId])
+  @@index([createdAt])
 }
 
 model BingoImage {
