@@ -1,19 +1,65 @@
 /**
  * Bingo Cell Color Assignment Utility
  * 
- * Folk illustration poster vibe - flat, screen-printed colors
- * with imperfect corners and deterministic assignment.
+ * Final palette comparison system - 3 options only
  */
 
-// Folk illustration cell palette - NO gradients, flat solid colors
-export const CELL_BG_PALETTE = [
-  { bg: "bg-olive", border: "border-ink", text: "text-paper" },       // Deep olive
-  { bg: "bg-rust", border: "border-ink", text: "text-paper" },        // Burnt orange
-  { bg: "bg-gold", border: "border-ink", text: "text-ink" },          // Golden yellow
-  { bg: "bg-clay", border: "border-ink", text: "text-ink" },          // Warm clay
-  { bg: "bg-sageFlat", border: "border-ink", text: "text-ink" },      // Soft sage
-  { bg: "bg-espresso", border: "border-ink", text: "text-paper" },    // Deep brown
+// Shared color order pattern (tokens A-E, row-major)
+// Same for ALL palettes - only the token→hex mapping differs
+const SHARED_COLOR_ORDER = [
+  // Row 1
+  "A", "E", "B", "D", "C",
+  // Row 2
+  "B", "C", "E", "A", "D",
+  // Row 3
+  "D", "E", "A", "B", "C",
+  // Row 4
+  "C", "A", "D", "E", "B",
+  // Row 5
+  "E", "B", "C", "D", "A",
 ] as const;
+
+// Define final three palette options
+export const PALETTES = {
+  option1: {
+    name: "Editorial Warm Neutrals",
+    colors: {
+      A: "#A6452D", // brick
+      B: "#6F4335", // cocoa (deepened)
+      C: "#8A919B", // slate
+      D: "#D6CFC2", // stone
+      E: "#E2D7C4", // sand
+    },
+    darkBackgrounds: ["A", "B", "C"] as const, // brick, cocoa, slate
+  },
+  option3: {
+    name: "Soft Monochrome + Accent",
+    colors: {
+      A: "#A6452D", // brick
+      B: "#C58B7A", // blush
+      C: "#E1CFC7", // paleRose
+      D: "#A6A09A", // warmGray
+      E: "#E0DBD3", // inkPaper (warmed)
+    },
+    darkBackgrounds: ["A"] as const, // brick only
+  },
+  option6: {
+    name: "Whimsical Charm",
+    colors: {
+      A: "#E54B01", // poppy
+      B: "#BC94AF", // mauve
+      C: "#F4B83F", // butter (softened)
+      D: "#C0BFCD", // lavenderGray
+      E: "#C46C46", // terracotta
+    },
+    darkBackgrounds: ["A", "E"] as const, // poppy, terracotta
+    accentColor: "#FBADDD", // pinkSparkle - for tiny doodles only, NOT cells
+  },
+} as const;
+
+// Global colors
+const INK = "#121313";
+const PAPER = "#F4F0E6";
 
 // Imperfect corner variants for cut-paper feel
 export const CORNER_VARIANTS = [
@@ -25,21 +71,16 @@ export const CORNER_VARIANTS = [
   "rounded-[20px] rounded-tl-[8px] rounded-br-[8px]",
 ] as const;
 
-export type CellColor = typeof CELL_BG_PALETTE[number];
+export type PaletteKey = keyof typeof PALETTES;
+export type CellColor = {
+  bg: string;
+  border: string;
+  text: string;
+};
 export type CornerVariant = typeof CORNER_VARIANTS[number];
 
 /**
- * Get corner variant for a cell deterministically
- */
-export function getCellCornerVariant(cardId: string, cellIndex: number): CornerVariant {
-  const hash = seededRandom(cardId, cellIndex * 7); // Different multiplier for variation
-  const variantIndex = Math.floor(hash * CORNER_VARIANTS.length);
-  return CORNER_VARIANTS[variantIndex];
-}
-
-/**
- * Simple seeded random number generator
- * Uses a string seed to generate deterministic pseudo-random numbers
+ * Simple seeded random number generator for corner variants
  */
 function seededRandom(seed: string, index: number): number {
   let hash = 0;
@@ -56,72 +97,44 @@ function seededRandom(seed: string, index: number): number {
 }
 
 /**
- * Get adjacent cell indices in a 5x5 grid
+ * Get corner variant for a cell deterministically
  */
-function getAdjacentIndices(index: number): number[] {
-  const row = Math.floor(index / 5);
-  const col = index % 5;
-  const adjacent: number[] = [];
-
-  // Up
-  if (row > 0) adjacent.push(index - 5);
-  // Down
-  if (row < 4) adjacent.push(index + 5);
-  // Left
-  if (col > 0) adjacent.push(index - 1);
-  // Right
-  if (col < 4) adjacent.push(index + 1);
-
-  return adjacent;
+export function getCellCornerVariant(cardId: string, cellIndex: number): CornerVariant {
+  const hash = seededRandom(cardId, cellIndex * 7);
+  const variantIndex = Math.floor(hash * CORNER_VARIANTS.length);
+  return CORNER_VARIANTS[variantIndex];
 }
 
 /**
- * Assign colors to all 25 cells ensuring no adjacent cells have the same color
- * Uses deterministic seeding based on cardId
+ * Generate cell colors array for a given palette
  */
-export function assignCellColors(cardId: string): CellColor[] {
-  const colors: CellColor[] = new Array(25);
-  const usedColors: Map<number, number> = new Map(); // index -> palette index
-
-  // Shuffle palette order based on seed for variation
-  const paletteOrder = CELL_BG_PALETTE.map((_, i) => i);
+export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'option1'): CellColor[] {
+  const palette = PALETTES[paletteKey];
   
-  // Fisher-Yates shuffle with seeded random
-  for (let i = paletteOrder.length - 1; i > 0; i--) {
-    const j = Math.floor(seededRandom(cardId, i) * (i + 1));
-    [paletteOrder[i], paletteOrder[j]] = [paletteOrder[j], paletteOrder[i]];
-  }
+  return SHARED_COLOR_ORDER.map((token) => {
+    const colorKey = token as "A" | "B" | "C" | "D" | "E";
+    const isDark = (palette.darkBackgrounds as readonly string[]).includes(token);
+    return {
+      bg: palette.colors[colorKey],
+      border: INK,
+      text: isDark ? PAPER : INK,
+    };
+  });
+}
 
-  // Assign colors to each cell
-  for (let index = 0; index < 25; index++) {
-    const adjacentIndices = getAdjacentIndices(index);
-    const usedAdjacentColors = new Set(
-      adjacentIndices
-        .filter(i => usedColors.has(i))
-        .map(i => usedColors.get(i)!)
-    );
+/**
+ * Get color for a specific cell index
+ */
+export function getCellColor(_cardId: string, cellIndex: number, paletteKey: PaletteKey = 'option1'): CellColor {
+  const colors = assignCellColors(_cardId, paletteKey);
+  return colors[cellIndex];
+}
 
-    // Find first available color that's not used by adjacent cells
-    let chosenColorIndex = -1;
-    
-    // Try colors in shuffled order
-    for (const paletteIdx of paletteOrder) {
-      if (!usedAdjacentColors.has(paletteIdx)) {
-        chosenColorIndex = paletteIdx;
-        break;
-      }
-    }
-
-    // Fallback: if somehow all are used (shouldn't happen with 8 colors), use seed-based selection
-    if (chosenColorIndex === -1) {
-      chosenColorIndex = Math.floor(seededRandom(cardId, index * 100) * CELL_BG_PALETTE.length);
-    }
-
-    usedColors.set(index, chosenColorIndex);
-    colors[index] = CELL_BG_PALETTE[chosenColorIndex];
-  }
-
-  return colors;
+/**
+ * Get palette metadata (for doodles, accent colors, etc.)
+ */
+export function getPaletteMetadata(paletteKey: PaletteKey) {
+  return PALETTES[paletteKey];
 }
 
 /**
@@ -129,10 +142,18 @@ export function assignCellColors(cardId: string): CellColor[] {
  */
 export function verifyAdjacentConstraint(colors: CellColor[]): boolean {
   for (let index = 0; index < 25; index++) {
-    const adjacentIndices = getAdjacentIndices(index);
+    const row = Math.floor(index / 5);
+    const col = index % 5;
     const currentColor = colors[index];
 
-    for (const adjIndex of adjacentIndices) {
+    // Check adjacent cells
+    const adjacent: number[] = [];
+    if (col > 0) adjacent.push(index - 1); // left
+    if (col < 4) adjacent.push(index + 1); // right
+    if (row > 0) adjacent.push(index - 5); // up
+    if (row < 4) adjacent.push(index + 5); // down
+
+    for (const adjIndex of adjacent) {
       if (colors[adjIndex].bg === currentColor.bg) {
         console.error(`Adjacent color conflict at indices ${index} and ${adjIndex}`);
         return false;
@@ -141,12 +162,3 @@ export function verifyAdjacentConstraint(colors: CellColor[]): boolean {
   }
   return true;
 }
-
-/**
- * Get color for a specific cell index
- */
-export function getCellColor(cardId: string, cellIndex: number): CellColor {
-  const colors = assignCellColors(cardId);
-  return colors[cellIndex];
-}
-

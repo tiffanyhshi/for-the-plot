@@ -321,9 +321,13 @@ export function CellDetailModal({
               disabled={isSaving}
               className={`w-full py-6 text-lg font-black uppercase rounded-full border-[3px] border-ink transition-all ${
                 cell.completedAt
-                  ? 'bg-paper text-rust hover:bg-paper/80'
-                  : 'bg-olive hover:bg-olive/90 text-paper'
+                  ? 'bg-paper hover:bg-paper/80'
+                  : 'hover:brightness-110 text-paper'
               }`}
+              style={{
+                backgroundColor: cell.completedAt ? '#F4F0E6' : '#E54B01',
+                color: cell.completedAt ? '#E54B01' : '#F4F0E6'
+              }}
             >
               {cell.completedAt ? (
                 <>
@@ -402,7 +406,8 @@ export function CellDetailModal({
                 />
                 <button
                   onClick={handleRemoveImage}
-                  className="absolute top-3 right-3 bg-rust text-paper p-3 rounded-full hover:bg-rust/90 transition border-[2px] border-ink shadow-folk-cell"
+                  className="absolute top-3 right-3 text-paper p-3 rounded-full transition border-[2px] border-ink shadow-folk-cell"
+                  style={{ backgroundColor: '#E54B01' }}
                 >
                   <X className="w-5 h-5" strokeWidth={3} />
                 </button>
@@ -414,16 +419,19 @@ export function CellDetailModal({
                 onDragLeave={handleDragLeave}
                 onClick={() => fileInputRef.current?.click()}
                 className={`relative border-[3px] border-dashed rounded-[18px] p-8 text-center cursor-pointer transition-all
-                           ${isDragging ? 'border-gold bg-gold/10' : 'border-olive hover:border-gold hover:bg-gold/5'}`}
+                           ${isDragging ? 'bg-[#BC94AF]/10' : 'hover:bg-[#BC94AF]/5'}`}
+                style={{
+                  borderColor: isDragging ? '#BC94AF' : '#BC94AF'
+                }}
               >
                 {isAddingImage ? (
                   <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-12 h-12 text-olive animate-spin" strokeWidth={3} />
+                    <Loader2 className="w-12 h-12 animate-spin" style={{ color: '#BC94AF' }} strokeWidth={3} />
                     <p className="text-sm font-black uppercase text-ink">uploading...</p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-3">
-                    <Upload className="w-12 h-12 text-olive" strokeWidth={3} />
+                    <Upload className="w-12 h-12" style={{ color: '#BC94AF' }} strokeWidth={3} />
                     <div>
                       <p className="text-base font-black uppercase text-ink mb-1">
                         drag & drop image here
@@ -469,7 +477,8 @@ export function CellDetailModal({
                     />
                     <button
                       onClick={() => handleDeleteProgressImage(img.id)}
-                      className="absolute top-1 right-1 bg-rust text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
+                      className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
+                      style={{ backgroundColor: '#E54B01' }}
                     >
                       <Trash2 className="w-3 h-3" strokeWidth={3} />
                     </button>
@@ -482,7 +491,10 @@ export function CellDetailModal({
             <Button
               onClick={() => progressFileInputRef.current?.click()}
               disabled={isAddingProgressImage}
-              className="w-full border-[3px] border-dashed border-olive hover:border-gold bg-transparent hover:bg-gold/5 text-ink font-black uppercase rounded-[18px] py-6"
+              className="w-full border-[3px] border-dashed bg-transparent text-ink font-black uppercase rounded-[18px] py-6"
+              style={{
+                borderColor: '#BC94AF'
+              }}
             >
               {isAddingProgressImage ? (
                 <>
@@ -518,7 +530,10 @@ export function CellDetailModal({
             <Button
               onClick={handleSave}
               disabled={isSaving}
-              className="bg-rust hover:bg-rust/90 text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
+              className="text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
+              style={{
+                backgroundColor: '#E54B01'
+              }}
             >
               {isSaving ? (
                 <>

@@ -46,11 +46,11 @@ export function ShareButton({ cardTitle, cardRef }: ShareButtonProps) {
       onClick={handleExport}
       disabled={isExporting}
       size="lg"
-      className="bg-gold hover:bg-gold/90
-                 text-ink font-black text-xl uppercase tracking-wide px-12 py-7 rounded-full 
+      className="text-ink font-black text-xl uppercase tracking-wide px-12 py-7 rounded-full 
                  border-[3px] border-ink hover:scale-105
                  transition-all duration-150 
                  active:scale-95 active:translate-y-[2px] shadow-folk-button"
+      style={{ backgroundColor: '#F4B83F' }}
     >
       {isExporting ? (
         <>
