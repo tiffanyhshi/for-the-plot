@@ -118,7 +118,7 @@ export default function BingoPage() {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center">
         <div className="text-center animate-fade-in">
-          <div className="w-20 h-20 bg-rust rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell">
+          <div className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell" style={{ backgroundColor: '#E54B01' }}>
             <RefreshCw className="w-10 h-10 animate-spin text-paper" strokeWidth={3} />
           </div>
           <p className="text-2xl font-black uppercase tracking-wide text-paper">
@@ -133,8 +133,8 @@ export default function BingoPage() {
   if (error) {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center p-6">
-        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] border-rust shadow-folk-card">
-          <p className="text-rust font-black text-3xl mb-4 uppercase">
+        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
+          <p className="font-black text-3xl mb-4 uppercase" style={{ color: '#E54B01' }}>
             oops!
           </p>
           <p className="text-ink text-lg font-bold">
@@ -180,13 +180,15 @@ export default function BingoPage() {
                         setIsEditingTitle(false);
                       }
                     }}
-                    className="text-4xl md:text-6xl font-black text-center max-w-md border-[3px] border-ink rounded-[20px] bg-gold text-ink uppercase"
+                    className="text-4xl md:text-6xl font-black text-center max-w-md border-[3px] border-ink rounded-[20px] text-ink uppercase"
+                    style={{ backgroundColor: '#F4B83F' }}
                     autoFocus
                   />
                   <Button
                     onClick={handleTitleSave}
                     size="icon"
-                    className="bg-olive hover:bg-olive/90 rounded-full border-[3px] border-ink h-14 w-14 text-paper"
+                    className="rounded-full border-[3px] border-ink h-14 w-14 text-paper"
+                    style={{ backgroundColor: '#E54B01' }}
                   >
                     <Check className="w-7 h-7" strokeWidth={3} />
                   </Button>
@@ -198,7 +200,8 @@ export default function BingoPage() {
                   </h1>
                   <button
                     onClick={() => setIsEditingTitle(true)}
-                    className="text-rust hover:text-rust/80 transition-colors hover:scale-110"
+                    className="transition-colors hover:scale-110"
+                    style={{ color: '#E54B01' }}
                   >
                     <Edit2 className="w-7 h-7" strokeWidth={3} />
                   </button>
@@ -209,7 +212,7 @@ export default function BingoPage() {
             {/* Decorative line */}
             <div className="flex justify-center">
               <svg width="160" height="6" viewBox="0 0 160 6">
-                <path d="M 0 3 Q 40 0, 80 3 T 160 3" stroke="#6F7A3A" strokeWidth="4" fill="none" strokeLinecap="round" />
+                <path d="M 0 3 Q 40 0, 80 3 T 160 3" stroke="#BC94AF" strokeWidth="4" fill="none" strokeLinecap="round" />
               </svg>
             </div>
 
@@ -258,49 +261,18 @@ export default function BingoPage() {
             </div>
           </div>
 
-          {/* PALETTE COMPARISON MODE - Final Three Options */}
-          <div className="space-y-16">
-            {/* Option 1 - Editorial Warm Neutrals - COMMENTED OUT FOR NOW */}
-            {/* <div>
-              <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
-                Option 1 — Editorial Warm Neutrals
-              </h3>
-              <BingoGrid
-                cardId={card.id}
-                cells={card.cells}
-                onCellClick={setSelectedCell}
-                onCellQuickUpdate={handleCellQuickUpdate}
-                paletteKey="option1"
-              />
-            </div> */}
-
-            {/* Option 3 - Soft Monochrome + Accent - COMMENTED OUT FOR NOW */}
-            {/* <div>
-              <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
-                Option 3 — Soft Monochrome + Accent
-              </h3>
-              <BingoGrid
-                cardId={card.id}
-                cells={card.cells}
-                onCellClick={setSelectedCell}
-                onCellQuickUpdate={handleCellQuickUpdate}
-                paletteKey="option3"
-              />
-            </div> */}
-
-            {/* Option 6 - Whimsical Charm - ACTIVE */}
-            <div>
-              <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
-                Option 6 — Whimsical Charm
-              </h3>
-              <BingoGrid
-                cardId={card.id}
-                cells={card.cells}
-                onCellClick={setSelectedCell}
-                onCellQuickUpdate={handleCellQuickUpdate}
-                paletteKey="option6"
-              />
-            </div>
+          {/* Bingo Grid - Whimsical Charm Palette */}
+          <div>
+            <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
+              2026 Bingo
+            </h3>
+            <BingoGrid
+              cardId={card.id}
+              cells={card.cells}
+              onCellClick={setSelectedCell}
+              onCellQuickUpdate={handleCellQuickUpdate}
+              paletteKey="option6"
+            />
           </div>
 
           {/* Footer decoration - Whimsical Charm colors */}

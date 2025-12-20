@@ -225,14 +225,14 @@ export function CellDetailModal({
               placeholder="e.g., 'Travel more', 'Read 20 books'"
               maxLength={30}
               className={`font-black text-lg border-[3px] rounded-[18px] py-6 uppercase ${
-                !isWithinLimit ? "border-rust" : "border-olive"
-              } focus:border-gold bg-white`}
+                !isWithinLimit ? "border-[#E54B01]" : "border-[#BC94AF]"
+              } focus:border-[#F4B83F] bg-white`}
             />
             <div className="flex justify-between items-end mt-2">
               <p className="text-xs font-bold lowercase text-ink/60">
                 short + sweet. three words or less hits different.
               </p>
-              <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-rust" : "text-ink/60"}`}>
+              <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}>
                 {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
               </p>
             </div>
@@ -253,10 +253,10 @@ export function CellDetailModal({
               placeholder="tell us more about this goal"
               rows={4}
               className={`w-full rounded-[18px] border-[3px] px-5 py-4 text-base resize-none font-bold text-ink lowercase ${
-                descCharsRemaining < 20 ? "border-rust" : "border-olive"
-              } focus:outline-none focus:border-gold bg-white`}
+                descCharsRemaining < 20 ? "border-[#E54B01]" : "border-[#BC94AF]"
+              } focus:outline-none focus:border-[#F4B83F] bg-white`}
             />
-            <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-rust" : "text-ink/60"}`}>
+            <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-[#E54B01]" : "text-ink/60"}`}>
               {descCharsRemaining} left
             </p>
           </div>

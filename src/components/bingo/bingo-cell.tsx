@@ -128,7 +128,7 @@ export function BingoCell({
 
       {/* Character limit warning */}
       {isEditing && localLabel.length >= 20 && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-black uppercase text-rust bg-paper px-3 py-1.5 rounded-full border-2 border-ink">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-black uppercase bg-paper px-3 py-1.5 rounded-full border-2 border-ink" style={{ color: '#E54B01' }}>
           {24 - localLabel.length}!
         </div>
       )}

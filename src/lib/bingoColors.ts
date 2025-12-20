@@ -1,11 +1,10 @@
 /**
  * Bingo Cell Color Assignment Utility
  * 
- * Final palette comparison system - 3 options only
+ * Whimsical Charm palette - final design
  */
 
 // Shared color order pattern (tokens A-E, row-major)
-// Same for ALL palettes - only the token→hex mapping differs
 const SHARED_COLOR_ORDER = [
   // Row 1
   "A", "E", "B", "D", "C",
@@ -19,36 +18,14 @@ const SHARED_COLOR_ORDER = [
   "E", "B", "C", "D", "A",
 ] as const;
 
-// Define final three palette options
+// Whimsical Charm palette (final)
 export const PALETTES = {
-  option1: {
-    name: "Editorial Warm Neutrals",
-    colors: {
-      A: "#A6452D", // brick
-      B: "#6F4335", // cocoa (deepened)
-      C: "#8A919B", // slate
-      D: "#D6CFC2", // stone
-      E: "#E2D7C4", // sand
-    },
-    darkBackgrounds: ["A", "B", "C"] as const, // brick, cocoa, slate
-  },
-  option3: {
-    name: "Soft Monochrome + Accent",
-    colors: {
-      A: "#A6452D", // brick
-      B: "#C58B7A", // blush
-      C: "#E1CFC7", // paleRose
-      D: "#A6A09A", // warmGray
-      E: "#E0DBD3", // inkPaper (warmed)
-    },
-    darkBackgrounds: ["A"] as const, // brick only
-  },
   option6: {
     name: "Whimsical Charm",
     colors: {
       A: "#E54B01", // poppy
       B: "#BC94AF", // mauve
-      C: "#F4B83F", // butter (softened)
+      C: "#F4B83F", // butter
       D: "#C0BFCD", // lavenderGray
       E: "#C46C46", // terracotta
     },
@@ -108,7 +85,7 @@ export function getCellCornerVariant(cardId: string, cellIndex: number): CornerV
 /**
  * Generate cell colors array for a given palette
  */
-export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'option1'): CellColor[] {
+export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'option6'): CellColor[] {
   const palette = PALETTES[paletteKey];
   
   return SHARED_COLOR_ORDER.map((token) => {
@@ -125,7 +102,7 @@ export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'opti
 /**
  * Get color for a specific cell index
  */
-export function getCellColor(_cardId: string, cellIndex: number, paletteKey: PaletteKey = 'option1'): CellColor {
+export function getCellColor(_cardId: string, cellIndex: number, paletteKey: PaletteKey = 'option6'): CellColor {
   const colors = assignCellColors(_cardId, paletteKey);
   return colors[cellIndex];
 }

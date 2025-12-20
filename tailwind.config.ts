@@ -21,17 +21,11 @@ const config = {
         serif: ['var(--font-crimson)', 'Crimson Pro', 'serif'],
       },
       colors: {
-        // Folk Illustration Palette - screen-printed poster vibe
+        // Core Design System Colors
         ink: '#121313',      // charcoal/near-black background
         paper: '#F4F0E6',    // warm cream surface
-        olive: '#6F7A3A',    // deep olive green
-        rust: '#B24A34',     // burnt orange/muted
-        gold: '#D6A63B',     // golden yellow
-        clay: '#C97B5A',     // warm clay
-        espresso: '#2A1E1B', // deep brown
-        sageFlat: '#A9B07A', // soft sage (for bingo cells)
         
-        // A24 Cinematic Color Palette (keeping for other pages)
+        // A24 Cinematic Color Palette (for other pages)
         stone: {
           50: '#fefdfb',
           100: '#fdf9f1',

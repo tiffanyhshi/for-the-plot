@@ -18,7 +18,7 @@ export function BingoGrid({
   cells,
   onCellClick,
   onCellQuickUpdate,
-  paletteKey = 'option1',
+  paletteKey = 'option6',
 }: BingoGridProps) {
   // Assign colors deterministically based on cardId and palette
   const cellColors = assignCellColors(cardId, paletteKey);
