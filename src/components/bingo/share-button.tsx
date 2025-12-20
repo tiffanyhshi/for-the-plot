@@ -32,7 +32,7 @@ export function ShareButton({ cardTitle, cardRef }: ShareButtonProps) {
       link.href = dataUrl;
       link.click();
 
-      toast.success("Bingo card downloaded!");
+      toast.success("Your bingo card is ready!");
     } catch (error) {
       console.error("Error exporting card:", error);
       toast.error("Failed to export card");
@@ -45,17 +45,22 @@ export function ShareButton({ cardTitle, cardRef }: ShareButtonProps) {
     <Button
       onClick={handleExport}
       disabled={isExporting}
-      className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold"
+      size="lg"
+      className="bg-gold hover:bg-gold/90
+                 text-ink font-black text-xl uppercase tracking-wide px-12 py-7 rounded-full 
+                 border-[3px] border-ink hover:scale-105
+                 transition-all duration-150 
+                 active:scale-95 active:translate-y-[2px] shadow-folk-button"
     >
       {isExporting ? (
         <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Exporting...
+          <Loader2 className="w-6 h-6 mr-3 animate-spin" strokeWidth={3} />
+          creating...
         </>
       ) : (
         <>
-          <Download className="w-4 h-4 mr-2" />
-          Download Card
+          <Download className="w-6 h-6 mr-3" strokeWidth={3} />
+          download card
         </>
       )}
     </Button>

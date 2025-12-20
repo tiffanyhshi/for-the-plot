@@ -12,6 +12,7 @@ import {
 import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { CellDetailModal } from "@/components/bingo/cell-detail-modal";
 import { ShareButton } from "@/components/bingo/share-button";
+import { DoodleLayer } from "@/components/bingo/doodle-layer";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,13 +98,13 @@ export default function BingoPage() {
   // Loading state
   if (authLoading || cardLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 dark:from-purple-950 dark:via-pink-950 dark:to-orange-950 flex items-center justify-center">
+      <div className="min-h-screen bg-ink flex items-center justify-center">
         <div className="text-center animate-fade-in">
-          <div className="w-16 h-16 bg-white dark:bg-gray-900 border-4 border-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <RefreshCw className="w-8 h-8 animate-spin text-purple-500" />
+          <div className="w-20 h-20 bg-rust rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell">
+            <RefreshCw className="w-10 h-10 animate-spin text-paper" strokeWidth={3} />
           </div>
-          <p className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            Loading your bingo card...
+          <p className="text-2xl font-black uppercase tracking-wide text-paper">
+            loading your bingo card...
           </p>
         </div>
       </div>
@@ -113,13 +114,13 @@ export default function BingoPage() {
   // Error state
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 dark:from-purple-950 dark:via-pink-950 dark:to-orange-950 flex items-center justify-center p-6">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md text-center border-2 border-red-300">
-          <p className="text-red-600 font-bold text-lg mb-4">
-            Failed to load bingo card
+      <div className="min-h-screen bg-ink flex items-center justify-center p-6">
+        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] border-rust shadow-folk-card">
+          <p className="text-rust font-black text-3xl mb-4 uppercase">
+            oops!
           </p>
-          <p className="text-gray-600 dark:text-gray-400">
-            Please try refreshing the page
+          <p className="text-ink text-lg font-bold">
+            something went wrong. please refresh.
           </p>
         </div>
       </div>
@@ -131,83 +132,98 @@ export default function BingoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 dark:from-purple-950 dark:via-pink-950 dark:to-orange-950">
-      <div className="container mx-auto px-4 py-8 md:py-12 max-w-5xl">
-        {/* Header */}
-        <div className="mb-8 md:mb-12 text-center space-y-6">
-          {/* Title */}
-          <div className="flex items-center justify-center gap-3">
-            {isEditingTitle ? (
-              <div className="flex items-center gap-2">
-                <Input
-                  value={titleValue}
-                  onChange={(e) => setTitleValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleTitleSave();
-                    } else if (e.key === "Escape") {
-                      setTitleValue(card.title);
-                      setIsEditingTitle(false);
-                    }
-                  }}
-                  className="text-3xl md:text-5xl font-black text-center max-w-md"
-                  autoFocus
-                />
-                <Button
-                  onClick={handleTitleSave}
-                  size="icon"
-                  className="bg-green-500 hover:bg-green-600"
-                >
-                  <Check className="w-5 h-5" />
-                </Button>
-              </div>
-            ) : (
-              <>
-                <h1 className="text-4xl md:text-6xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                  {card.title}
-                </h1>
-                <button
-                  onClick={() => setIsEditingTitle(true)}
-                  className="text-purple-500 hover:text-purple-600 transition"
-                >
-                  <Edit2 className="w-6 h-6" />
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Share Button */}
-          <div>
-            <ShareButton cardTitle={card.title} cardRef={cardRef} />
-          </div>
-        </div>
-
-        {/* Export Container */}
+    <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Main poster container */}
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+        {/* Centered Poster Frame */}
         <div
           ref={cardRef}
-          className="bg-gradient-to-br from-white to-purple-50 dark:from-gray-900 dark:to-purple-950 
-                     rounded-3xl p-6 md:p-10 shadow-2xl border-4 border-purple-300 dark:border-purple-700"
+          className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card"
         >
-          {/* Card Title (for export) */}
-          <h2 className="text-3xl md:text-4xl font-black text-center mb-6 md:mb-8 bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            {card.title}
-          </h2>
+          {/* Doodle decorations */}
+          <DoodleLayer />
+
+          {/* Header with title */}
+          <div className="mb-12 text-center space-y-6 relative z-10">
+            <div className="flex items-center justify-center gap-4">
+              {isEditingTitle ? (
+                <div className="flex items-center gap-3">
+                  <Input
+                    value={titleValue}
+                    onChange={(e) => setTitleValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        handleTitleSave();
+                      } else if (e.key === "Escape") {
+                        setTitleValue(card.title);
+                        setIsEditingTitle(false);
+                      }
+                    }}
+                    className="text-4xl md:text-6xl font-black text-center max-w-md border-[3px] border-ink rounded-[20px] bg-gold text-ink uppercase"
+                    autoFocus
+                  />
+                  <Button
+                    onClick={handleTitleSave}
+                    size="icon"
+                    className="bg-olive hover:bg-olive/90 rounded-full border-[3px] border-ink h-14 w-14 text-paper"
+                  >
+                    <Check className="w-7 h-7" strokeWidth={3} />
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-ink">
+                    {card.title}
+                  </h1>
+                  <button
+                    onClick={() => setIsEditingTitle(true)}
+                    className="text-rust hover:text-rust/80 transition-colors hover:scale-110"
+                  >
+                    <Edit2 className="w-7 h-7" strokeWidth={3} />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Decorative line */}
+            <div className="flex justify-center">
+              <svg width="160" height="6" viewBox="0 0 160 6">
+                <path d="M 0 3 Q 40 0, 80 3 T 160 3" stroke="#6F7A3A" strokeWidth="4" fill="none" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
 
           {/* Grid */}
-          <BingoGrid
-            cells={card.cells}
-            onCellClick={setSelectedCell}
-            onCellQuickUpdate={handleCellQuickUpdate}
-          />
+          <div className="mb-12">
+            <BingoGrid
+              cardId={card.id}
+              cells={card.cells}
+              onCellClick={setSelectedCell}
+              onCellQuickUpdate={handleCellQuickUpdate}
+            />
+          </div>
+
+          {/* Footer decoration */}
+          <div className="flex justify-center items-center gap-5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#D6A63B">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+            <div className="w-3 h-3 bg-rust rounded-full" />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#B24A34">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+          </div>
         </div>
 
-        {/* Instructions */}
-        <div className="mt-8 text-center text-gray-600 dark:text-gray-400 space-y-2">
-          <p className="font-bold text-lg">
-            ✨ Click any square to add details and images!
+        {/* Instructions below poster */}
+        <div className="mt-12 text-center space-y-6">
+          <ShareButton cardTitle={card.title} cardRef={cardRef} />
+          
+          <p className="font-black text-xl uppercase text-paper tracking-wide">
+            click any square to edit!
           </p>
-          <p className="text-sm">
-            Type directly in each cell (24 char max) or click for more options
+          <p className="text-base text-gold font-bold lowercase">
+            type directly (24 chars) or click for details ✨
           </p>
         </div>
       </div>

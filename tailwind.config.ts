@@ -21,7 +21,17 @@ const config = {
         serif: ['var(--font-crimson)', 'Crimson Pro', 'serif'],
       },
       colors: {
-        // A24 Cinematic Color Palette
+        // Folk Illustration Palette - screen-printed poster vibe
+        ink: '#121313',      // charcoal/near-black background
+        paper: '#F4F0E6',    // warm cream surface
+        olive: '#6F7A3A',    // deep olive green
+        rust: '#B24A34',     // burnt orange/muted
+        gold: '#D6A63B',     // golden yellow
+        clay: '#C97B5A',     // warm clay
+        espresso: '#2A1E1B', // deep brown
+        sageFlat: '#A9B07A', // soft sage (for bingo cells)
+        
+        // A24 Cinematic Color Palette (keeping for other pages)
         stone: {
           50: '#fefdfb',
           100: '#fdf9f1',
@@ -89,6 +99,12 @@ const config = {
         '22': '5.5rem',
         '26': '6.5rem',
         '30': '7.5rem',
+      },
+      boxShadow: {
+        'folk-card': '6px 6px 0 rgba(18, 19, 19, 0.5)',
+        'folk-modal': '6px 6px 0 rgba(18, 19, 19, 0.5)',
+        'folk-cell': '2px 3px 0 rgba(18, 19, 19, 0.3)',
+        'folk-button': '4px 4px 0 rgba(18, 19, 19, 0.8)',
       },
       borderRadius: {
         lg: "var(--radius)",

@@ -3,14 +3,23 @@
 import { useState, useCallback, useEffect } from "react";
 import { Pencil } from "lucide-react";
 import { BingoCell as BingoCellType } from "@/lib/hooks/use-bingo";
+import { CellColor, CornerVariant } from "@/lib/bingoColors";
 
 interface BingoCellProps {
   cell: BingoCellType;
+  cellColor: CellColor;
+  cornerVariant: CornerVariant;
   onClick: () => void;
   onQuickUpdate: (label: string) => void;
 }
 
-export function BingoCell({ cell, onClick, onQuickUpdate }: BingoCellProps) {
+export function BingoCell({ 
+  cell, 
+  cellColor, 
+  cornerVariant,
+  onClick, 
+  onQuickUpdate 
+}: BingoCellProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [localLabel, setLocalLabel] = useState(cell.label);
 
@@ -39,20 +48,30 @@ export function BingoCell({ cell, onClick, onQuickUpdate }: BingoCellProps) {
   return (
     <div
       onClick={handleClick}
-      className="relative aspect-square bg-gradient-to-br from-white to-purple-50 dark:from-gray-900 dark:to-purple-950 
-                 border-2 border-purple-300 dark:border-purple-700 rounded-2xl p-3 
-                 hover:shadow-lg hover:scale-105 transition-all duration-200 cursor-pointer
-                 flex flex-col items-center justify-center group overflow-hidden"
+      className={`relative aspect-square ${cellColor.bg}
+                 border-[3px] ${cellColor.border} ${cornerVariant} p-5
+                 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5
+                 transition-all duration-150 cursor-pointer
+                 flex flex-col items-center justify-center group shadow-folk-cell`}
     >
       {/* Background image if present */}
       {cell.image && (
-        <div className="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
+        <div className={`absolute inset-0 opacity-15 group-hover:opacity-25 transition-opacity ${cornerVariant} overflow-hidden`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={cell.image.url}
             alt=""
-            className="w-full h-full object-cover rounded-2xl"
+            className="w-full h-full object-cover"
           />
+        </div>
+      )}
+
+      {/* Tiny sparkle if empty */}
+      {!cell.label && (
+        <div className="absolute top-2 right-2 opacity-30">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" className="text-ink">
+            <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+          </svg>
         </div>
       )}
 
@@ -67,31 +86,38 @@ export function BingoCell({ cell, onClick, onQuickUpdate }: BingoCellProps) {
           }}
           onFocus={() => setIsEditing(true)}
           onBlur={() => setIsEditing(false)}
-          placeholder="Add goal..."
+          placeholder="add goal"
           maxLength={24}
-          className="w-full h-full bg-transparent text-center text-sm md:text-base font-bold 
-                   text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-600
-                   resize-none border-none outline-none focus:ring-0 overflow-hidden"
+          className={`w-full h-full bg-transparent text-center text-sm md:text-base font-black uppercase tracking-wide
+                   ${cellColor.text} placeholder-ink/30
+                   resize-none border-none outline-none focus:ring-0 overflow-hidden`}
           style={{
             lineHeight: "1.3",
           }}
         />
 
-        {/* Pencil icon on hover */}
+        {/* Chunky pencil icon on hover */}
         <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Pencil className="w-3 h-3 text-purple-500" />
+          <div className="bg-ink p-1.5 rounded-lg border-2 border-ink">
+            <Pencil className="w-3 h-3 text-paper" strokeWidth={3} />
+          </div>
         </div>
 
-        {/* Description indicator */}
+        {/* Description indicator - chunky circle */}
         {cell.description && (
-          <div className="absolute top-2 right-2 w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full" />
+          <div className="absolute top-2 left-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" className="text-ink">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="4" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+            </svg>
+          </div>
         )}
       </div>
 
       {/* Character limit warning */}
       {isEditing && localLabel.length >= 20 && (
-        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-xs font-bold text-orange-600 bg-white dark:bg-gray-900 px-2 py-1 rounded">
-          {24 - localLabel.length}
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-black uppercase text-rust bg-paper px-3 py-1.5 rounded-full border-2 border-ink">
+          {24 - localLabel.length}!
         </div>
       )}
     </div>
