@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Save, Loader2, Upload, Trash2, CheckCircle } from "lucide-react";
+import { X, Save, Loader2, Upload, Trash2, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +40,7 @@ export function CellDetailModal({
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isAddingProgressImage, setIsAddingProgressImage] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const progressFileInputRef = useRef<HTMLInputElement>(null);
 
   // Update local state when cell changes
@@ -162,7 +163,24 @@ export function CellDetailModal({
     }
   };
 
-  const labelCharsRemaining = 24 - label.length;
+  const handleImageClick = (index: number) => {
+    setSelectedImageIndex(index);
+  };
+
+  const handleCloseLightbox = () => {
+    setSelectedImageIndex(null);
+  };
+
+  const handlePrevImage = () => {
+    if (selectedImageIndex === null || !cell?.progressImages) return;
+    setSelectedImageIndex((selectedImageIndex - 1 + cell.progressImages.length) % cell.progressImages.length);
+  };
+
+  const handleNextImage = () => {
+    if (selectedImageIndex === null || !cell?.progressImages) return;
+    setSelectedImageIndex((selectedImageIndex + 1) % cell.progressImages.length);
+  };
+
   const descCharsRemaining = 280 - description.length;
 
   if (!cell) return null;
@@ -217,20 +235,15 @@ export function CellDetailModal({
             </label>
             <Input
               value={label}
-              onChange={(e) => {
-                if (e.target.value.length <= 30) {
-                  setLabel(e.target.value);
-                }
-              }}
+              onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g., 'Travel more', 'Read 20 books'"
-              maxLength={30}
               className={`font-black text-lg border-[3px] rounded-[18px] py-6 uppercase ${
                 !isWithinLimit ? "border-[#E54B01]" : "border-[#BC94AF]"
               } focus:border-[#F4B83F] bg-white`}
             />
             <div className="flex justify-between items-end mt-2">
               <p className="text-xs font-bold lowercase text-ink/60">
-                short + sweet. three words or less hits different.
+              small words, big energy. keep it snack-sized.
               </p>
               <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}>
                 {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
@@ -272,26 +285,43 @@ export function CellDetailModal({
               </p>
             </div>
 
-            {/* Progress Images Grid */}
+            {/* Progress Images Gallery - Scrollable Grid */}
             {cell.progressImages && cell.progressImages.length > 0 && (
-              <div className="grid grid-cols-3 gap-3 mb-3">
-                {cell.progressImages.map((img) => (
-                  <div key={img.id} className="relative group aspect-square">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img.url}
-                      alt={img.alt || "Progress photo"}
-                      className="w-full h-full object-cover rounded-[12px] border-[2px] border-ink"
-                    />
-                    <button
-                      onClick={() => handleDeleteProgressImage(img.id)}
-                      className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
-                      style={{ backgroundColor: '#E54B01' }}
-                    >
-                      <Trash2 className="w-3 h-3" strokeWidth={3} />
-                    </button>
+              <div className="mb-4">
+                <div className="relative" style={{ zIndex: 1 }}>
+                  <div className="overflow-x-auto overflow-y-hidden -mx-1 px-1 pb-2">
+                    <div className="flex gap-3 min-w-min">
+                      {cell.progressImages.map((img, index) => (
+                        <div 
+                          key={img.id} 
+                          className="relative group flex-shrink-0 w-32 h-32 cursor-pointer"
+                          style={{ zIndex: 10 }}
+                          onClick={() => handleImageClick(index)}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img.url}
+                            alt={img.alt || "Progress photo"}
+                            className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
+                          />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteProgressImage(img.id);
+                            }}
+                            className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
+                            style={{ backgroundColor: '#E54B01', zIndex: 9999 }}
+                          >
+                            <Trash2 className="w-3 h-3" strokeWidth={3} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
+                </div>
+                <p className="text-xs font-bold lowercase text-ink/60 text-center mt-2">
+                  {cell.progressImages.length} {cell.progressImages.length === 1 ? "photo" : "photos"} · click to view
+                </p>
               </div>
             )}
 
@@ -358,6 +388,58 @@ export function CellDetailModal({
           </div>
         </div>
       </DialogContent>
+
+      {/* Image Lightbox Modal */}
+      {selectedImageIndex !== null && cell.progressImages && (
+        <Dialog open={true} onOpenChange={handleCloseLightbox}>
+          <DialogContent className="max-w-[95vw] w-full h-[90vh] md:h-[95vh] bg-ink border-[4px] border-paper rounded-[24px] shadow-folk-modal p-4 flex flex-col">
+            <div className="relative flex-1 flex items-center justify-center">
+                {/* Close button */}
+                <button
+                  onClick={handleCloseLightbox}
+                  className="absolute top-2 right-2 z-50 bg-paper rounded-full p-2 md:p-3 border-[3px] border-ink hover:scale-110 transition-transform"
+                >
+                  <X className="w-5 h-5 md:w-6 md:h-6 text-ink" strokeWidth={3} />
+                </button>
+
+              {/* Image - centered and contained */}
+              <div className="w-full h-full flex items-center justify-center p-4 md:p-16">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={cell.progressImages[selectedImageIndex].url}
+                  alt={cell.progressImages[selectedImageIndex].alt || "Progress photo"}
+                  className="max-w-full max-h-full object-contain rounded-[12px]"
+                />
+              </div>
+
+              {/* Navigation arrows (only if more than 1 image) */}
+              {cell.progressImages.length > 1 && (
+                <>
+                    <button
+                      onClick={handlePrevImage}
+                      className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
+                    >
+                      <ChevronLeft className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
+                    </button>
+                    <button
+                      onClick={handleNextImage}
+                      className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
+                    >
+                      <ChevronRight className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
+                    </button>
+                </>
+              )}
+
+              {/* Image counter */}
+              <div className="absolute bottom-2 md:bottom-4 left-1/2 -translate-x-1/2 bg-paper px-4 md:px-6 py-2 md:py-3 rounded-full border-[3px] border-ink">
+                <p className="text-sm md:text-base font-black text-ink uppercase">
+                  {selectedImageIndex + 1} / {cell.progressImages.length}
+                </p>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

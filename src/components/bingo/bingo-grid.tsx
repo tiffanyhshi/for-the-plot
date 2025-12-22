@@ -9,7 +9,6 @@ interface BingoGridProps {
   cardId: string;
   cells: BingoCellType[];
   onCellClick: (cell: BingoCellType) => void;
-  onCellQuickUpdate: (cellId: string, label: string) => void;
   paletteKey?: PaletteKey;
 }
 
@@ -17,7 +16,6 @@ export function BingoGrid({
   cardId,
   cells,
   onCellClick,
-  onCellQuickUpdate,
   paletteKey = 'option6',
 }: BingoGridProps) {
   // Assign colors deterministically based on cardId and palette
@@ -45,7 +43,6 @@ export function BingoGrid({
           cellColor={cellColors[index]}
           cornerVariant={getCellCornerVariant(cardId, index)}
           onClick={() => onCellClick(cell)}
-          onQuickUpdate={(label) => onCellQuickUpdate(cell.id, label)}
         />
       ))}
     </div>

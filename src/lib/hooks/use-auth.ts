@@ -14,7 +14,7 @@ export interface UseAuthReturn {
   isLoading: boolean;
   platform: "capacitor" | "web";
   signIn: (provider?: AuthProvider) => Promise<AuthResult>;
-  signOut: () => Promise<void>;
+  signOut: (redirectUrl?: string) => Promise<void>;
   error: string | null;
 }
 
@@ -149,7 +149,7 @@ export const useAuth = (): UseAuthReturn => {
     }
   };
 
-  const signOut = async (): Promise<void> => {
+  const signOut = async (redirectUrl: string = "/"): Promise<void> => {
     setIsLoading(true);
     setError(null);
 
@@ -169,9 +169,9 @@ export const useAuth = (): UseAuthReturn => {
       queryClient.clear();
       console.log("✅ Query caches cleared");
 
-      // Redirect to home page
+      // Redirect to specified URL
       if (typeof window !== "undefined") {
-        window.location.href = "/";
+        window.location.href = redirectUrl;
       }
     } catch (err) {
       console.error("❌ useAuth: Sign out error:", err);

@@ -50,7 +50,7 @@ export function ShareButton({ cardTitle, cardRef }: ShareButtonProps) {
                  border-[3px] border-ink hover:scale-105
                  transition-all duration-150 
                  active:scale-95 active:translate-y-[2px] shadow-folk-button"
-      style={{ backgroundColor: '#F4B83F' }}
+      style={{ backgroundColor: '#E54B01' }}
     >
       {isExporting ? (
         <>

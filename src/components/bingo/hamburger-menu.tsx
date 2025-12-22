@@ -11,7 +11,7 @@ export function HamburgerMenu() {
 
   const handleSignOut = async () => {
     try {
-      await signOut();
+      await signOut("/bingo");
       setIsOpen(false);
     } catch (error) {
       console.error("Error signing out:", error);
@@ -25,7 +25,7 @@ export function HamburgerMenu() {
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-6 right-6 z-50 bg-paper border-[3px] border-ink rounded-full p-3 shadow-folk-button hover:scale-110 transition-transform"
+        className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 bg-paper border-[3px] border-ink rounded-full p-3 shadow-folk-button hover:scale-110 transition-transform"
       >
         {isOpen ? (
           <X className="w-6 h-6 text-ink" strokeWidth={3} />
@@ -44,7 +44,7 @@ export function HamburgerMenu() {
 
       {/* Side Menu */}
       <div
-        className={`fixed top-0 right-0 h-full w-80 bg-paper border-l-[4px] border-ink z-40 transform transition-transform duration-300 ease-out ${
+        className={`fixed top-0 right-0 h-full w-full sm:w-80 max-w-sm bg-paper border-l-[4px] border-ink z-40 transform transition-transform duration-300 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >

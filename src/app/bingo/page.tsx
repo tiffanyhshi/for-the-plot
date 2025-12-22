@@ -40,10 +40,12 @@ export default function BingoPage() {
 
   // Show sign-in modal if not authenticated
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    if (!isAuthenticated) {
       setShowSignInModal(true);
+    } else {
+      setShowSignInModal(false);
     }
-  }, [authLoading, isAuthenticated]);
+  }, [isAuthenticated]);
 
   // Update title value when card loads
   useEffect(() => {
@@ -51,6 +53,16 @@ export default function BingoPage() {
       setTitleValue(card.title);
     }
   }, [card]);
+
+  // Update selectedCell when card data changes (after mutations)
+  useEffect(() => {
+    if (selectedCell && card) {
+      const updatedCell = card.cells.find(c => c.id === selectedCell.id);
+      if (updatedCell) {
+        setSelectedCell(updatedCell);
+      }
+    }
+  }, [card, selectedCell?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleTitleSave = async () => {
     if (!card || titleValue === card.title) {
@@ -71,16 +83,6 @@ export default function BingoPage() {
     }
   };
 
-  const handleCellQuickUpdate = async (cellId: string, label: string) => {
-    try {
-      await updateCellMutation.mutateAsync({
-        cellId,
-        updates: { label },
-      });
-    } catch (error) {
-      console.error("Error updating cell:", error);
-    }
-  };
 
   const handleCellDetailSave = async (updates: {
     label?: string;
@@ -112,9 +114,8 @@ export default function BingoPage() {
     // Modal is already open with selectedCell, user can add progress photos
   };
 
-
   // Loading state
-  if (authLoading || cardLoading) {
+  if (authLoading || (isAuthenticated && cardLoading)) {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center">
         <div className="text-center animate-fade-in">
@@ -129,8 +130,8 @@ export default function BingoPage() {
     );
   }
 
-  // Error state
-  if (error) {
+  // Error state (only show error if authenticated - otherwise show sign-in modal)
+  if (error && isAuthenticated) {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center p-6">
         <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
@@ -146,6 +147,24 @@ export default function BingoPage() {
   }
 
   if (!card) {
+    // If not authenticated and no card, show loading state with sign-in modal
+    if (!isAuthenticated) {
+      return (
+        <div className="min-h-screen bg-ink">
+          <SignInModal
+            isOpen={showSignInModal}
+            onClose={() => {
+              // Only allow closing if authenticated
+              if (isAuthenticated) {
+                setShowSignInModal(false);
+              }
+            }}
+            title="Sign in to create your bingo card"
+            description="Track your 2026 goals and resolutions with a fun bingo card!"
+          />
+        </div>
+      );
+    }
     return null;
   }
 
@@ -218,7 +237,7 @@ export default function BingoPage() {
 
             {/* Instructions Section */}
             <div className="mt-8 max-w-2xl mx-auto bg-paper/50 border-[3px] border-ink rounded-[20px] p-6 md:p-8">
-              <h3 className="text-2xl md:text-3xl font-black uppercase text-ink mb-4 tracking-tight">
+              <h3 className="text-2xl md:text-3xl font-black uppercase text-ink mb-4 tracking-tight text-center">
                 how to play
               </h3>
               <div className="space-y-3">
@@ -226,8 +245,8 @@ export default function BingoPage() {
                   <svg className="w-6 h-6" viewBox="0 0 24 24" fill="#F4B83F">
                     <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
                   </svg>
-                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
-                    drop in 25 <span className="font-black italic">short</span> goals. keep it punchy.
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
+                    drop in 25 <span className="font-black italic">short</span> goals. keep it short + sweet.
                   </p>
                 </div>
                 <div className="grid grid-cols-[24px_1fr] gap-3 items-start">
@@ -235,8 +254,8 @@ export default function BingoPage() {
                     <rect x="3" y="3" width="18" height="18" rx="4" />
                     <path d="M 8 12 L 11 15 L 16 9" />
                   </svg>
-                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
-                    click a square for the backstory + progress pics.
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
+                    click a square for the backstory + to add progress pics.
                   </p>
                 </div>
                 <div className="grid grid-cols-[24px_1fr] gap-3 items-start">
@@ -244,8 +263,8 @@ export default function BingoPage() {
                     <circle cx="12" cy="12" r="10" />
                     <path d="M 7 12 L 10 15 L 17 8" fill="none" stroke="#F4F0E6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
-                    when you do the thing: mark it <span className="font-black uppercase">done</span>. we will celebrate accordingly.
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
+                    do the thing → mark it <span className="font-black uppercase">done</span>. (we&rsquo;re celebrating accordingly.)
                   </p>
                 </div>
                 <div className="grid grid-cols-[24px_1fr] gap-3 items-start">
@@ -253,8 +272,9 @@ export default function BingoPage() {
                     <path d="M 4 16 L 4 20 L 20 20 L 20 16" />
                     <path d="M 12 4 L 12 16 M 8 12 L 12 16 L 16 12" />
                   </svg>
-                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed">
-                    hit share to download your card like it&apos;s a poster.
+                  <p className="text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
+                  accountability loves company.<br />
+                  drop your bingo card in the group chat.
                   </p>
                 </div>
               </div>
@@ -270,7 +290,6 @@ export default function BingoPage() {
               cardId={card.id}
               cells={card.cells}
               onCellClick={setSelectedCell}
-              onCellQuickUpdate={handleCellQuickUpdate}
               paletteKey="option6"
             />
           </div>
@@ -315,13 +334,6 @@ export default function BingoPage() {
         isOpen={showCelebration}
         onClose={() => setShowCelebration(false)}
         onAddPhotos={handleCelebrationAddPhotos}
-      />
-
-      <SignInModal
-        isOpen={showSignInModal}
-        onClose={() => setShowSignInModal(false)}
-        title="Sign in to create your bingo card"
-        description="Track your 2026 goals and resolutions with a fun bingo card!"
       />
     </div>
   );

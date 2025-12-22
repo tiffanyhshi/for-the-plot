@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
           index: cell.index,
           label: cell.label,
           description: cell.description,
+          completedAt: cell.completedAt,
+          completionNote: cell.completionNote,
           image: cell.image
             ? {
                 id: cell.image.id,
@@ -38,6 +40,12 @@ export async function GET(request: NextRequest) {
                 height: cell.image.height,
               }
             : null,
+          progressImages: cell.progressImages.map((img) => ({
+            id: img.id,
+            url: img.url,
+            alt: img.alt,
+            createdAt: img.createdAt,
+          })),
         })),
       },
     });

@@ -7,19 +7,8 @@ export const updateCardSchema = z.object({
   theme: z.record(z.string(), z.unknown()).optional(),
 });
 
-// Helper to check if label is one word (allows hyphens)
-const isOneWord = (str: string) => {
-  const trimmed = str.trim();
-  if (!trimmed) return true; // Empty is ok
-  // Allow hyphens but no spaces
-  return !trimmed.includes(' ');
-};
-
 export const updateCellSchema = z.object({
-  label: z.string().max(24).optional().refine(
-    (val) => !val || isOneWord(val),
-    { message: "Keep it to one word (hyphens ok, spaces not)" }
-  ),
+  label: z.string().optional(),
   description: z.string().max(280).optional(),
   imageId: z.string().nullable().optional(),
   completedAt: z.string().datetime().nullable().optional(), // ISO string or null
