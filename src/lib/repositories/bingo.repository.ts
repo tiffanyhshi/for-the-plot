@@ -135,10 +135,12 @@ export class BingoRepository {
 
   /**
    * Create a new bingo card with 25 empty cells
+   * Cell index 12 (middle square) is automatically marked as FREE
    */
   static async createWithCells(
     data: CreateBingoCardData,
   ): Promise<BingoCardWithCells> {
+    const now = new Date();
     return prisma.bingoCard.create({
       data: {
         userId: data.userId,
@@ -146,10 +148,21 @@ export class BingoRepository {
         theme: data.theme,
         slug: data.slug,
         cells: {
-          create: Array.from({ length: 25 }, (_, index) => ({
-            index,
-            label: "",
-          })),
+          create: Array.from({ length: 25 }, (_, index) => {
+            // Middle cell (index 12) is the free space
+            if (index === 12) {
+              return {
+                index,
+                label: "FREE",
+                description: "a freebie for you. 🎁",
+                completedAt: now,
+              };
+            }
+            return {
+              index,
+              label: "",
+            };
+          }),
         },
       },
       include: {

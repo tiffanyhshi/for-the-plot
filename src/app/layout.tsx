@@ -18,11 +18,23 @@ const crimsonPro = Crimson_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "For The Plot - Alignment Chart Social",
-  description:
-    "A social app for tracking and sharing alignment chart positions with friends",
+  title: "2026 Bingo",
+  description: "Track your 2026 goals with friends",
   verification: {
     google: "2sUmwalgJQiV7IlJXgBq9l3VQOQ9MBWL7iAmfzZI9Dk",
+  },
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "2026 Bingo",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 

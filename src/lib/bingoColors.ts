@@ -11,7 +11,7 @@ const SHARED_COLOR_ORDER = [
   // Row 2
   "B", "C", "E", "A", "D",
   // Row 3
-  "D", "E", "A", "B", "C",
+  "D", "E", "C", "B", "A",
   // Row 4
   "C", "A", "D", "E", "B",
   // Row 5

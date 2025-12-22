@@ -182,6 +182,7 @@ export function CellDetailModal({
   };
 
   const descCharsRemaining = 280 - description.length;
+  const isFreeSpace = cell?.index === 12;
 
   if (!cell) return null;
 
@@ -193,40 +194,54 @@ export function CellDetailModal({
         <DialogHeader>
           <DialogTitle>
             <div className="text-3xl font-black text-ink tracking-tight uppercase">
-              ✨ edit goal
+              {isFreeSpace ? '🎁 free space' : '✨ edit goal'}
             </div>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 pt-2">
+          {/* Free Space Notice */}
+          {isFreeSpace && (
+            <div className="bg-[#FBADDD]/20 border-[3px] border-[#FBADDD] rounded-[18px] p-4 sm:p-6">
+              <p className="text-base sm:text-lg font-black text-ink lowercase text-center leading-relaxed">
+                this is your free space! 🎁
+              </p>
+              <p className="text-sm sm:text-base font-bold text-ink lowercase text-center mt-2 leading-relaxed">
+                it&rsquo;s already marked as done.
+              </p>
+            </div>
+          )}
+
           {/* Completion Toggle Button */}
-          <div>
-            <Button
-              onClick={handleToggleCompletion}
-              disabled={isSaving}
-              className={`w-full py-6 text-lg font-black uppercase rounded-full border-[3px] border-ink transition-all ${
-                cell.completedAt
-                  ? 'bg-paper hover:bg-paper/80'
-                  : 'hover:brightness-110 text-paper'
-              }`}
-              style={{
-                backgroundColor: cell.completedAt ? '#F4F0E6' : '#E54B01',
-                color: cell.completedAt ? '#E54B01' : '#F4F0E6'
-              }}
-            >
-              {cell.completedAt ? (
-                <>
-                  <X className="w-5 h-5 mr-2" strokeWidth={3} />
-                  undo completion
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-5 h-5 mr-2" strokeWidth={3} />
-                  mark as done
-                </>
-              )}
-            </Button>
-          </div>
+          {!isFreeSpace && (
+            <div>
+              <Button
+                onClick={handleToggleCompletion}
+                disabled={isSaving}
+                className={`w-full py-6 text-lg font-black uppercase rounded-full border-[3px] border-ink transition-all ${
+                  cell.completedAt
+                    ? 'bg-paper hover:bg-paper/80'
+                    : 'hover:brightness-110 text-paper'
+                }`}
+                style={{
+                  backgroundColor: cell.completedAt ? '#F4F0E6' : '#E54B01',
+                  color: cell.completedAt ? '#E54B01' : '#F4F0E6'
+                }}
+              >
+                {cell.completedAt ? (
+                  <>
+                    <X className="w-5 h-5 mr-2" strokeWidth={3} />
+                    undo completion
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-5 h-5 mr-2" strokeWidth={3} />
+                    mark as done
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
 
           {/* Label */}
           <div>
@@ -237,24 +252,27 @@ export function CellDetailModal({
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g., 'Travel more', 'Read 20 books'"
+              disabled={isFreeSpace}
               className={`font-black text-lg border-[3px] rounded-[18px] py-6 uppercase ${
                 !isWithinLimit ? "border-[#E54B01]" : "border-[#BC94AF]"
-              } focus:border-[#F4B83F] bg-white`}
+              } focus:border-[#F4B83F] bg-white ${isFreeSpace ? "opacity-60 cursor-not-allowed" : ""}`}
             />
-            <div className="flex justify-between items-end mt-2">
-              <p className="text-xs font-bold lowercase text-ink/60">
-              small words, big energy. keep it snack-sized.
-              </p>
-              <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}>
-                {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
-              </p>
-            </div>
+            {!isFreeSpace && (
+              <div className="flex justify-between items-end mt-2">
+                <p className="text-xs font-bold lowercase text-ink/60">
+                small words, big energy. keep it snack-sized.
+                </p>
+                <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}>
+                  {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Description */}
           <div>
             <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
-              Details (optional)
+              Details {!isFreeSpace && "(optional)"}
             </label>
             <textarea
               value={description}
@@ -265,25 +283,29 @@ export function CellDetailModal({
               }}
               placeholder="tell us more about this goal"
               rows={4}
+              disabled={isFreeSpace}
               className={`w-full rounded-[18px] border-[3px] px-5 py-4 text-base resize-none font-bold text-ink lowercase ${
                 descCharsRemaining < 20 ? "border-[#E54B01]" : "border-[#BC94AF]"
-              } focus:outline-none focus:border-[#F4B83F] bg-white`}
+              } focus:outline-none focus:border-[#F4B83F] bg-white ${isFreeSpace ? "opacity-60 cursor-not-allowed" : ""}`}
             />
-            <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-[#E54B01]" : "text-ink/60"}`}>
-              {descCharsRemaining} left
-            </p>
+            {!isFreeSpace && (
+              <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-[#E54B01]" : "text-ink/60"}`}>
+                {descCharsRemaining} left
+              </p>
+            )}
           </div>
 
           {/* Progress Photos Section */}
-          <div>
-            <div className="mb-3">
-              <label className="block text-xs font-black text-ink tracking-widest uppercase">
-                Progress Photos
-              </label>
-              <p className="text-xs font-bold lowercase text-ink/60 mt-1">
-                receipts welcome. add pics, screenshots, anything.
-              </p>
-            </div>
+          {!isFreeSpace && (
+            <div>
+              <div className="mb-3">
+                <label className="block text-xs font-black text-ink tracking-widest uppercase">
+                  Progress Photos
+                </label>
+                <p className="text-xs font-bold lowercase text-ink/60 mt-1">
+                  receipts welcome. add pics, screenshots, anything.
+                </p>
+              </div>
 
             {/* Progress Images Gallery - Scrollable Grid */}
             {cell.progressImages && cell.progressImages.length > 0 && (
@@ -346,14 +368,15 @@ export function CellDetailModal({
                 </>
               )}
             </Button>
-            <input
-              ref={progressFileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleProgressFileInputChange}
-              className="hidden"
-            />
-          </div>
+              <input
+                ref={progressFileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleProgressFileInputChange}
+                className="hidden"
+              />
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex gap-4 justify-end pt-4 border-t-2 border-ink/10">
@@ -363,28 +386,30 @@ export function CellDetailModal({
               disabled={isSaving}
               className="border-[3px] border-ink rounded-full font-bold text-base uppercase px-6 py-5 hover:bg-paper/80"
             >
-              Cancel
+              {isFreeSpace ? "Close" : "Cancel"}
             </Button>
-            <Button
-              onClick={handleSave}
-              disabled={isSaving}
-              className="text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
-              style={{
-                backgroundColor: '#E54B01'
-              }}
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={3} />
-                  saving...
-                </>
-              ) : (
-                <>
-                  <Save className="w-5 h-5 mr-2" strokeWidth={3} />
-                  save
-                </>
-              )}
-            </Button>
+            {!isFreeSpace && (
+              <Button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
+                style={{
+                  backgroundColor: '#E54B01'
+                }}
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={3} />
+                    saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5 mr-2" strokeWidth={3} />
+                    save
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

@@ -39,6 +39,15 @@ export async function PATCH(
       );
     }
 
+    // Get the cell to check if it's the free space
+    const cell = await BingoRepository.findCellById(cellId);
+    if (cell?.index === 12) {
+      return NextResponse.json(
+        { error: "Cannot edit the free space" },
+        { status: 403 },
+      );
+    }
+
     // Transform data for repository (convert ISO string to Date if present)
     const updates: {
       label?: string;

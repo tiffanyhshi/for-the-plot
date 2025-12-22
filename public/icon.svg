@@ -1,0 +1,47 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" fill="#F4F0E6" rx="128"/>
+  
+  <!-- Bingo Grid (5x5) -->
+  <g transform="translate(106, 106)">
+    <!-- Row 1 -->
+    <rect x="0" y="0" width="60" height="60" fill="#E54B01" stroke="#121313" stroke-width="4"/>
+    <rect x="60" y="0" width="60" height="60" fill="#C46C46" stroke="#121313" stroke-width="4"/>
+    <rect x="120" y="0" width="60" height="60" fill="#BC94AF" stroke="#121313" stroke-width="4"/>
+    <rect x="180" y="0" width="60" height="60" fill="#C0BFCD" stroke="#121313" stroke-width="4"/>
+    <rect x="240" y="0" width="60" height="60" fill="#F4B83F" stroke="#121313" stroke-width="4"/>
+    
+    <!-- Row 2 -->
+    <rect x="0" y="60" width="60" height="60" fill="#BC94AF" stroke="#121313" stroke-width="4"/>
+    <rect x="60" y="60" width="60" height="60" fill="#F4B83F" stroke="#121313" stroke-width="4"/>
+    <rect x="120" y="60" width="60" height="60" fill="#C46C46" stroke="#121313" stroke-width="4"/>
+    <rect x="180" y="60" width="60" height="60" fill="#E54B01" stroke="#121313" stroke-width="4"/>
+    <rect x="240" y="60" width="60" height="60" fill="#C0BFCD" stroke="#121313" stroke-width="4"/>
+    
+    <!-- Row 3 -->
+    <rect x="0" y="120" width="60" height="60" fill="#C0BFCD" stroke="#121313" stroke-width="4"/>
+    <rect x="60" y="120" width="60" height="60" fill="#C46C46" stroke="#121313" stroke-width="4"/>
+    <rect x="120" y="120" width="60" height="60" fill="#E54B01" stroke="#121313" stroke-width="4"/>
+    <rect x="180" y="120" width="60" height="60" fill="#BC94AF" stroke="#121313" stroke-width="4"/>
+    <rect x="240" y="120" width="60" height="60" fill="#F4B83F" stroke="#121313" stroke-width="4"/>
+    
+    <!-- Row 4 -->
+    <rect x="0" y="180" width="60" height="60" fill="#F4B83F" stroke="#121313" stroke-width="4"/>
+    <rect x="60" y="180" width="60" height="60" fill="#E54B01" stroke="#121313" stroke-width="4"/>
+    <rect x="120" y="180" width="60" height="60" fill="#C0BFCD" stroke="#121313" stroke-width="4"/>
+    <rect x="180" y="180" width="60" height="60" fill="#C46C46" stroke="#121313" stroke-width="4"/>
+    <rect x="240" y="180" width="60" height="60" fill="#BC94AF" stroke="#121313" stroke-width="4"/>
+    
+    <!-- Row 5 -->
+    <rect x="0" y="240" width="60" height="60" fill="#C46C46" stroke="#121313" stroke-width="4"/>
+    <rect x="60" y="240" width="60" height="60" fill="#BC94AF" stroke="#121313" stroke-width="4"/>
+    <rect x="120" y="240" width="60" height="60" fill="#F4B83F" stroke="#121313" stroke-width="4"/>
+    <rect x="180" y="240" width="60" height="60" fill="#C0BFCD" stroke="#121313" stroke-width="4"/>
+    <rect x="240" y="240" width="60" height="60" fill="#E54B01" stroke="#121313" stroke-width="4"/>
+  </g>
+  
+  <!-- Sparkle accent -->
+  <path d="M430 90 L435 115 L460 120 L435 125 L430 150 L425 125 L400 120 L425 115 Z" fill="#FBADDD"/>
+  <path d="M82 430 L87 455 L112 460 L87 465 L82 490 L77 465 L52 460 L77 455 Z" fill="#F4B83F"/>
+</svg>
+
