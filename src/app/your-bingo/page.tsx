@@ -197,11 +197,11 @@ export default function BingoPage() {
 
         {/* Share Section */}
         <div className="mt-8 md:mt-12 text-center space-y-3 md:space-y-4 px-4">
-          <ShareButton cardTitle="2026 Bingo" cardRef={cardRef} />
+          <ShareButton username={user?.username || null} />
           
           <div className="space-y-1">
             <p className="font-black text-lg sm:text-xl md:text-2xl lowercase text-paper tracking-wide">
-              do it together
+            don&rsquo;t be shy. send your card to the group chat.
             </p>
             <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
               get updates when your friends check things off.

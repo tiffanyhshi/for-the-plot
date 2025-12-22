@@ -154,7 +154,7 @@ export function HamburgerMenu() {
               <Users className="w-5 h-5 mr-3" strokeWidth={3} />
               friend requests
               {pendingCount > 0 && (
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 bg-[#E54B01] text-paper font-black text-sm px-3 py-1 rounded-full border-[2px] border-ink">
+                <span className="absolute -right-2 -top-2 bg-[#E54B01] text-paper font-black text-xs px-2 py-0.5 rounded-full border-[2px] border-ink">
                   {pendingCount}
                 </span>
               )}

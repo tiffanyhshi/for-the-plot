@@ -5,7 +5,7 @@ export function BingoInstructions() {
         how to play
       </h3>
       <div className="space-y-2 sm:space-y-3">
-        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-start">
+        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-center">
           <svg className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="#F4B83F">
             <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
           </svg>
@@ -14,7 +14,7 @@ export function BingoInstructions() {
             keep it short + sweet.
           </p>
         </div>
-        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-start">
+        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-center">
           <svg
             className="w-5 h-5 sm:w-6 sm:h-6"
             viewBox="0 0 24 24"
@@ -29,7 +29,7 @@ export function BingoInstructions() {
             click a square for the backstory + to add progress pics.
           </p>
         </div>
-        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-start">
+        <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-center">
           <svg className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="#E54B01">
             <circle cx="12" cy="12" r="10" />
             <path
@@ -44,20 +44,26 @@ export function BingoInstructions() {
           <p className="text-sm sm:text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
             do the thing → mark it{" "}
             <span className="font-black uppercase">done</span>.
-            (we&rsquo;re celebrating accordingly.)
+            {/* (we&rsquo;re celebrating accordingly.) */}
           </p>
         </div>
         <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-start">
           <svg
-            className="w-5 h-5 sm:w-6 sm:h-6"
+            className="w-5 h-5 sm:w-6 sm:h-6 mt-1"
             viewBox="0 0 24 24"
-            fill="#C46C46"
+            fill="none"
+            stroke="#C46C46"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <path d="M18 8a6 6 0 01-7.743 5.743L6 18H4v-2l4.257-4.257A6 6 0 1118 8z" />
-            <circle cx="15" cy="9" r="1.5" fill="#F4F0E6" />
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
           </svg>
           <p className="text-sm sm:text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
-            share your card. do it together.
+            accountability loves company.
             <br />
             get updates when friends check things off.
           </p>
