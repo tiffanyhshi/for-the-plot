@@ -71,7 +71,7 @@ export function AddFriendModal({
             <Input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="@username"
+              placeholder="username"
               className="font-black text-lg border-[3px] border-[#BC94AF] rounded-[18px] py-6 lowercase focus:border-[#F4B83F] bg-white"
               autoFocus
             />

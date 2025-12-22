@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn as nextAuthSignIn } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   authService,
@@ -20,7 +20,7 @@ export interface UseAuthReturn {
 }
 
 export const useAuth = (): UseAuthReturn => {
-  const { data: nextAuthSession, status: nextAuthStatus } = useSession();
+  const { data: nextAuthSession, status: nextAuthStatus, update: updateSession } = useSession();
   const queryClient = useQueryClient();
   const [capacitorUser, setCapacitorUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -170,8 +170,8 @@ export const useAuth = (): UseAuthReturn => {
         setCapacitorUser(updatedUser);
         authService.updateStoredUser(updatedUser);
       } else {
-        // For web, trigger a session refresh
-        window.location.reload();
+        // For web, trigger a session refresh without full page reload
+        await updateSession();
       }
     } catch (err) {
       console.error("❌ useAuth: Update profile error:", err);

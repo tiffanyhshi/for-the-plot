@@ -66,6 +66,7 @@ export const authOptions: NextAuthOptions = {
           if (dbUser) {
             session.user.id = dbUser.id;
             session.user.name = dbUser.name;
+            session.user.image = dbUser.image;
             session.user.color = dbUser.color;
             session.user.username = dbUser.username;
             session.user.isProfilePublic = dbUser.isProfilePublic;
