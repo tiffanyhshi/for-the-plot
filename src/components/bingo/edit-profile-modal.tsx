@@ -15,19 +15,19 @@ import { toast } from "sonner";
 interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentName: string;
+  currentUsername: string;
   currentImage: string | null;
-  onSave: (name: string, imageUrl: string | null) => Promise<void>;
+  onSave: (username: string, imageUrl: string | null) => Promise<void>;
 }
 
 export function EditProfileModal({
   isOpen,
   onClose,
-  currentName,
+  currentUsername,
   currentImage,
   onSave,
 }: EditProfileModalProps) {
-  const [name, setName] = useState(currentName);
+  const [username, setUsername] = useState(currentUsername);
   const [imagePreview, setImagePreview] = useState<string | null>(currentImage);
   const [imageData, setImageData] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,19 +57,30 @@ export function EditProfileModal({
   };
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      toast.error("Name is required");
+    if (!username.trim()) {
+      toast.error("Username is required");
+      return;
+    }
+
+    // Validate username format
+    if (!/^[a-z][a-z0-9_]*$/.test(username)) {
+      toast.error("Username must start with a letter and contain only lowercase letters, numbers, and underscores");
+      return;
+    }
+
+    if (username.length < 3 || username.length > 20) {
+      toast.error("Username must be 3-20 characters");
       return;
     }
 
     setIsSaving(true);
     try {
-      await onSave(name, imageData || imagePreview);
+      await onSave(username, imageData || imagePreview);
       toast.success("Profile updated!");
       onClose();
     } catch (error) {
-      console.error("Error saving profile:", error);
-      toast.error("Failed to update profile");
+      const message = error instanceof Error ? error.message : "Failed to update profile";
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }
@@ -129,17 +140,20 @@ export function EditProfileModal({
             />
           </div>
 
-          {/* Display Name */}
+          {/* Username */}
           <div>
             <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
-              Display Name
+              Username
             </label>
             <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              className="font-black text-lg border-[3px] border-[#BC94AF] rounded-[18px] py-6 uppercase focus:border-[#F4B83F] bg-white"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              placeholder="username"
+              className="font-black text-lg border-[3px] border-[#BC94AF] rounded-[18px] py-6 lowercase focus:border-[#F4B83F] bg-white"
             />
+            <p className="text-xs font-bold lowercase text-ink/60 mt-2">
+              3-20 characters. starts with a letter. lowercase, numbers, underscores only.
+            </p>
           </div>
 
           {/* Actions */}

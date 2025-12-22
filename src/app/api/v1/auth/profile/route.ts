@@ -15,7 +15,6 @@ const RESERVED_USERNAMES = [
 ];
 
 const updateProfileSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
   image: z.string().nullable().optional(),
   username: z
     .string()
@@ -70,7 +69,6 @@ export async function PATCH(request: NextRequest) {
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
-        name: validation.data.name,
         image: validation.data.image,
         username: validation.data.username,
         isProfilePublic: validation.data.isProfilePublic,

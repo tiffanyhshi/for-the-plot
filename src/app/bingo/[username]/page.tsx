@@ -187,8 +187,8 @@ export default function PublicBingoPage() {
     <div className="min-h-screen bg-ink relative overflow-hidden">
       <HamburgerMenu />
       
-      <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
-        <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
+      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
+        <div className="bg-paper rounded-[20px] sm:rounded-[28px] p-4 sm:p-8 md:p-12 lg:p-16 relative border-[3px] sm:border-[4px] border-ink shadow-folk-card">
           <DoodleLayer />
 
           {/* Header with title */}
@@ -236,10 +236,10 @@ export default function PublicBingoPage() {
         </div>
       </div>
 
-      <p className="text-center text-paper font-bold lowercase text-lg mt-8 mb-16">
-        this is a read-only view. make your own bingo{" "}
-        <a href="/your-bingo" className="underline hover:no-underline" style={{ color: '#FBADDD' }}>
-          here
+      <p className="text-center text-paper font-bold lowercase text-sm sm:text-base md:text-lg px-4 mt-6 mb-12">
+        this is a read-only view. make your own at{" "}
+        <a href="/your-bingo" className="underline hover:no-underline font-black" style={{ color: '#FBADDD' }}>
+          your-bingo
         </a>
       </p>
     </div>

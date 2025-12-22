@@ -29,9 +29,9 @@ export function HamburgerMenu() {
     }
   };
 
-  const handleSaveProfile = async (name: string, imageUrl: string | null) => {
+  const handleSaveProfile = async (username: string, imageUrl: string | null) => {
     try {
-      await updateProfile({ name, image: imageUrl });
+      await updateProfile({ username, image: imageUrl });
       toast.success("Profile updated!");
     } catch (error) {
       console.error("Error updating profile:", error);
@@ -228,7 +228,7 @@ export function HamburgerMenu() {
       <EditProfileModal
         isOpen={showEditProfile}
         onClose={() => setShowEditProfile(false)}
-        currentName={user.name || ""}
+        currentUsername={user.username || ""}
         currentImage={user.image || null}
         onSave={handleSaveProfile}
       />

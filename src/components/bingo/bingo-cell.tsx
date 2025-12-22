@@ -28,7 +28,7 @@ export function BingoCell({
         borderColor: cellColor.border,
       }}
       className={`relative aspect-square
-                 border-[3px] ${cornerVariant} p-5
+                 border-[2px] sm:border-[3px] ${cornerVariant} p-2 sm:p-3 md:p-5
                  hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5
                  transition-all duration-150 cursor-pointer
                  flex flex-col items-center justify-center group shadow-folk-cell`}
@@ -56,23 +56,27 @@ export function BingoCell({
 
       {/* DONE stamp for completed goals */}
       {cell.completedAt && (
-        <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-20 gap-2">
+        <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-20 gap-0.5 sm:gap-1 md:gap-2">
           <div 
-            className="border-[3px] border-ink rounded-full w-16 h-16 md:w-20 md:h-20 flex items-center justify-center shadow-folk-button"
-            style={{ transform: 'rotate(-8deg)', backgroundColor: '#E54B01' }}
+            className="border-[2px] sm:border-[3px] border-ink rounded-full w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center"
+            style={{ 
+              transform: 'rotate(-8deg) translate(-1.5px, -1.5px)', 
+              backgroundColor: '#E54B01',
+              boxShadow: '3px 3px 0px 0px rgba(18, 19, 19, 1)',
+            }}
           >
-            <span className="text-paper font-black text-base md:text-xl uppercase tracking-tight">
+            <span className="text-paper font-black text-[10px] sm:text-sm md:text-base lg:text-xl uppercase tracking-tight">
               DONE
             </span>
           </div>
           {/* Sparkle next to stamp */}
-          <svg className="absolute -top-2 -right-2 w-4 h-4" viewBox="0 0 24 24" fill="#FBADDD">
+          <svg className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 md:-top-2 md:-right-2 w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4" viewBox="0 0 24 24" fill="#FBADDD">
             <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
           </svg>
           {/* Cell label below stamp */}
           {cell.label && (
             <p 
-              className="text-[10px] md:text-xs font-black uppercase tracking-wide text-center px-2 max-w-full break-words"
+              className="text-[7px] sm:text-[9px] md:text-[10px] lg:text-xs font-black uppercase tracking-wide text-center px-0.5 sm:px-1 md:px-2 max-w-full break-words leading-tight"
               style={{ color: cellColor.text }}
             >
               {cell.label}
@@ -85,10 +89,10 @@ export function BingoCell({
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
         <p
           style={{
-            lineHeight: "1.3",
+            lineHeight: "1.2",
             color: cellColor.text,
           }}
-          className="w-full text-center text-sm md:text-base font-black uppercase tracking-wide break-words px-2"
+          className="w-full text-center text-[10px] sm:text-xs md:text-sm lg:text-base font-black uppercase tracking-wide break-words px-1 sm:px-2"
         >
           {cell.label || ""}
         </p>
@@ -96,8 +100,8 @@ export function BingoCell({
         {/* Chunky pencil icon on hover */}
         {showEditIcon && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-            <div className="bg-ink p-1.5 rounded-lg border-2 border-ink">
-              <Pencil className="w-3 h-3 text-paper" strokeWidth={3} />
+            <div className="bg-ink p-1 sm:p-1.5 rounded-lg border-2 border-ink">
+              <Pencil className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-paper" strokeWidth={3} />
             </div>
           </div>
         )}

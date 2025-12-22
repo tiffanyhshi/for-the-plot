@@ -157,11 +157,11 @@ export default function BingoPage() {
       <HamburgerMenu />
 
       {/* Main poster container */}
-      <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
         {/* Centered Poster Frame */}
         <div
           ref={cardRef}
-          className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card"
+          className="bg-paper rounded-[20px] sm:rounded-[28px] p-4 sm:p-8 md:p-12 lg:p-16 relative border-[3px] sm:border-[4px] border-ink shadow-folk-card"
         >
           {/* Doodle decorations */}
           <DoodleLayer />
@@ -195,36 +195,38 @@ export default function BingoPage() {
           </div>
         </div>
 
-        {/* Instructions below poster */}
-        <div className="mt-12 text-center space-y-6">
+        {/* Share Section */}
+        <div className="mt-8 md:mt-12 text-center space-y-3 md:space-y-4 px-4">
           <ShareButton cardTitle="2026 Bingo" cardRef={cardRef} />
           
-          <p className="font-black text-xl uppercase text-paper tracking-wide">
-            click any square to edit!
-          </p>
-          <p className="text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
-            type directly or click for details ✨
-          </p>
+          <div className="space-y-1">
+            <p className="font-black text-lg sm:text-xl md:text-2xl lowercase text-paper tracking-wide">
+              do it together
+            </p>
+            <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
+              get updates when your friends check things off.
+            </p>
+          </div>
         </div>
 
         {/* Friends Section */}
         {friendsData && friendsData.length > 0 && (
-          <div className="mt-16">
-            <div className="flex items-center justify-center gap-4 mb-8">
-              <Users className="w-6 h-6 text-paper" strokeWidth={3} />
-              <h2 className="text-3xl md:text-4xl font-black uppercase text-paper tracking-tight">
+          <div className="mt-12 md:mt-16 px-4">
+            <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6 md:mb-8">
+              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-paper tracking-tight">
                 friends&rsquo; bingos
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {friendsData.map((friend) => (
                 <Link
                   key={friend.id}
                   href={`/bingo/${friend.username}`}
-                  className="group bg-paper border-[3px] border-ink rounded-[20px] p-6 hover:shadow-folk-button transition-all hover:scale-105"
+                  className="group bg-paper border-[3px] border-ink rounded-[18px] sm:rounded-[20px] p-4 sm:p-6 hover:shadow-folk-button transition-all hover:scale-105"
                 >
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-12 h-12 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button">
+                  <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
                       {friend.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -233,11 +235,11 @@ export default function BingoPage() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <User className="w-6 h-6 text-paper" strokeWidth={3} />
+                        <User className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-black text-lg lowercase text-ink truncate">
+                      <p className="font-black text-base sm:text-lg lowercase text-ink truncate">
                         @{friend.username}
                       </p>
                     </div>
