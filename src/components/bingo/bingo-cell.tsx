@@ -19,6 +19,15 @@ export function BingoCell({
   onClick,
   showEditIcon = true,
 }: BingoCellProps) {
+  // Dynamic font sizing based on text length
+  const getTextSize = (text: string) => {
+    const length = text.length;
+    if (length === 0) return "text-[10px] sm:text-xs md:text-sm lg:text-base";
+    if (length <= 8) return "text-[10px] sm:text-xs md:text-sm lg:text-base";
+    if (length <= 15) return "text-[9px] sm:text-[11px] md:text-xs lg:text-sm";
+    if (length <= 25) return "text-[8px] sm:text-[10px] md:text-[11px] lg:text-xs";
+    return "text-[7px] sm:text-[9px] md:text-[10px] lg:text-[11px]";
+  };
 
   return (
     <div
@@ -86,13 +95,13 @@ export function BingoCell({
       )}
 
       {/* Content */}
-      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
+      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center overflow-hidden">
         <p
           style={{
-            lineHeight: "1.2",
+            lineHeight: "1.1",
             color: cellColor.text,
           }}
-          className="w-full text-center text-[10px] sm:text-xs md:text-sm lg:text-base font-black uppercase tracking-wide break-words px-1 sm:px-2"
+          className={`w-full text-center ${getTextSize(cell.label || "")} font-black uppercase tracking-wide break-words px-1 sm:px-2`}
         >
           {cell.label || ""}
         </p>

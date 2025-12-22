@@ -1,0 +1,45 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="1200" height="630" fill="#F4F0E6"/>
+  
+  <!-- Decorative elements -->
+  <circle cx="100" cy="100" r="60" fill="#FBADDD" opacity="0.3"/>
+  <circle cx="1100" cy="530" r="80" fill="#F4B83F" opacity="0.3"/>
+  <path d="M1050 100 L1060 140 L1100 150 L1060 160 L1050 200 L1040 160 L1000 150 L1040 140 Z" fill="#BC94AF" opacity="0.5"/>
+  
+  <!-- Bingo grid (simplified) -->
+  <g transform="translate(80, 180)">
+    <rect x="0" y="0" width="90" height="90" fill="#E54B01" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="95" y="0" width="90" height="90" fill="#BC94AF" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="190" y="0" width="90" height="90" fill="#F4B83F" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="0" y="95" width="90" height="90" fill="#C0BFCD" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="95" y="95" width="90" height="90" fill="#E54B01" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="190" y="95" width="90" height="90" fill="#C46C46" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="0" y="190" width="90" height="90" fill="#F4B83F" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="95" y="190" width="90" height="90" fill="#C46C46" stroke="#121313" stroke-width="6" rx="12"/>
+    <rect x="190" y="190" width="90" height="90" fill="#BC94AF" stroke="#121313" stroke-width="6" rx="12"/>
+  </g>
+  
+  <!-- Title -->
+  <text x="420" y="260" font-family="Arial, sans-serif" font-weight="900" font-size="96" fill="#121313" letter-spacing="-2">
+    2026 BINGO
+  </text>
+  
+  <!-- Subtitle -->
+  <text x="420" y="340" font-family="Arial, sans-serif" font-weight="700" font-size="42" fill="#E54B01">
+    turn your year into a game
+  </text>
+  
+  <!-- Description -->
+  <text x="420" y="420" font-family="Arial, sans-serif" font-weight="600" font-size="28" fill="#121313" opacity="0.7">
+    track 25 goals · celebrate with friends
+  </text>
+  <text x="420" y="460" font-family="Arial, sans-serif" font-weight="600" font-size="28" fill="#121313" opacity="0.7">
+    make 2026 your best year yet
+  </text>
+  
+  <!-- Sparkle accents -->
+  <path d="M380 250 L385 265 L400 270 L385 275 L380 290 L375 275 L360 270 L375 265 Z" fill="#FBADDD"/>
+  <path d="M1050 350 L1055 365 L1070 370 L1055 375 L1050 390 L1045 375 L1030 370 L1045 365 Z" fill="#F4B83F"/>
+</svg>
+
