@@ -2,14 +2,14 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: process.env.CAPACITOR_APP_ID || "com.tiffanyshi.fortheplot",
-  appName: process.env.CAPACITOR_APP_NAME || "For The Plot",
-  webDir: "public", // This won't be used since we're using server.url
+  appName: "2026 Bingo",
+  webDir: "public",
   server: {
     url: process.env.CAPACITOR_SERVER_URL || "http://localhost:3000",
     cleartext: process.env.NODE_ENV === "development",
   },
   ios: {
-    scheme: "For The Plot",
+    scheme: "2026 Bingo",
   },
   plugins: {
     PushNotifications: {
