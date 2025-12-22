@@ -204,7 +204,7 @@ export default function BingoPage() {
             don&rsquo;t be shy. send your card to the group chat.
             </p>
             <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
-              get updates when your friends check things off.
+              download the app to get updates when your friends check things off.
             </p>
           </div>
         </div>
