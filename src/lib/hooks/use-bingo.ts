@@ -77,7 +77,8 @@ async function updateCell(
     body: JSON.stringify(updates),
   });
   if (!response.ok) {
-    throw new Error("Failed to update cell");
+    const error = await response.json().catch(() => ({ error: "Failed to update cell" }));
+    throw new Error(error.error || "Failed to update cell");
   }
   return response.json();
 }
@@ -110,7 +111,8 @@ async function createCellImage(cellId: string, data: {
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    throw new Error("Failed to create cell image");
+    const error = await response.json().catch(() => ({ error: "Failed to upload image" }));
+    throw new Error(error.error || "Failed to upload image");
   }
   return response.json();
 }

@@ -37,14 +37,28 @@ export async function POST(
     return NextResponse.json({ image: cellImage }, { status: 201 });
   } catch (error: unknown) {
     console.error("Error creating cell image:", error);
+    
     if (error instanceof Error && error.name === "ZodError") {
       return NextResponse.json(
         { error: "Invalid input", details: error },
         { status: 400 }
       );
     }
+    
+    // Handle Prisma errors specifically
+    if (error && typeof error === 'object' && 'code' in error) {
+      const prismaError = error as { code: string; meta?: Record<string, unknown> };
+      
+      if (prismaError.code === 'P2000') {
+        return NextResponse.json(
+          { error: "Image is too large. Please upload a smaller image (under 2MB recommended)." },
+          { status: 400 },
+        );
+      }
+    }
+    
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to upload image. Please try again." },
       { status: 500 }
     );
   }

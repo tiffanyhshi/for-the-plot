@@ -90,8 +90,28 @@ export async function PATCH(
     });
   } catch (error: unknown) {
     console.error("Error updating bingo cell:", error);
+    
+    // Handle Prisma errors specifically
+    if (error && typeof error === 'object' && 'code' in error) {
+      const prismaError = error as { code: string; meta?: Record<string, unknown> };
+      
+      if (prismaError.code === 'P2000') {
+        return NextResponse.json(
+          { error: "Text is too long. Try shortening your goal or description." },
+          { status: 400 },
+        );
+      }
+      
+      if (prismaError.code === 'P2002') {
+        return NextResponse.json(
+          { error: "This value already exists." },
+          { status: 400 },
+        );
+      }
+    }
+    
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Failed to update. Please try again." },
       { status: 500 },
     );
   }

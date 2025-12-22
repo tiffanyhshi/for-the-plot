@@ -107,6 +107,64 @@ export function CellDetailModal({
     }
   };
 
+  const compressImage = async (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          
+          // Max dimensions
+          const MAX_WIDTH = 1200;
+          const MAX_HEIGHT = 1200;
+          
+          let width = img.width;
+          let height = img.height;
+          
+          // Calculate new dimensions
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+          
+          canvas.width = width;
+          canvas.height = height;
+          
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          // Compress to JPEG with 0.8 quality
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                const newReader = new FileReader();
+                newReader.readAsDataURL(blob);
+                newReader.onloadend = () => resolve(newReader.result as string);
+                newReader.onerror = () => reject(new Error('Failed to compress image'));
+              } else {
+                reject(new Error('Failed to create blob'));
+              }
+            },
+            'image/jpeg',
+            0.8
+          );
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+    });
+  };
+
   const handleProgressImageUpload = async (file: File) => {
     if (!cell) return;
     
@@ -115,31 +173,23 @@ export function CellDetailModal({
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be smaller than 5MB");
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image must be smaller than 10MB");
       return;
     }
 
     setIsAddingProgressImage(true);
     try {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const dataUrl = reader.result as string;
-
-        await onCreateCellImage(cell.id, { url: dataUrl });
-        toast.success("Progress photo added!");
-        setIsAddingProgressImage(false);
-      };
-
-      reader.onerror = () => {
-        toast.error("Failed to read file");
-        setIsAddingProgressImage(false);
-      };
-
-      reader.readAsDataURL(file);
+      // Compress the image before uploading
+      const compressedDataUrl = await compressImage(file);
+      
+      await onCreateCellImage(cell.id, { url: compressedDataUrl });
+      toast.success("Progress photo added!");
+      setIsAddingProgressImage(false);
     } catch (error) {
       console.error("Error uploading progress image:", error);
-      toast.error("Failed to upload");
+      const message = error instanceof Error ? error.message : "Failed to upload";
+      toast.error(message);
       setIsAddingProgressImage(false);
     }
   };

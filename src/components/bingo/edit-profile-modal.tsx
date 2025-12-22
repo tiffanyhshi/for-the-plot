@@ -33,7 +33,56 @@ export function EditProfileModal({
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressImage = async (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          
+          // Smaller max dimensions for profile photos
+          const MAX_SIZE = 400;
+          
+          const width = img.width;
+          const height = img.height;
+          
+          // Make it square and crop to center
+          const size = Math.min(width, height);
+          const x = (width - size) / 2;
+          const y = (height - size) / 2;
+          
+          canvas.width = MAX_SIZE;
+          canvas.height = MAX_SIZE;
+          
+          ctx?.drawImage(img, x, y, size, size, 0, 0, MAX_SIZE, MAX_SIZE);
+          
+          // Compress to JPEG with 0.85 quality
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                const newReader = new FileReader();
+                newReader.readAsDataURL(blob);
+                newReader.onloadend = () => resolve(newReader.result as string);
+                newReader.onerror = () => reject(new Error('Failed to compress image'));
+              } else {
+                reject(new Error('Failed to create blob'));
+              }
+            },
+            'image/jpeg',
+            0.85
+          );
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+    });
+  };
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -42,18 +91,19 @@ export function EditProfileModal({
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be smaller than 5MB");
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image must be smaller than 10MB");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64String = reader.result as string;
-      setImagePreview(base64String);
-      setImageData(base64String);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressedDataUrl = await compressImage(file);
+      setImagePreview(compressedDataUrl);
+      setImageData(compressedDataUrl);
+    } catch (error) {
+      console.error("Error processing image:", error);
+      toast.error("Failed to process image");
+    }
   };
 
   const handleSave = async () => {
