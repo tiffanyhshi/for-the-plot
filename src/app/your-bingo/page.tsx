@@ -1,0 +1,284 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { useAuth } from "@/lib/hooks/use-auth";
+import {
+  useActiveCard,
+  useUpdateCell,
+  useCreateCellImage,
+  useDeleteCellImage,
+  BingoCell as BingoCellType,
+} from "@/lib/hooks/use-bingo";
+import { useFriends } from "@/lib/hooks/use-social";
+import { BingoGrid } from "@/components/bingo/bingo-grid";
+import { CellDetailModal } from "@/components/bingo/cell-detail-modal";
+import { CelebrationModal } from "@/components/bingo/celebration-modal";
+import { ShareButton } from "@/components/bingo/share-button";
+import { DoodleLayer } from "@/components/bingo/doodle-layer";
+import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
+import { SignInModal } from "@/components/auth/sign-in-modal";
+import { SetUsernameModal } from "@/components/bingo/set-username-modal";
+import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
+import { BingoInstructions } from "@/components/bingo/bingo-instructions";
+import { User, Users, Sparkles } from "lucide-react";
+import Link from "next/link";
+
+export default function BingoPage() {
+  const { isAuthenticated, isLoading: authLoading, user } = useAuth();
+  const { data: card, isLoading: cardLoading, error } = useActiveCard();
+  const { data: friendsData } = useFriends();
+  const updateCellMutation = useUpdateCell();
+  const createCellImageMutation = useCreateCellImage();
+  const deleteCellImageMutation = useDeleteCellImage();
+
+  const [showSignInModal, setShowSignInModal] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [showUsernamePrompt, setShowUsernamePrompt] = useState(false);
+  const [selectedCell, setSelectedCell] = useState<BingoCellType | null>(null);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Show sign-in modal if not authenticated
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowSignInModal(true);
+    } else {
+      setShowSignInModal(false);
+    }
+  }, [isAuthenticated]);
+
+  // Show username prompt if user is authenticated but has no username (after a delay)
+  useEffect(() => {
+    if (isAuthenticated && user && !user.username) {
+      const timer = setTimeout(() => {
+        setShowUsernamePrompt(true);
+      }, 2000); // Show after 2 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, user]);
+
+  // Update selectedCell when card data changes (after mutations)
+  useEffect(() => {
+    if (selectedCell && card) {
+      const updatedCell = card.cells.find(c => c.id === selectedCell.id);
+      if (updatedCell) {
+        setSelectedCell(updatedCell);
+      }
+    }
+  }, [card, selectedCell?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleCellDetailSave = async (updates: {
+    label?: string;
+    description?: string;
+    completedAt?: string | null;
+  }) => {
+    if (!selectedCell) return;
+
+    await updateCellMutation.mutateAsync({
+      cellId: selectedCell.id,
+      updates,
+    });
+  };
+
+  const handleCreateCellImage = async (cellId: string, data: { url: string; alt?: string }) => {
+    await createCellImageMutation.mutateAsync({ cellId, data });
+  };
+
+  const handleDeleteCellImage = async (cellId: string, imageId: string) => {
+    await deleteCellImageMutation.mutateAsync({ cellId, imageId });
+  };
+
+  const handleShowCelebration = () => {
+    setShowCelebration(true);
+  };
+
+  const handleCelebrationAddPhotos = () => {
+    setShowCelebration(false);
+    // Modal is already open with selectedCell, user can add progress photos
+  };
+
+  // Loading state
+  if (authLoading || (isAuthenticated && cardLoading)) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center">
+        <div className="text-center animate-fade-in">
+          <div className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell" style={{ backgroundColor: '#E54B01' }}>
+            <Sparkles className="w-10 h-10 animate-pulse text-paper" strokeWidth={1} />
+          </div>
+          <p className="text-2xl font-black uppercase tracking-wide text-paper">
+            loading your bingo card...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state (only show error if authenticated - otherwise show sign-in modal)
+  if (error && isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center p-6">
+        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
+          <p className="font-black text-3xl mb-4 uppercase" style={{ color: '#E54B01' }}>
+            oops!
+          </p>
+          <p className="text-ink text-lg font-bold">
+            something went wrong. please refresh.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!card) {
+    // If not authenticated and no card, show loading state with sign-in modal
+    if (!isAuthenticated) {
+      return (
+        <div className="min-h-screen bg-ink">
+          <SignInModal
+            isOpen={showSignInModal}
+            onClose={() => {
+              // Only allow closing if authenticated
+              if (isAuthenticated) {
+                setShowSignInModal(false);
+              }
+            }}
+            title="Sign in to create your bingo card"
+            description="Track your 2026 goals and resolutions with a fun bingo card!"
+          />
+        </div>
+      );
+    }
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Hamburger Menu */}
+      <HamburgerMenu />
+
+      {/* Main poster container */}
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+        {/* Centered Poster Frame */}
+        <div
+          ref={cardRef}
+          className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card"
+        >
+          {/* Doodle decorations */}
+          <DoodleLayer />
+
+          {/* Header with title and instructions */}
+          <BingoPageHeader />
+          <BingoInstructions />
+
+          {/* Bingo Grid - Whimsical Charm Palette */}
+          <div>
+            <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
+              2026 Bingo
+            </h3>
+            <BingoGrid
+              cardId={card.id}
+              cells={card.cells}
+              onCellClick={setSelectedCell}
+              paletteKey="option6"
+            />
+          </div>
+
+          {/* Footer decoration - Whimsical Charm colors */}
+          <div className="flex justify-center items-center gap-5 mt-16">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#FBADDD">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "#E54B01" }} />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#F4B83F">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Instructions below poster */}
+        <div className="mt-12 text-center space-y-6">
+          <ShareButton cardTitle="2026 Bingo" cardRef={cardRef} />
+          
+          <p className="font-black text-xl uppercase text-paper tracking-wide">
+            click any square to edit!
+          </p>
+          <p className="text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
+            type directly or click for details ✨
+          </p>
+        </div>
+
+        {/* Friends Section */}
+        {friendsData && friendsData.length > 0 && (
+          <div className="mt-16">
+            <div className="flex items-center justify-center gap-4 mb-8">
+              <Users className="w-6 h-6 text-paper" strokeWidth={3} />
+              <h2 className="text-3xl md:text-4xl font-black uppercase text-paper tracking-tight">
+                friends&rsquo; bingos
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {friendsData.map((friend) => (
+                <Link
+                  key={friend.id}
+                  href={`/bingo/${friend.username}`}
+                  className="group bg-paper border-[3px] border-ink rounded-[20px] p-6 hover:shadow-folk-button transition-all hover:scale-105"
+                >
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button">
+                      {friend.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={friend.image}
+                          alt={friend.username || "Friend"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-6 h-6 text-paper" strokeWidth={3} />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-black text-lg lowercase text-ink truncate">
+                        @{friend.username}
+                      </p>
+                    </div>
+                  </div>
+                  {friend.card && (
+                    <div className="text-sm font-bold lowercase text-ink/70">
+                      <span className="font-black text-[#E54B01]">
+                        {friend.card.completedCells}
+                      </span>{" "}
+                      / 25 completed
+                    </div>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Modals */}
+      <CellDetailModal
+        cell={selectedCell}
+        isOpen={!!selectedCell}
+        onClose={() => setSelectedCell(null)}
+        onSave={handleCellDetailSave}
+        onCreateCellImage={handleCreateCellImage}
+        onDeleteCellImage={handleDeleteCellImage}
+        onShowCelebration={handleShowCelebration}
+      />
+
+      <CelebrationModal
+        isOpen={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        onAddPhotos={handleCelebrationAddPhotos}
+      />
+
+      <SetUsernameModal
+        isOpen={showUsernamePrompt}
+        onClose={() => setShowUsernamePrompt(false)}
+      />
+    </div>
+  );
+}
+

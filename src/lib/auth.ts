@@ -59,12 +59,16 @@ export const authOptions: NextAuthOptions = {
               email: true,
               image: true,
               color: true,
+              username: true,
+              isProfilePublic: true,
             },
           });
           if (dbUser) {
             session.user.id = dbUser.id;
             session.user.name = dbUser.name;
             session.user.color = dbUser.color;
+            session.user.username = dbUser.username;
+            session.user.isProfilePublic = dbUser.isProfilePublic;
           }
         } catch (error) {
           console.error("Database error during session:", error);

@@ -12,6 +12,8 @@ export interface AuthUser {
   name?: string | null;
   image?: string | null;
   color?: string | null;
+  username?: string | null;
+  isProfilePublic?: boolean;
 }
 
 export interface AuthResult {
@@ -266,6 +268,22 @@ class AuthService {
     } catch (error) {
       console.error("Failed to get stored user:", error);
       return null;
+    }
+  }
+
+  updateStoredUser(user: AuthUser): void {
+    if (!this.isCapacitor) {
+      return; // NextAuth manages sessions differently
+    }
+
+    try {
+      localStorage.setItem("capacitor-user", JSON.stringify(user));
+      console.log("✅ Updated stored user:", {
+        userId: user.id,
+        name: user.name,
+      });
+    } catch (error) {
+      console.error("Failed to update stored user:", error);
     }
   }
 

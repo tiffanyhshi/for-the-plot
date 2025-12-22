@@ -10,6 +10,7 @@ interface BingoGridProps {
   cells: BingoCellType[];
   onCellClick: (cell: BingoCellType) => void;
   paletteKey?: PaletteKey;
+  showEditIcon?: boolean;
 }
 
 export function BingoGrid({
@@ -17,6 +18,7 @@ export function BingoGrid({
   cells,
   onCellClick,
   paletteKey = 'option6',
+  showEditIcon = true,
 }: BingoGridProps) {
   // Assign colors deterministically based on cardId and palette
   const cellColors = assignCellColors(cardId, paletteKey);
@@ -43,6 +45,7 @@ export function BingoGrid({
           cellColor={cellColors[index]}
           cornerVariant={getCellCornerVariant(cardId, index)}
           onClick={() => onCellClick(cell)}
+          showEditIcon={showEditIcon}
         />
       ))}
     </div>

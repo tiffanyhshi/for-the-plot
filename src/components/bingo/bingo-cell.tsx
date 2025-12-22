@@ -9,13 +9,15 @@ interface BingoCellProps {
   cellColor: CellColor;
   cornerVariant: CornerVariant;
   onClick: () => void;
+  showEditIcon?: boolean;
 }
 
 export function BingoCell({ 
   cell, 
   cellColor, 
   cornerVariant,
-  onClick, 
+  onClick,
+  showEditIcon = true,
 }: BingoCellProps) {
 
   return (
@@ -92,11 +94,13 @@ export function BingoCell({
         </p>
 
         {/* Chunky pencil icon on hover */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="bg-ink p-1.5 rounded-lg border-2 border-ink">
-            <Pencil className="w-3 h-3 text-paper" strokeWidth={3} />
+        {showEditIcon && (
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="bg-ink p-1.5 rounded-lg border-2 border-ink">
+              <Pencil className="w-3 h-3 text-paper" strokeWidth={3} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

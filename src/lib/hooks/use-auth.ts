@@ -15,6 +15,7 @@ export interface UseAuthReturn {
   platform: "capacitor" | "web";
   signIn: (provider?: AuthProvider) => Promise<AuthResult>;
   signOut: (redirectUrl?: string) => Promise<void>;
+  updateProfile: (updates: { name?: string; image?: string | null; username?: string; isProfilePublic?: boolean }) => Promise<void>;
   error: string | null;
 }
 
@@ -28,69 +29,34 @@ export const useAuth = (): UseAuthReturn => {
   const platform = authService.getPlatform();
   const isCapacitor = platform === "capacitor";
 
-  // Add unique identifier to track multiple hook instances
-  const hookId = useState(() => Math.random().toString(36).substr(2, 9))[0];
-  console.log(`🔧 useAuth hook [${hookId}] initialized`);
-
-  // IMMEDIATE CHECK - Load user from localStorage if missing
-  console.log(`🚨 [${hookId}] IMMEDIATE CHECK:`, {
-    isCapacitor,
-    hasCapacitorUser: !!capacitorUser,
-    hasLocalStorage: isCapacitor ? !!authService.getStoredUser() : false,
-  });
-
   // If we're on Capacitor and capacitorUser is null but localStorage has data, fix it immediately
   if (isCapacitor && !capacitorUser && authService.getStoredUser()) {
-    console.log(
-      `🔧 [${hookId}] IMMEDIATE FIX: Setting capacitorUser from localStorage`,
-    );
     const storedUser = authService.getStoredUser();
-    console.log(`🔧 [${hookId}] Retrieved for immediate fix:`, storedUser);
     setCapacitorUser(storedUser);
   }
 
   // Load Capacitor user from localStorage on mount
   useEffect(() => {
-    console.log(`🔄 [${hookId}] Mount effect TRIGGERED:`, {
-      isCapacitor,
-      nextAuthStatus,
-      timestamp: new Date().toISOString(),
-    });
-
     if (isCapacitor) {
       try {
         const storedUser = authService.getStoredUser();
-        console.log(`📱 [${hookId}] Mount: Retrieved stored user:`, {
-          hasStoredUser: !!storedUser,
-          email: storedUser?.email,
-          userId: storedUser?.id,
-          currentCapacitorUser: capacitorUser?.email || "null",
-        });
 
         // Only set if different
         if (
           storedUser &&
           (!capacitorUser || capacitorUser.id !== storedUser.id)
         ) {
-          console.log(
-            `📱 [${hookId}] Mount: Setting capacitorUser (was different)`,
-          );
           setCapacitorUser(storedUser);
-        } else {
-          console.log(
-            `📱 [${hookId}] Mount: capacitorUser already correct, skipping`,
-          );
         }
 
         setIsLoading(false);
       } catch (error) {
-        console.error(`❌ [${hookId}] Mount effect error:`, error);
+        console.error("Auth initialization error:", error);
         setCapacitorUser(null);
         setIsLoading(false);
       }
     } else {
       // For web, loading state is managed by NextAuth
-      console.log(`🌐 [${hookId}] Mount: Web platform, using NextAuth status`);
       setIsLoading(nextAuthStatus === "loading");
     }
   }, []); // Empty dependency array to run only once on mount
@@ -181,6 +147,38 @@ export const useAuth = (): UseAuthReturn => {
     }
   };
 
+  const updateProfile = async (updates: { name?: string; image?: string | null; username?: string; isProfilePublic?: boolean }): Promise<void> => {
+    try {
+      const response = await fetch("/api/v1/auth/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update profile");
+      }
+
+      const data = await response.json();
+
+      // Refresh the session data
+      if (isCapacitor) {
+        const updatedUser = { ...capacitorUser, ...data.user } as AuthUser;
+        setCapacitorUser(updatedUser);
+        authService.updateStoredUser(updatedUser);
+      } else {
+        // For web, trigger a session refresh
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error("❌ useAuth: Update profile error:", err);
+      throw err;
+    }
+  };
+
   // Determine current user based on platform
   const user: AuthUser | null = isCapacitor
     ? capacitorUser
@@ -191,22 +189,10 @@ export const useAuth = (): UseAuthReturn => {
           name: nextAuthSession.user.name,
           image: nextAuthSession.user.image,
           color: nextAuthSession.user.color,
+          username: nextAuthSession.user.username,
+          isProfilePublic: nextAuthSession.user.isProfilePublic,
         }
       : null;
-
-  // Track capacitorUser state changes
-  useEffect(() => {
-    console.log(`👤 [${hookId}] capacitorUser CHANGED:`, {
-      hasCapacitorUser: !!capacitorUser,
-      email: capacitorUser?.email,
-      timestamp: new Date().toISOString(),
-    });
-  }, [capacitorUser, hookId]);
-
-  console.log("🐞 Debug values:");
-  console.log("isCapacitor:", isCapacitor);
-  console.log("capacitorUser:", capacitorUser);
-  console.log("authService.isAuthenticated():", authService.isAuthenticated());
 
   // Determine authentication status
   const isAuthenticated = isCapacitor
@@ -220,6 +206,7 @@ export const useAuth = (): UseAuthReturn => {
     platform,
     signIn,
     signOut,
+    updateProfile,
     error,
   };
 };

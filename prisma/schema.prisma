@@ -20,12 +20,20 @@ model User {
   name      String?
   image     String?
   color     String?  // User's chosen color
+  username  String?  @unique
+  isProfilePublic Boolean @default(false)
   submissions AlignmentSubmission[]
   streak     UserStreak?
   notifications Notification[]
   groupMemberships GroupMembership[]
   sessions  UserSession[]
   bingoCards BingoCard[]
+  
+  friendRequestsSent     FriendRequest[] @relation("FriendRequestFrom")
+  friendRequestsReceived FriendRequest[] @relation("FriendRequestTo")
+  
+  friendshipsA Friendship[] @relation("FriendshipA")
+  friendshipsB Friendship[] @relation("FriendshipB")
 }
 
 model UserSession {
@@ -139,6 +147,43 @@ enum NotificationType {
   GROUP_SUBMISSION
   STREAK_MILESTONE
   GROUP_INVITE
+}
+
+// ============================================
+// SOCIAL / FRIENDS MODELS
+// ============================================
+
+enum FriendRequestStatus {
+  PENDING
+}
+
+model FriendRequest {
+  id         String              @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  
+  fromUser User @relation("FriendRequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("FriendRequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId])
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+  
+  userA User @relation("FriendshipA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipB", fields: [userBId], references: [id], onDelete: Cascade)
+  
+  // Ensure uniqueness: always store the smaller userId as userAId in code
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
 }
 
 // ============================================

@@ -1,13 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, X, LogOut, User } from "lucide-react";
+import { Menu, X, LogOut, User, UserCircle, Users, Link2, Globe, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useFriendRequests } from "@/lib/hooks/use-social";
+import { EditProfileModal } from "./edit-profile-modal";
+import { FriendRequestsModal } from "./friend-requests-modal";
+import { AddFriendModal } from "./add-friend-modal";
+import { SetUsernameModal } from "./set-username-modal";
+import { toast } from "sonner";
 
 export function HamburgerMenu() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showFriendRequests, setShowFriendRequests] = useState(false);
+  const [showAddFriend, setShowAddFriend] = useState(false);
+  const [showSetUsername, setShowSetUsername] = useState(false);
+  const { user, signOut, updateProfile } = useAuth();
+  const { data: friendRequestsData } = useFriendRequests();
 
   const handleSignOut = async () => {
     try {
@@ -18,7 +29,60 @@ export function HamburgerMenu() {
     }
   };
 
+  const handleSaveProfile = async (name: string, imageUrl: string | null) => {
+    try {
+      await updateProfile({ name, image: imageUrl });
+      toast.success("Profile updated!");
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      throw error;
+    }
+  };
+
+  const handleTogglePublicProfile = async () => {
+    if (!user.username) {
+      toast.error("Set a username first!");
+      setShowSetUsername(true);
+      setIsOpen(false);
+      return;
+    }
+
+    try {
+      await updateProfile({ isProfilePublic: !user.isProfilePublic });
+      toast.success(user.isProfilePublic ? "Profile is now private" : "Profile is now public");
+    } catch (error) {
+      console.error("Error toggling profile visibility:", error);
+      toast.error("Failed to update profile visibility");
+    }
+  };
+
+  const handleCopyBingoLink = () => {
+    if (!user.username) {
+      toast.error("Set a username first!");
+      setShowSetUsername(true);
+      setIsOpen(false);
+      return;
+    }
+
+    const link = `${window.location.origin}/bingo/${user.username}`;
+    navigator.clipboard.writeText(link);
+    toast.success("Link copied!");
+  };
+
+  const handleAddFriend = () => {
+    if (!user.username) {
+      toast.error("Set a username first!");
+      setShowSetUsername(true);
+      setIsOpen(false);
+      return;
+    }
+    setShowAddFriend(true);
+    setIsOpen(false);
+  };
+
   if (!user) return null;
+
+  const pendingCount = friendRequestsData?.pendingCount || 0;
 
   return (
     <>
@@ -52,12 +116,12 @@ export function HamburgerMenu() {
           {/* User Info */}
           <div className="space-y-3">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center">
+              <div className="w-12 h-12 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center shadow-folk-button">
                 {user.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={user.image}
-                    alt={user.name || "User"}
+                    alt={user.username || "User"}
                     className="w-full h-full rounded-full object-cover"
                   />
                 ) : (
@@ -65,8 +129,8 @@ export function HamburgerMenu() {
                 )}
               </div>
               <div className="flex-1">
-                <p className="text-lg font-black text-ink uppercase truncate">
-                  {user.name || "User"}
+                <p className="text-lg font-black text-ink lowercase truncate">
+                  @{user.username || "user"}
                 </p>
                 <p className="text-sm font-bold text-ink/60 lowercase truncate">
                   {user.email}
@@ -79,6 +143,63 @@ export function HamburgerMenu() {
 
           {/* Menu Items */}
           <div className="space-y-2">
+            {/* Friend Requests with Badge */}
+            <Button
+              onClick={() => {
+                setShowFriendRequests(true);
+                setIsOpen(false);
+              }}
+              className="w-full justify-start bg-[#BC94AF] hover:bg-[#BC94AF]/90 text-paper font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell relative"
+            >
+              <Users className="w-5 h-5 mr-3" strokeWidth={3} />
+              friend requests
+              {pendingCount > 0 && (
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 bg-[#E54B01] text-paper font-black text-sm px-3 py-1 rounded-full border-[2px] border-ink">
+                  {pendingCount}
+                </span>
+              )}
+            </Button>
+
+            {/* Add Friend */}
+            <Button
+              onClick={handleAddFriend}
+              className="w-full justify-start bg-[#C0BFCD] hover:bg-[#C0BFCD]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+            >
+              <UserPlus className="w-5 h-5 mr-3" strokeWidth={3} />
+              add friend
+            </Button>
+
+            {/* Public Profile Toggle */}
+            <Button
+              onClick={handleTogglePublicProfile}
+              className="w-full justify-start bg-white hover:bg-white/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+            >
+              <Globe className="w-5 h-5 mr-3" strokeWidth={3} />
+              {user.isProfilePublic ? "make private" : "make public"}
+            </Button>
+
+            {/* Copy Bingo Link */}
+            <Button
+              onClick={handleCopyBingoLink}
+              className="w-full justify-start bg-[#FBADDD] hover:bg-[#FBADDD]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+            >
+              <Link2 className="w-5 h-5 mr-3" strokeWidth={3} />
+              copy my link
+            </Button>
+
+            {/* Edit Profile */}
+            <Button
+              onClick={() => {
+                setShowEditProfile(true);
+                setIsOpen(false);
+              }}
+              className="w-full justify-start bg-[#F4B83F] hover:bg-[#F4B83F]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+            >
+              <UserCircle className="w-5 h-5 mr-3" strokeWidth={3} />
+              edit profile
+            </Button>
+
+            {/* Log Out */}
             <Button
               onClick={handleSignOut}
               className="w-full justify-start bg-[#E54B01] hover:bg-[#E54B01]/90 text-paper font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
@@ -102,6 +223,33 @@ export function HamburgerMenu() {
           </div>
         </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      <EditProfileModal
+        isOpen={showEditProfile}
+        onClose={() => setShowEditProfile(false)}
+        currentName={user.name || ""}
+        currentImage={user.image || null}
+        onSave={handleSaveProfile}
+      />
+
+      {/* Friend Requests Modal */}
+      <FriendRequestsModal
+        isOpen={showFriendRequests}
+        onClose={() => setShowFriendRequests(false)}
+      />
+
+      {/* Add Friend Modal */}
+      <AddFriendModal
+        isOpen={showAddFriend}
+        onClose={() => setShowAddFriend(false)}
+      />
+
+      {/* Set Username Modal */}
+      <SetUsernameModal
+        isOpen={showSetUsername}
+        onClose={() => setShowSetUsername(false)}
+      />
     </>
   );
 }

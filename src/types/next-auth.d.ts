@@ -8,6 +8,8 @@ declare module "next-auth" {
       email?: string | null;
       image?: string | null;
       color?: string | null;
+      username?: string | null;
+      isProfilePublic?: boolean;
     };
   }
 }

@@ -1,0 +1,248 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { useAuth } from "@/lib/hooks/use-auth";
+import { BingoGrid } from "@/components/bingo/bingo-grid";
+import { DoodleLayer } from "@/components/bingo/doodle-layer";
+import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
+import { SignInModal } from "@/components/auth/sign-in-modal";
+import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
+import { Button } from "@/components/ui/button";
+import { Lock, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+
+interface PublicBingoCard {
+  id: string;
+  title: string;
+  cells: Array<{
+    id: string;
+    index: number;
+    label: string;
+    completedAt: string | null;
+    image: {
+      id: string;
+      url: string;
+    } | null;
+  }>;
+}
+
+interface PublicUserProfile {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  isProfilePublic: boolean;
+  bingoCard: PublicBingoCard | null;
+}
+
+export default function PublicBingoPage() {
+  const params = useParams();
+  const username = params.username as string;
+  const { isAuthenticated } = useAuth();
+  
+  const [profile, setProfile] = useState<PublicUserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [canView, setCanView] = useState(false);
+  const [showSignInModal, setShowSignInModal] = useState(false);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setIsLoading(true);
+        const response = await fetch(`/api/bingo/public/${username}`);
+        
+        if (!response.ok) {
+          if (response.status === 404) {
+            setError("User not found");
+          } else {
+            setError("Failed to load profile");
+          }
+          return;
+        }
+
+        const data = await response.json();
+        setProfile(data);
+        setCanView(data.canView);
+      } catch (err) {
+        console.error("Error fetching profile:", err);
+        setError("Failed to load profile");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (username) {
+      fetchProfile();
+    }
+  }, [username]);
+
+  const handleSendFriendRequest = async () => {
+    if (!isAuthenticated) {
+      setShowSignInModal(true);
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/social/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        toast.error(error.error || "Failed to send friend request");
+        return;
+      }
+
+      toast.success("Friend request sent!");
+    } catch (error) {
+      console.error("Error sending friend request:", error);
+      toast.error("Failed to send friend request");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center">
+        <div className="text-center animate-fade-in">
+          <div className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell" style={{ backgroundColor: '#E54B01' }}>
+            <Sparkles className="w-10 h-10 animate-pulse text-paper" strokeWidth={1} />
+          </div>
+          <p className="text-2xl font-black uppercase tracking-wide text-paper">
+            loading bingo card...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center p-6">
+        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
+          <p className="font-black text-3xl mb-4 uppercase" style={{ color: '#E54B01' }}>
+            {error === "User not found" ? "user not found" : "oops!"}
+          </p>
+          <p className="text-lg font-bold text-ink lowercase mb-6">
+            {error === "User not found" 
+              ? "this user doesn't exist. check the username?" 
+              : "something went wrong loading this profile."
+            }
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profile || !canView) {
+    return (
+      <>
+        <div className="min-h-screen bg-ink relative overflow-hidden">
+          <HamburgerMenu />
+          <DoodleLayer />
+          
+          <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+            <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
+              <div className="text-center space-y-6">
+                <div className="flex justify-center mb-8">
+                  <div className="w-24 h-24 bg-[#BC94AF] border-[4px] border-ink rounded-full flex items-center justify-center shadow-folk-button">
+                    <Lock className="w-12 h-12 text-paper" strokeWidth={3} />
+                  </div>
+                </div>
+                
+                <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-ink mb-4">
+                  this bingo is private
+                </h1>
+                
+                <p className="text-xl md:text-2xl font-bold lowercase text-ink/70 max-w-md mx-auto">
+                  send a friend request. we love a good plot.
+                </p>
+                
+                <div className="pt-6">
+                  <Button
+                    onClick={handleSendFriendRequest}
+                    className="text-paper font-black text-lg uppercase px-8 py-6 rounded-full border-[3px] border-ink shadow-folk-cell"
+                    style={{ backgroundColor: '#E54B01' }}
+                  >
+                    send friend request
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <SignInModal
+          isOpen={showSignInModal}
+          onClose={() => setShowSignInModal(false)}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-ink relative overflow-hidden">
+      <HamburgerMenu />
+      
+      <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+        <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
+          <DoodleLayer />
+
+          {/* Header with title */}
+          <BingoPageHeader username={username} />
+
+          {/* Bingo Grid - Read Only */}
+          {profile.bingoCard && (
+            <div>
+              <BingoGrid
+                cardId={profile.bingoCard.id}
+                cells={profile.bingoCard.cells.map(cell => ({
+                  ...cell,
+                  description: null,
+                  imageId: cell.image?.id || null,
+                  image: cell.image ? {
+                    id: cell.image.id,
+                    url: cell.image.url,
+                    alt: null,
+                    width: null,
+                    height: null,
+                  } : null,
+                  completionNote: null,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  cardId: profile.bingoCard!.id,
+                  progressImages: [],
+                }))}
+                onCellClick={() => {}} // No-op for read-only
+                paletteKey="option6"
+                showEditIcon={false}
+              />
+            </div>
+          )}
+
+          {/* Footer decoration */}
+          <div className="flex justify-center items-center gap-5 mt-16">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#FBADDD">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "#E54B01" }} />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#F4B83F">
+              <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-center text-paper font-bold lowercase text-lg mt-8 mb-16">
+        this is a read-only view. make your own bingo{" "}
+        <a href="/your-bingo" className="underline hover:no-underline" style={{ color: '#FBADDD' }}>
+          here
+        </a>
+      </p>
+    </div>
+  );
+}
+
