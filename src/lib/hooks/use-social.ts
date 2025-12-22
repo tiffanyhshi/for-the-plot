@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-interface Friend {
+export interface Friend {
   id: string;
   username: string | null;
   name: string | null;
   image: string | null;
   card?: {
     id: string;
+    filledCells: number;
     completedCells: number;
   } | null;
 }

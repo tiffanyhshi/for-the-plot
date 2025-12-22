@@ -1,0 +1,111 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/hooks/use-auth";
+import { useFeed } from "@/lib/hooks/use-feed";
+import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
+import { SignInModal } from "@/components/auth/sign-in-modal";
+import { FeedItemCard } from "@/components/feed/feed-item-card";
+import { BingoTabs } from "@/components/bingo/bingo-tabs";
+import { Loader2 } from "lucide-react";
+
+export default function FeedPage() {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useFeed();
+  const [showSignInModal, setShowSignInModal] = useState(false);
+
+  // Show sign-in modal if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      setShowSignInModal(true);
+    }
+  }, [isAuthenticated, authLoading]);
+
+  // Loading state
+  if (authLoading || (isLoading && !data)) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-paper animate-spin" strokeWidth={3} />
+      </div>
+    );
+  }
+
+  // Unauthenticated state
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center">
+        <SignInModal
+          isOpen={showSignInModal}
+          onClose={() => {
+            if (isAuthenticated) {
+              setShowSignInModal(false);
+            }
+          }}
+          title="Sign in to see your feed"
+          description="See what you and your friends are up to!"
+        />
+      </div>
+    );
+  }
+
+  const feedItems = data?.pages.flatMap((page) => page.items) || [];
+
+  return (
+    <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Hamburger Menu */}
+      <HamburgerMenu />
+
+      {/* Main container */}
+      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-3xl">
+        {/* Header */}
+        <div className="text-center mb-6 md:mb-8">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase text-paper tracking-tight mb-2">
+            feed
+          </h1>
+          <p className="text-base sm:text-lg font-bold lowercase text-paper/70">
+            your friends&rsquo; chaos (plus yours).
+          </p>
+        </div>
+
+        {/* Tabs */}
+        <BingoTabs />
+
+        {/* Feed items */}
+        {feedItems.length === 0 ? (
+          <div className="bg-paper border-[3px] border-ink rounded-[20px] p-8 text-center">
+            <p className="text-lg font-bold lowercase text-ink/70">
+              no updates yet. go make some goals or add a friend.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {feedItems.map((item) => (
+              <FeedItemCard key={item.id} item={item} />
+            ))}
+
+            {/* Load more button */}
+            {hasNextPage && (
+              <div className="text-center pt-4">
+                <button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="bg-paper border-[3px] border-ink rounded-full px-6 py-3 font-black uppercase text-ink hover:bg-paper/90 transition-colors disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      loading...
+                    </span>
+                  ) : (
+                    "load more"
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

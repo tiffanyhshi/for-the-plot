@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, X, LogOut, User, UserCircle, Users, Link2, Globe, UserPlus } from "lucide-react";
+import { Menu, X, LogOut, User, UserCircle, Users, Link2, Globe, UserPlus, Activity } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFriendRequests } from "@/lib/hooks/use-social";
@@ -160,6 +161,17 @@ export function HamburgerMenu() {
               )}
             </Button>
 
+            {/* Feed */}
+            <Link href="/feed" className="block">
+              <Button
+                onClick={() => setIsOpen(false)}
+                className="w-full justify-start bg-[#F4B83F] hover:bg-[#F4B83F]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+              >
+                <Activity className="w-5 h-5 mr-3" strokeWidth={3} />
+                feed
+              </Button>
+            </Link>
+
             {/* Add Friend */}
             <Button
               onClick={handleAddFriend}
@@ -193,7 +205,7 @@ export function HamburgerMenu() {
                 setShowEditProfile(true);
                 setIsOpen(false);
               }}
-              className="w-full justify-start bg-[#F4B83F] hover:bg-[#F4B83F]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+              className="w-full justify-start bg-[#C46C46] hover:bg-[#C46C46]/90 text-paper font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
             >
               <UserCircle className="w-5 h-5 mr-3" strokeWidth={3} />
               edit profile

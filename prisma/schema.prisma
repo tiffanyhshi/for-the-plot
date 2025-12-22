@@ -34,6 +34,11 @@ model User {
   
   friendshipsA Friendship[] @relation("FriendshipA")
   friendshipsB Friendship[] @relation("FriendshipB")
+  
+  activityEvents ActivityEvent[]
+  feedItems      FeedItem[]
+  feedComments   FeedComment[]
+  feedReactions  FeedReaction[]
 }
 
 model UserSession {
@@ -253,4 +258,93 @@ model BingoImage {
   cells     BingoCell[]
   
   @@index([createdAt])
+}
+
+// ============================================
+// ACTIVITY FEED MODELS
+// ============================================
+
+enum ActivityEntityType {
+  CARD
+  CELL
+}
+
+enum ActivityEventType {
+  GOAL_ADDED_OR_EDITED
+  PHOTOS_ADDED
+  COMPLETED
+}
+
+model ActivityEvent {
+  id         String              @id @default(cuid())
+  actorId    String
+  entityType ActivityEntityType
+  entityId   String              // cardId or cellId
+  cardId     String?             // denormalize for easy filtering
+  cellId     String?             // denormalize for easy filtering
+  type       ActivityEventType
+  metadata   Json?               // { count, cellLabel, cellId, imageIds, etc }
+  createdAt  DateTime            @default(now())
+  
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([cardId, createdAt])
+  @@index([cellId, createdAt])
+  @@index([type, createdAt])
+}
+
+model FeedItem {
+  id          String              @id @default(cuid())
+  actorId     String
+  entityType  ActivityEntityType
+  entityId    String
+  cardId      String?
+  cellId      String?
+  type        ActivityEventType
+  summary     String              // pre-rendered: "added 2 photos to goal 'marathon'"
+  metadata    Json?               // canonical payload: { count, cellLabel, ... }
+  windowStart DateTime
+  windowEnd   DateTime
+  createdAt   DateTime            @default(now())
+  
+  actor     User           @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  comments  FeedComment[]
+  reactions FeedReaction[]
+  
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([type, createdAt])
+}
+
+model FeedComment {
+  id         String   @id @default(cuid())
+  feedItemId String
+  authorId   String
+  body       String
+  createdAt  DateTime @default(now())
+  
+  feedItem FeedItem @relation(fields: [feedItemId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  @@index([feedItemId, createdAt])
+}
+
+enum ReactionType {
+  CONGRATS
+}
+
+model FeedReaction {
+  id         String       @id @default(cuid())
+  feedItemId String
+  userId     String
+  type       ReactionType @default(CONGRATS)
+  createdAt  DateTime     @default(now())
+  
+  feedItem FeedItem @relation(fields: [feedItemId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([feedItemId, userId, type])
+  @@index([feedItemId])
 }

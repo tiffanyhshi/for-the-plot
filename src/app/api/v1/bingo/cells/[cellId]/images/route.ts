@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { createCellImageSchema } from "@/lib/validations/bingo";
+import { ActivityService } from "@/lib/services/activity.service";
 
 /**
  * POST /api/v1/bingo/cells/:cellId/images
@@ -18,9 +19,9 @@ export async function POST(
     const params = await context.params;
     const { cellId } = params;
 
-    // Check ownership
-    const isOwner = await BingoRepository.isCellOwner(cellId, user.id);
-    if (!isOwner) {
+    // Check ownership and get cell data
+    const cellWithCard = await BingoRepository.findCellByIdWithCard(cellId);
+    if (!cellWithCard || cellWithCard.card.userId !== user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -33,6 +34,17 @@ export async function POST(
       cellId,
       ...validatedData,
     });
+
+    // Emit activity event if cell has a label
+    if (cellWithCard.label && cellWithCard.label.trim()) {
+      await ActivityService.emitPhotosEvent({
+        actorId: user.id,
+        cardId: cellWithCard.card.id,
+        cellId,
+        cellLabel: cellWithCard.label,
+        photoCount: 1,
+      });
+    }
 
     return NextResponse.json({ image: cellImage }, { status: 201 });
   } catch (error: unknown) {

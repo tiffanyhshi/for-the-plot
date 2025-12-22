@@ -30,8 +30,12 @@ export async function GET(request: NextRequest) {
               select: {
                 id: true,
                 cells: {
-                  where: { completedAt: { not: null } },
-                  select: { id: true },
+                  select: { 
+                    id: true,
+                    index: true,
+                    label: true,
+                    completedAt: true,
+                  },
                 },
               },
             },
@@ -55,8 +59,12 @@ export async function GET(request: NextRequest) {
               select: {
                 id: true,
                 cells: {
-                  where: { completedAt: { not: null } },
-                  select: { id: true },
+                  select: { 
+                    id: true,
+                    index: true,
+                    label: true,
+                    completedAt: true,
+                  },
                 },
               },
             },
@@ -67,22 +75,56 @@ export async function GET(request: NextRequest) {
 
     // Combine and format friends list with card data
     const friends = [
-      ...friendshipsA.map((f) => ({
-        ...f.userB,
-        card: f.userB.bingoCards[0] ? {
-          id: f.userB.bingoCards[0].id,
-          completedCells: f.userB.bingoCards[0].cells.length,
-        } : null,
-        bingoCards: undefined,
-      })),
-      ...friendshipsB.map((f) => ({
-        ...f.userA,
-        card: f.userA.bingoCards[0] ? {
-          id: f.userA.bingoCards[0].id,
-          completedCells: f.userA.bingoCards[0].cells.length,
-        } : null,
-        bingoCards: undefined,
-      })),
+      ...friendshipsA.map((f) => {
+        const card = f.userB.bingoCards[0];
+        if (!card) {
+          return {
+            ...f.userB,
+            card: null,
+            bingoCards: undefined,
+          };
+        }
+        
+        // Exclude FREE space (index 12) from counts
+        const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
+        const filledCells = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
+        const completedCells = cellsWithoutFree.filter(c => c.completedAt).length;
+        
+        return {
+          ...f.userB,
+          card: {
+            id: card.id,
+            filledCells,
+            completedCells,
+          },
+          bingoCards: undefined,
+        };
+      }),
+      ...friendshipsB.map((f) => {
+        const card = f.userA.bingoCards[0];
+        if (!card) {
+          return {
+            ...f.userA,
+            card: null,
+            bingoCards: undefined,
+          };
+        }
+        
+        // Exclude FREE space (index 12) from counts
+        const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
+        const filledCells = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
+        const completedCells = cellsWithoutFree.filter(c => c.completedAt).length;
+        
+        return {
+          ...f.userA,
+          card: {
+            id: card.id,
+            filledCells,
+            completedCells,
+          },
+          bingoCards: undefined,
+        };
+      }),
     ];
 
     return NextResponse.json({ friends });

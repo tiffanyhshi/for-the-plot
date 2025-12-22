@@ -8,8 +8,9 @@ interface BingoCellProps {
   cell: BingoCellType;
   cellColor: CellColor;
   cornerVariant: CornerVariant;
-  onClick: () => void;
+  onClick?: () => void;
   showEditIcon?: boolean;
+  readOnly?: boolean;
 }
 
 export function BingoCell({ 
@@ -18,6 +19,7 @@ export function BingoCell({
   cornerVariant,
   onClick,
   showEditIcon = true,
+  readOnly = false,
 }: BingoCellProps) {
   // Dynamic font sizing based on text length
   const getTextSize = (text: string) => {
@@ -31,15 +33,15 @@ export function BingoCell({
 
   return (
     <div
-      onClick={onClick}
+      onClick={readOnly ? undefined : onClick}
       style={{
         backgroundColor: cellColor.bg,
         borderColor: cellColor.border,
       }}
       className={`relative aspect-square
                  border-[2px] sm:border-[3px] ${cornerVariant} p-2 sm:p-3 md:p-5
-                 hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5
-                 transition-all duration-150 cursor-pointer
+                 ${!readOnly ? 'hover:shadow-lg hover:scale-[1.02] hover:-translate-y-0.5 cursor-pointer' : ''}
+                 transition-all duration-150
                  flex flex-col items-center justify-center group shadow-folk-cell`}
     >
       {/* Background image if present */}
@@ -64,7 +66,7 @@ export function BingoCell({
       )}
 
       {/* DONE stamp for completed goals */}
-      {cell.completedAt && (
+      {!readOnly && cell.completedAt && (
         <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-20 gap-0.5 sm:gap-1 md:gap-2">
           <div 
             className="border-[2px] sm:border-[3px] border-ink rounded-full w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center"
@@ -107,7 +109,7 @@ export function BingoCell({
         </p>
 
         {/* Chunky pencil icon on hover */}
-        {showEditIcon && (
+        {!readOnly && showEditIcon && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
             <div className="bg-ink p-1 sm:p-1.5 rounded-lg border-2 border-ink">
               <Pencil className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-paper" strokeWidth={3} />

@@ -8,9 +8,10 @@ import { useEffect } from "react";
 interface BingoGridProps {
   cardId: string;
   cells: BingoCellType[];
-  onCellClick: (cell: BingoCellType) => void;
+  onCellClick?: (cell: BingoCellType) => void;
   paletteKey?: PaletteKey;
   showEditIcon?: boolean;
+  readOnly?: boolean;
 }
 
 export function BingoGrid({
@@ -19,6 +20,7 @@ export function BingoGrid({
   onCellClick,
   paletteKey = 'option6',
   showEditIcon = true,
+  readOnly = false,
 }: BingoGridProps) {
   // Assign colors deterministically based on cardId and palette
   const cellColors = assignCellColors(cardId, paletteKey);
@@ -44,8 +46,9 @@ export function BingoGrid({
           cell={cell}
           cellColor={cellColors[index]}
           cornerVariant={getCellCornerVariant(cardId, index)}
-          onClick={() => onCellClick(cell)}
+          onClick={onCellClick ? () => onCellClick(cell) : undefined}
           showEditIcon={showEditIcon}
+          readOnly={readOnly}
         />
       ))}
     </div>

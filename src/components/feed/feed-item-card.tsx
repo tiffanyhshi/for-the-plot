@@ -1,0 +1,218 @@
+"use client";
+
+import { useState } from "react";
+import { FeedItem, useAddComment, useToggleReaction } from "@/lib/hooks/use-feed";
+import { MessageCircle, Heart, User } from "lucide-react";
+import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
+
+interface FeedItemCardProps {
+  item: FeedItem;
+}
+
+export function FeedItemCard({ item }: FeedItemCardProps) {
+  const [showAllComments, setShowAllComments] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
+  const [commentBody, setCommentBody] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const addCommentMutation = useAddComment();
+  const toggleReactionMutation = useToggleReaction();
+
+  const handleToggleCongrats = async () => {
+    try {
+      await toggleReactionMutation.mutateAsync(item.id);
+    } catch (error) {
+      console.error("Error toggling reaction:", error);
+      toast.error("Failed to react");
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentBody.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await addCommentMutation.mutateAsync({
+        feedItemId: item.id,
+        body: commentBody.trim(),
+      });
+      setCommentBody("");
+      setShowComposer(false);
+      toast.success("Comment added!");
+    } catch (error) {
+      console.error("Error adding comment:", error);
+      toast.error("Failed to add comment");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmitComment(e);
+    }
+  };
+
+  const commentsToShow = showAllComments ? item.comments : item.comments.slice(0, 2);
+  const hasMoreComments = item.commentCount > 2 && !showAllComments;
+
+  return (
+    <div className="bg-paper border-[3px] border-ink rounded-[20px] p-4 sm:p-6 shadow-folk-button">
+      {/* Header */}
+      <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
+        {/* Avatar */}
+        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
+          {item.actor.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.actor.image}
+              alt={item.actor.username || "User"}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <User className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          {/* Header line */}
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="font-black text-base sm:text-lg lowercase text-ink">
+              @{item.actor.username || "user"}
+            </span>
+            <span className="font-bold text-sm sm:text-base lowercase text-ink/70">
+              {item.summary}
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-ink/50">
+              · {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
+            </span>
+          </div>
+
+          {/* Goal badges */}
+          {item.metadata && typeof item.metadata === 'object' && (
+            <>
+              {/* Single goal badge */}
+              {'cellLabel' in item.metadata && (
+                <div className="mt-2">
+                  <span 
+                    className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
+                    style={{ backgroundColor: '#F4B83F', color: '#121313' }}
+                  >
+                    {String(item.metadata.cellLabel)}
+                  </span>
+                </div>
+              )}
+              
+              {/* Multiple goal badges */}
+              {'cellLabels' in item.metadata && Array.isArray(item.metadata.cellLabels) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.metadata.cellLabels.map((label, index) => (
+                    <span 
+                      key={index}
+                      className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
+                      style={{ backgroundColor: '#F4B83F', color: '#121313' }}
+                    >
+                      {String(label)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pl-[52px] sm:pl-[64px]">
+        <button
+          onClick={handleToggleCongrats}
+          disabled={toggleReactionMutation.isPending}
+          className={`flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink transition-colors ${
+            item.viewerHasCongratulated
+              ? "bg-[#E54B01] text-paper"
+              : "bg-white text-ink hover:bg-paper"
+          }`}
+        >
+          <Heart
+            className="w-3 h-3 sm:w-4 sm:h-4"
+            strokeWidth={3}
+            fill={item.viewerHasCongratulated ? "currentColor" : "none"}
+          />
+          congrats
+          {item.congratsCount > 0 && ` (${item.congratsCount})`}
+        </button>
+
+        <button
+          onClick={() => setShowComposer(!showComposer)}
+          className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink bg-white text-ink hover:bg-paper transition-colors"
+        >
+          <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
+          comment
+          {item.commentCount > 0 && ` (${item.commentCount})`}
+        </button>
+      </div>
+
+      {/* Comments */}
+      {item.comments.length > 0 && (
+        <div className="pl-[52px] sm:pl-[64px] space-y-2 sm:space-y-3">
+          {commentsToShow.map((comment) => (
+            <div key={comment.id} className="text-sm sm:text-base">
+              <span className="font-black lowercase text-ink">
+                @{comment.author.username || "user"}
+              </span>{" "}
+              <span className="font-bold lowercase text-ink/80">
+                {comment.body}
+              </span>
+              <span className="text-xs font-bold text-ink/50 ml-2">
+                {formatDistanceToNow(new Date(comment.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
+            </div>
+          ))}
+
+          {hasMoreComments && (
+            <button
+              onClick={() => setShowAllComments(true)}
+              className="text-xs sm:text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors"
+            >
+              view all {item.commentCount} comments
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Comment composer */}
+      {showComposer && (
+        <form onSubmit={handleSubmitComment} className="pl-[52px] sm:pl-[64px] mt-3 sm:mt-4">
+          <textarea
+            value={commentBody}
+            onChange={(e) => setCommentBody(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="add a comment..."
+            rows={2}
+            maxLength={500}
+            className="w-full rounded-[12px] border-[2px] border-[#BC94AF] px-3 py-2 text-sm sm:text-base font-bold lowercase text-ink placeholder:text-ink/40 focus:outline-none focus:border-[#F4B83F] resize-none"
+          />
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-xs font-bold text-ink/50">
+              enter to submit · shift+enter for new line
+            </span>
+            <button
+              type="submit"
+              disabled={!commentBody.trim() || isSubmitting}
+              className="text-xs sm:text-sm font-black uppercase px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? "posting..." : "post"}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+

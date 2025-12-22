@@ -20,6 +20,7 @@ import { SignInModal } from "@/components/auth/sign-in-modal";
 import { SetUsernameModal } from "@/components/bingo/set-username-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { BingoInstructions } from "@/components/bingo/bingo-instructions";
+import { BingoTabs } from "@/components/bingo/bingo-tabs";
 import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -168,19 +169,63 @@ export default function BingoPage() {
 
           {/* Header with title and instructions */}
           <BingoPageHeader />
+          
+          {/* Tabs */}
+          <BingoTabs />
+          
           <BingoInstructions />
+
+          {/* Inspiration Teaser */}
+          <div className="text-center mb-6 md:mb-8 pt-4">
+            <Link
+              href="/public-bingo-cards"
+              className="text-xs sm:text-sm font-black lowercase text-ink hover:underline inline-flex items-center gap-1.5"
+            >
+              feeling stuck? check out some inspo here →
+              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="#F4B83F">
+                <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+              </svg>
+            </Link>
+          </div>
 
           {/* Bingo Grid - Whimsical Charm Palette */}
           <div>
-            <h3 className="text-2xl font-black uppercase text-paper text-center mb-6 tracking-tight">
+            <h3 className="text-2xl font-black uppercase text-paper text-center mb-2 tracking-tight">
               2026 Bingo
             </h3>
+            
             <BingoGrid
               cardId={card.id}
               cells={card.cells}
               onCellClick={setSelectedCell}
               paletteKey="option6"
             />
+               {(() => {
+              // Calculate stats (excluding FREE space at index 12)
+              const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
+              const goalsSet = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
+              const goalsOpen = goalsSet - cellsWithoutFree.filter(c => c.completedAt).length;
+              const allSet = goalsSet === 24;
+              
+              return (
+                <div className="text-center mt-6">
+                  {!allSet ? (
+                    <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
+                      <span className="font-black" style={{ color: "#E54B01" }}>{goalsSet}</span> goals set · <span className="font-black" style={{ color: "#E54B01" }}>{24 - goalsSet}</span> open slots
+                    </p>
+                  ) : (
+                    <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
+                      <span className="font-black" style={{ color: "#E54B01" }}>{goalsSet}</span> goals · <span className="font-black" style={{ color: "#E54B01" }}>{goalsOpen}</span> in progress
+                    </p>
+                  )}
+                  {goalsSet < 24 && (
+                    <p className="text-xs sm:text-sm font-bold lowercase text-paper/60 mt-1" style={{ color: "#C0BFCD" }}>
+                      (psst... no need to hit 24 goals. fill from the center out.)
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Footer decoration - Whimsical Charm colors */}
@@ -244,14 +289,24 @@ export default function BingoPage() {
                       </p>
                     </div>
                   </div>
-                  {friend.card && (
-                    <div className="text-sm font-bold lowercase text-ink/70">
-                      <span className="font-black text-[#E54B01]">
-                        {friend.card.completedCells}
-                      </span>{" "}
-                      / 25 completed
-                    </div>
-                  )}
+                  {friend.card && (() => {
+                    // Calculate friend's goals (excluding FREE space)
+                    const goalsSet = friend.card.filledCells; // Non-empty labels
+                    const completed = friend.card.completedCells;
+                    
+                    return (
+                      <div className="text-sm font-bold lowercase text-ink/70">
+                        {goalsSet > 0 ? (
+                          <>
+                            <span className="font-black text-[#E54B01]">{goalsSet}</span> goals ·{" "}
+                            <span className="font-black text-[#F4B83F]">{completed}</span> done
+                          </>
+                        ) : (
+                          <span className="text-ink/50">hasn&rsquo;t started yet</span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </Link>
               ))}
             </div>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { updateCellSchema } from "@/lib/validations/bingo";
+import { ActivityService } from "@/lib/services/activity.service";
 
 /**
  * PATCH /api/v1/bingo/cells/[cellId]
@@ -39,14 +40,25 @@ export async function PATCH(
       );
     }
 
-    // Get the cell to check if it's the free space
-    const cell = await BingoRepository.findCellById(cellId);
-    if (cell?.index === 12) {
+    // Get the cell to check if it's the free space AND to track changes
+    const cellWithCard = await BingoRepository.findCellByIdWithCard(cellId);
+    if (!cellWithCard) {
+      return NextResponse.json(
+        { error: "Cell not found" },
+        { status: 404 },
+      );
+    }
+    
+    if (cellWithCard.index === 12) {
       return NextResponse.json(
         { error: "Cannot edit the free space" },
         { status: 403 },
       );
     }
+
+    // Track original state for activity detection
+    const originalLabel = cellWithCard.label;
+    const originalCompletedAt = cellWithCard.completedAt;
 
     // Transform data for repository (convert ISO string to Date if present)
     const updates: {
@@ -69,6 +81,33 @@ export async function PATCH(
       cellId,
       updates,
     );
+
+    // Emit activity events based on what changed
+    const labelChanged = updates.label !== undefined && updates.label !== originalLabel;
+    const completedNow = !originalCompletedAt && updatedCell.completedAt;
+
+    // Only emit events if label is not empty (meaningful goal)
+    if (updatedCell.label && updatedCell.label.trim()) {
+      // Emit goal added/edited event
+      if (labelChanged) {
+        await ActivityService.emitGoalEvent({
+          actorId: user.id,
+          cardId: cellWithCard.card.id,
+          cellId: updatedCell.id,
+          cellLabel: updatedCell.label,
+        });
+      }
+
+      // Emit completion event (separate from label changes)
+      if (completedNow) {
+        await ActivityService.emitCompletedEvent({
+          actorId: user.id,
+          cardId: cellWithCard.card.id,
+          cellId: updatedCell.id,
+          cellLabel: updatedCell.label,
+        });
+      }
+    }
 
     return NextResponse.json({
       cell: {
