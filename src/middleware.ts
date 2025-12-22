@@ -1,8 +1,14 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 export default withAuth(
-  function middleware() {
+  function middleware(req: NextRequest) {
+    // Redirect root path to /your-bingo
+    if (req.nextUrl.pathname === "/") {
+      return NextResponse.redirect(new URL("/your-bingo", req.url));
+    }
+    
     // Let components handle authentication UI instead of redirecting
     return NextResponse.next();
   },
@@ -17,5 +23,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/protected/:path*"],
+  matcher: ["/", "/protected/:path*"],
 };

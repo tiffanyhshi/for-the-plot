@@ -10,7 +10,7 @@ export function BingoInstructions() {
             <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
           </svg>
           <p className="text-sm sm:text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
-            drop in 25 <span className="font-black italic">short</span> goals.
+            drop in 24 <span className="font-black italic">short</span> goals.
             keep it short + sweet.
           </p>
         </div>

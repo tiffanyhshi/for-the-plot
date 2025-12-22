@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-
 export default function HomePage() {
-  redirect("/your-bingo");
+  // This page should never render as middleware redirects to /your-bingo
+  return null;
 }
 
