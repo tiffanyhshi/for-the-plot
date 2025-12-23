@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSession, signIn as nextAuthSignIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   authService,
@@ -59,6 +59,7 @@ export const useAuth = (): UseAuthReturn => {
       // For web, loading state is managed by NextAuth
       setIsLoading(nextAuthStatus === "loading");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array to run only once on mount
 
   // Update loading state for web when NextAuth status changes
@@ -83,20 +84,11 @@ export const useAuth = (): UseAuthReturn => {
       const result = await authService.signIn(provider);
 
       if (result.success && isCapacitor && result.user) {
-        console.log("✅ useAuth: Sign-in successful, updating user state");
-        console.log("🎯 About to call setCapacitorUser with:", {
-          email: result.user.email,
-          id: result.user.id,
-        });
         setCapacitorUser(result.user);
-        console.log("🎯 Called setCapacitorUser");
-
         // Invalidate all user-related queries to refresh data
-        console.log("🔄 Invalidating React Query caches...");
         queryClient.invalidateQueries({ queryKey: ["user-profile"] });
         queryClient.invalidateQueries({ queryKey: ["alignment"] });
         queryClient.invalidateQueries({ queryKey: ["group"] });
-        console.log("✅ Query caches invalidated");
       } else if (!result.success && result.error) {
         setError(result.error);
       }
@@ -120,20 +112,14 @@ export const useAuth = (): UseAuthReturn => {
     setError(null);
 
     try {
-      console.log("🔄 useAuth: Starting sign out...");
       await authService.signOut();
 
       if (isCapacitor) {
-        console.log("📱 useAuth: Clearing Capacitor user state...");
         setCapacitorUser(null);
       }
 
-      console.log("✅ useAuth: Sign out completed successfully");
-
       // Clear all React Query caches
-      console.log("🔄 Clearing React Query caches...");
       queryClient.clear();
-      console.log("✅ Query caches cleared");
 
       // Redirect to specified URL
       if (typeof window !== "undefined") {

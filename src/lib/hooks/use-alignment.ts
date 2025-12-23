@@ -94,14 +94,9 @@ export function useSubmitAlignment() {
 
   return useMutation({
     mutationFn: ({ x, y }: { x: number; y: number }) => {
-      console.log("🚀 useSubmitAlignment: Mutation triggered with:", { x, y });
-      console.log(
-        "🚀 useSubmitAlignment: About to call alignmentApi.submitAlignment",
-      );
       return alignmentApi.submitAlignment(x, y);
     },
-    onSuccess: (data) => {
-      console.log("✅ useSubmitAlignment: Mutation success:", data);
+    onSuccess: () => {
       toast.success("Alignment submitted! 🎯");
       // Invalidate and refetch related queries
       queryClient.invalidateQueries({ queryKey: ["alignment"] });

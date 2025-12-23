@@ -90,12 +90,23 @@ export async function PATCH(
     if (updatedCell.label && updatedCell.label.trim()) {
       // Emit goal added/edited event
       if (labelChanged) {
-        await ActivityService.emitGoalEvent({
-          actorId: user.id,
-          cardId: cellWithCard.card.id,
-          cellId: updatedCell.id,
-          cellLabel: updatedCell.label,
-        });
+        const isNewGoal = !originalLabel || originalLabel.trim() === '';
+        
+        if (isNewGoal) {
+          await ActivityService.emitGoalAddedEvent({
+            actorId: user.id,
+            cardId: cellWithCard.card.id,
+            cellId: updatedCell.id,
+            cellLabel: updatedCell.label,
+          });
+        } else {
+          await ActivityService.emitGoalEditedEvent({
+            actorId: user.id,
+            cardId: cellWithCard.card.id,
+            cellId: updatedCell.id,
+            cellLabel: updatedCell.label,
+          });
+        }
       }
 
       // Emit completion event (separate from label changes)

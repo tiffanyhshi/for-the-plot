@@ -270,7 +270,8 @@ enum ActivityEntityType {
 }
 
 enum ActivityEventType {
-  GOAL_ADDED_OR_EDITED
+  GOAL_ADDED
+  GOAL_EDITED
   PHOTOS_ADDED
   COMPLETED
 }

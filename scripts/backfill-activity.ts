@@ -32,7 +32,7 @@ async function backfillActivity() {
         entityId: string;
         cardId: string;
         cellId: string | null;
-        type: "GOAL_ADDED_OR_EDITED" | "PHOTOS_ADDED" | "COMPLETED";
+        type: "GOAL_ADDED" | "GOAL_EDITED" | "PHOTOS_ADDED" | "COMPLETED";
         metadata: any;
         createdAt: Date;
       }> = [];
@@ -47,7 +47,7 @@ async function backfillActivity() {
         // Skip empty cells
         if (!cell.label || cell.label.trim().length === 0) continue;
 
-        // GOAL_ADDED_OR_EDITED event
+        // GOAL_ADDED event
         // Group by 6-hour window
         const goalTimeWindow = new Date(cell.createdAt);
         goalTimeWindow.setHours(Math.floor(goalTimeWindow.getHours() / 6) * 6, 0, 0, 0);
@@ -111,7 +111,7 @@ async function backfillActivity() {
         }
       }
 
-      // Create aggregated GOAL_ADDED_OR_EDITED events
+      // Create aggregated GOAL_ADDED events
       for (const [time, cells] of cellsByTime.entries()) {
         const firstCell = cells[0];
         events.push({
@@ -120,7 +120,7 @@ async function backfillActivity() {
           entityId: cells.length === 1 ? cells[0].id : card.id,
           cardId: card.id,
           cellId: cells.length === 1 ? cells[0].id : null,
-          type: "GOAL_ADDED_OR_EDITED",
+          type: "GOAL_ADDED",
           metadata: {
             count: cells.length,
             cellLabels: cells.map(c => c.label),
@@ -142,13 +142,13 @@ async function backfillActivity() {
       }
 
       // Now aggregate events into FeedItems
-      // Group events by type and time window (6 hours)
+      // Group events by type and time window (10 minutes)
       const feedItemGroups = new Map<string, typeof events>();
       
       for (const event of events) {
-        // Create a key for grouping: actorId_type_6hourWindow
+        // Create a key for grouping: actorId_type_10minWindow
         const windowStart = new Date(event.createdAt);
-        windowStart.setHours(Math.floor(windowStart.getHours() / 6) * 6, 0, 0, 0);
+        windowStart.setMinutes(Math.floor(windowStart.getMinutes() / 10) * 10, 0, 0);
         const key = `${event.actorId}_${event.type}_${windowStart.toISOString()}`;
         
         if (!feedItemGroups.has(key)) {
@@ -166,19 +166,20 @@ async function backfillActivity() {
         let metadata: any = {};
         let totalCount = 1;
 
-        if (firstEvent.type === "GOAL_ADDED_OR_EDITED") {
+        if (firstEvent.type === "GOAL_ADDED" || firstEvent.type === "GOAL_EDITED") {
           totalCount = groupEvents.reduce((sum, e) => sum + (e.metadata.count || 1), 0);
           const allCellLabels = groupEvents.flatMap(e => e.metadata.cellLabels || [e.metadata.cellLabel]);
+          const actionVerb = firstEvent.type === "GOAL_ADDED" ? "added" : "edited";
           
           if (totalCount === 1) {
-            summary = `added 1 goal`;
+            summary = `${actionVerb} 1 goal`;
             metadata = {
               count: 1,
               cellLabel: allCellLabels[0],
               cellId: groupEvents[0].metadata.cellId,
             };
           } else {
-            summary = `added ${totalCount} goals`;
+            summary = `${actionVerb} ${totalCount} goals`;
             metadata = {
               count: totalCount,
               cellLabels: allCellLabels,
@@ -217,26 +218,21 @@ async function backfillActivity() {
         }
 
         const windowStart = new Date(firstEvent.createdAt);
-        windowStart.setHours(Math.floor(windowStart.getHours() / 6) * 6, 0, 0, 0);
+        windowStart.setMinutes(Math.floor(windowStart.getMinutes() / 10) * 10, 0, 0);
         
         const windowEnd = new Date(lastEvent.createdAt);
-        windowEnd.setHours(Math.floor(windowEnd.getHours() / 6) * 6 + 6, 0, 0, 0);
+        windowEnd.setMinutes(Math.floor(windowEnd.getMinutes() / 10) * 10 + 10, 0, 0);
 
-        // Determine entity type based on count
+        // Determine entity type based on event type
         let entityType = firstEvent.entityType;
         let entityId = firstEvent.entityId;
         let cellId = firstEvent.cellId;
         
-        if (firstEvent.type === "GOAL_ADDED_OR_EDITED") {
-          if (totalCount === 1) {
-            entityType = "CELL";
-            entityId = groupEvents[0].metadata.cellId as string;
-            cellId = groupEvents[0].metadata.cellId as string;
-          } else {
-            entityType = "CARD";
-            entityId = firstEvent.cardId;
-            cellId = null;
-          }
+        if (firstEvent.type === "GOAL_ADDED" || firstEvent.type === "GOAL_EDITED") {
+          // All goal events use CARD as entityType for proper aggregation
+          entityType = "CARD";
+          entityId = firstEvent.cardId;
+          cellId = totalCount === 1 ? (groupEvents[0].metadata.cellId as string) : null;
         }
 
         await prisma.feedItem.create({

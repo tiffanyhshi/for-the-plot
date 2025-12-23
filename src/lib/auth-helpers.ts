@@ -20,7 +20,6 @@ export async function getAuthenticatedUser(
     // Try NextAuth session first (for web)
     const session = await getServerSession(authOptions);
     if (session?.user?.email) {
-      console.log("🌐 NextAuth session found");
       return {
         id: session.user.id,
         email: session.user.email,

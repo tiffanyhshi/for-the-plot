@@ -34,12 +34,6 @@ export class SessionRepository {
    * Create a new session
    */
   static async createSession(data: SessionData): Promise<SessionInfo> {
-    console.log("📝 Creating new session:", {
-      userId: data.userId,
-      platform: data.platform,
-      hasDeviceInfo: !!data.deviceInfo,
-    });
-
     const session = await prisma.userSession.create({
       data: {
         userId: data.userId,
@@ -54,7 +48,6 @@ export class SessionRepository {
       },
     });
 
-    console.log("✅ Session created successfully:", session.id);
     return session;
   }
 
@@ -104,36 +97,26 @@ export class SessionRepository {
    * Invalidate a specific session
    */
   static async invalidateSession(sessionToken: string): Promise<void> {
-    console.log("❌ Invalidating session:", sessionToken);
-
     await prisma.userSession.update({
       where: { sessionToken },
       data: { isActive: false },
     });
-
-    console.log("✅ Session invalidated successfully");
   }
 
   /**
    * Invalidate all sessions for a user
    */
   static async invalidateAllUserSessions(userId: string): Promise<void> {
-    console.log("❌ Invalidating all sessions for user:", userId);
-
-    const result = await prisma.userSession.updateMany({
+    await prisma.userSession.updateMany({
       where: { userId, isActive: true },
       data: { isActive: false },
     });
-
-    console.log(`✅ Invalidated ${result.count} sessions`);
   }
 
   /**
    * Clean up expired sessions
    */
   static async cleanupExpiredSessions(): Promise<number> {
-    console.log("🧹 Cleaning up expired sessions...");
-
     const result = await prisma.userSession.updateMany({
       where: {
         isActive: true,
@@ -142,7 +125,6 @@ export class SessionRepository {
       data: { isActive: false },
     });
 
-    console.log(`✅ Cleaned up ${result.count} expired sessions`);
     return result.count;
   }
 
@@ -153,8 +135,6 @@ export class SessionRepository {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    console.log("🗑️ Deleting old inactive sessions...");
-
     const result = await prisma.userSession.deleteMany({
       where: {
         isActive: false,
@@ -162,7 +142,6 @@ export class SessionRepository {
       },
     });
 
-    console.log(`✅ Deleted ${result.count} old sessions`);
     return result.count;
   }
 

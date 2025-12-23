@@ -1,7 +1,7 @@
 import { prisma } from "../db";
 import { ActivityEntityType, ActivityEventType } from "@prisma/client";
 
-const AGGREGATION_WINDOW_MINUTES = 60; // 1 hour
+const AGGREGATION_WINDOW_MINUTES = 10; // 10 minutes
 
 interface EmitGoalEventParams {
   actorId: string;
@@ -27,10 +27,10 @@ interface EmitCompletedEventParams {
 
 export class ActivityService {
   /**
-   * Emit a GOAL_ADDED_OR_EDITED event
-   * Aggregates with other goal events on the same card within 10 minutes
+   * Emit a GOAL_ADDED event
+   * Aggregates with other GOAL_ADDED events on the same card within 10 minutes
    */
-  static async emitGoalEvent(params: EmitGoalEventParams): Promise<void> {
+  static async emitGoalAddedEvent(params: EmitGoalEventParams): Promise<void> {
     const { actorId, cardId, cellId, cellLabel } = params;
     
     // Create activity event
@@ -41,7 +41,7 @@ export class ActivityService {
         entityId: cardId,
         cardId,
         cellId,
-        type: ActivityEventType.GOAL_ADDED_OR_EDITED,
+        type: ActivityEventType.GOAL_ADDED,
         metadata: {
           count: 1,
           cellId,
@@ -58,7 +58,7 @@ export class ActivityService {
         actorId,
         entityType: ActivityEntityType.CARD,
         entityId: cardId,
-        type: ActivityEventType.GOAL_ADDED_OR_EDITED,
+        type: ActivityEventType.GOAL_ADDED,
         windowEnd: {
           gte: windowStart,
         },
@@ -70,9 +70,17 @@ export class ActivityService {
     
     if (existingItem) {
       // Aggregate: increment count and update window
-      const metadata = existingItem.metadata as { count: number; cellLabels?: string[] } || { count: 0, cellLabels: [] };
+      const metadata = existingItem.metadata as { count: number; cellLabel?: string; cellLabels?: string[] } || { count: 0 };
       const newCount = (metadata.count || 0) + 1;
-      const cellLabels = [...(metadata.cellLabels || []), cellLabel];
+      
+      // Build cellLabels array - handle both singular cellLabel and plural cellLabels
+      let existingLabels: string[] = [];
+      if (metadata.cellLabels && Array.isArray(metadata.cellLabels)) {
+        existingLabels = metadata.cellLabels;
+      } else if (metadata.cellLabel) {
+        existingLabels = [metadata.cellLabel];
+      }
+      const cellLabels = [...existingLabels, cellLabel];
       
       await prisma.feedItem.update({
         where: { id: existingItem.id },
@@ -88,12 +96,96 @@ export class ActivityService {
       await prisma.feedItem.create({
         data: {
           actorId,
-          entityType: ActivityEntityType.CELL,
-          entityId: cellId,
+          entityType: ActivityEntityType.CARD,
+          entityId: cardId,
           cardId,
           cellId,
-          type: ActivityEventType.GOAL_ADDED_OR_EDITED,
+          type: ActivityEventType.GOAL_ADDED,
           summary: 'added 1 goal',
+          metadata: { count: 1, cellLabel, cellId },
+          windowStart: now,
+          windowEnd: now,
+        },
+      });
+    }
+  }
+  
+  /**
+   * Emit a GOAL_EDITED event
+   * Aggregates with other GOAL_EDITED events on the same card within 10 minutes
+   */
+  static async emitGoalEditedEvent(params: EmitGoalEventParams): Promise<void> {
+    const { actorId, cardId, cellId, cellLabel } = params;
+    
+    // Create activity event
+    await prisma.activityEvent.create({
+      data: {
+        actorId,
+        entityType: ActivityEntityType.CARD,
+        entityId: cardId,
+        cardId,
+        cellId,
+        type: ActivityEventType.GOAL_EDITED,
+        metadata: {
+          count: 1,
+          cellId,
+          cellLabel,
+        },
+      },
+    });
+    
+    // Try to find existing feed item to aggregate with
+    const windowStart = new Date(Date.now() - AGGREGATION_WINDOW_MINUTES * 60 * 1000);
+    
+    const existingItem = await prisma.feedItem.findFirst({
+      where: {
+        actorId,
+        entityType: ActivityEntityType.CARD,
+        entityId: cardId,
+        type: ActivityEventType.GOAL_EDITED,
+        windowEnd: {
+          gte: windowStart,
+        },
+      },
+      orderBy: {
+        windowEnd: 'desc',
+      },
+    });
+    
+    if (existingItem) {
+      // Aggregate: increment count and update window
+      const metadata = existingItem.metadata as { count: number; cellLabel?: string; cellLabels?: string[] } || { count: 0 };
+      const newCount = (metadata.count || 0) + 1;
+      
+      // Build cellLabels array - handle both singular cellLabel and plural cellLabels
+      let existingLabels: string[] = [];
+      if (metadata.cellLabels && Array.isArray(metadata.cellLabels)) {
+        existingLabels = metadata.cellLabels;
+      } else if (metadata.cellLabel) {
+        existingLabels = [metadata.cellLabel];
+      }
+      const cellLabels = [...existingLabels, cellLabel];
+      
+      await prisma.feedItem.update({
+        where: { id: existingItem.id },
+        data: {
+          summary: `edited ${newCount} ${newCount === 1 ? 'goal' : 'goals'}`,
+          metadata: { count: newCount, cellLabels },
+          windowEnd: new Date(),
+        },
+      });
+    } else {
+      // Create new feed item
+      const now = new Date();
+      await prisma.feedItem.create({
+        data: {
+          actorId,
+          entityType: ActivityEntityType.CARD,
+          entityId: cardId,
+          cardId,
+          cellId,
+          type: ActivityEventType.GOAL_EDITED,
+          summary: 'edited 1 goal',
           metadata: { count: 1, cellLabel, cellId },
           windowStart: now,
           windowEnd: now,

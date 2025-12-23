@@ -67,8 +67,6 @@ class AuthService {
   private async signInWithCapacitor(
     provider: AuthProvider,
   ): Promise<AuthResult> {
-    console.log(`🔄 Capacitor sign-in started with provider: ${provider}`);
-
     try {
       let idToken: string;
       let authData: {
@@ -86,10 +84,6 @@ class AuthService {
       };
 
       if (provider === "google") {
-        console.log("📱 Using Google OAuth for iOS");
-        console.log(
-          `🆔 iOS Client ID: ${process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID?.slice(-20)}`,
-        );
         // Sign in with Google using Capacitor plugin
         const result = await GoogleAuth.signIn();
 
@@ -140,20 +134,9 @@ class AuthService {
       }
 
       if (data.success && data.user) {
-        console.log("✅ Login successful, storing user data:", {
-          userId: data.user.id,
-          email: data.user.email,
-          hasToken: !!data.sessionToken,
-        });
-
         // Store user data and session token in localStorage for persistence
         localStorage.setItem("capacitor-user", JSON.stringify(data.user));
         localStorage.setItem("capacitor-session-token", data.sessionToken);
-
-        console.log("💾 Stored in localStorage:", {
-          user: localStorage.getItem("capacitor-user") ? "✅" : "❌",
-          token: localStorage.getItem("capacitor-session-token") ? "✅" : "❌",
-        });
 
         return {
           success: true,
@@ -196,13 +179,10 @@ class AuthService {
 
     try {
       if (this.isCapacitor) {
-        console.log("📱 Using Capacitor sign out");
         await this.signOutCapacitor();
       } else {
-        console.log("🌐 Using NextAuth sign out");
         await this.signOutNextAuth();
       }
-      console.log("✅ Sign out completed successfully");
     } catch (error) {
       console.error("❌ Sign out error:", error);
       throw error; // Re-throw so the UI can handle it
@@ -211,18 +191,13 @@ class AuthService {
 
   private async signOutCapacitor(): Promise<void> {
     try {
-      console.log("📱 Step 1: Signing out from Google Auth...");
       // Sign out from Google
       await GoogleAuth.signOut();
-      console.log("✅ Google Auth sign out successful");
 
-      console.log("📱 Step 2: Clearing localStorage...");
       // Clear local storage
       localStorage.removeItem("capacitor-user");
       localStorage.removeItem("capacitor-session-token");
-      console.log("✅ localStorage cleared");
 
-      console.log("📱 Step 3: Calling logout endpoint...");
       // Call logout endpoint to clear server-side session
       const response = await fetch("/api/logout", {
         method: "POST",
@@ -234,13 +209,10 @@ class AuthService {
           "⚠️ Logout endpoint returned non-OK status:",
           response.status,
         );
-      } else {
-        console.log("✅ Server-side logout successful");
       }
     } catch (error) {
       console.error("❌ Capacitor sign out error:", error);
       // Still clear local storage even if Google sign out fails
-      console.log("🧹 Force clearing localStorage due to error...");
       localStorage.removeItem("capacitor-user");
       localStorage.removeItem("capacitor-session-token");
       throw error; // Re-throw to let the caller handle it
@@ -258,13 +230,7 @@ class AuthService {
 
     try {
       const storedUser = localStorage.getItem("capacitor-user");
-      const user = storedUser ? JSON.parse(storedUser) : null;
-      console.log("🔍 Getting stored user:", {
-        hasStoredData: !!storedUser,
-        userId: user?.id,
-        isCapacitor: this.isCapacitor,
-      });
-      return user;
+      return storedUser ? JSON.parse(storedUser) : null;
     } catch (error) {
       console.error("Failed to get stored user:", error);
       return null;
@@ -278,10 +244,6 @@ class AuthService {
 
     try {
       localStorage.setItem("capacitor-user", JSON.stringify(user));
-      console.log("✅ Updated stored user:", {
-        userId: user.id,
-        name: user.name,
-      });
     } catch (error) {
       console.error("Failed to update stored user:", error);
     }
