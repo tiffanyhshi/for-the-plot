@@ -41,10 +41,17 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
+    
+    console.log(`[Profile Update] User ${user.id} (${user.email}) attempting update:`, {
+      requestedUsername: body.username,
+      hasImage: !!body.image,
+      isProfilePublic: body.isProfilePublic,
+    });
 
     // Validate request body
     const validation = updateProfileSchema.safeParse(body);
     if (!validation.success) {
+      console.log(`[Profile Update] Validation failed for user ${user.id}:`, validation.error.issues);
       return NextResponse.json(
         { error: "Invalid request data", details: validation.error.issues },
         { status: 400 },
@@ -53,16 +60,21 @@ export async function PATCH(request: NextRequest) {
 
     // Check username uniqueness if username is being updated
     if (validation.data.username) {
+      console.log(`[Profile Update] Checking uniqueness for username: "${validation.data.username}"`);
+      
       const existingUser = await prisma.user.findUnique({
         where: { username: validation.data.username },
       });
 
       if (existingUser && existingUser.id !== user.id) {
+        console.log(`[Profile Update] Username "${validation.data.username}" already taken by user ${existingUser.id}`);
         return NextResponse.json(
           { error: "Username already taken" },
           { status: 400 },
         );
       }
+      
+      console.log(`[Profile Update] Username "${validation.data.username}" is available`);
     }
 
     // Update user in database
@@ -74,6 +86,8 @@ export async function PATCH(request: NextRequest) {
         isProfilePublic: validation.data.isProfilePublic,
       },
     });
+    
+    console.log(`[Profile Update] Successfully updated user ${user.id}. New username: "${updatedUser.username}"`);
 
     return NextResponse.json({
       user: {

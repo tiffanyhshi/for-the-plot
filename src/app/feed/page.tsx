@@ -6,6 +6,7 @@ import { useFeed } from "@/lib/hooks/use-feed";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
+import { FriendSuggestionsCarousel } from "@/components/feed/friend-suggestions-carousel";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
 import { Loader2 } from "lucide-react";
 
@@ -79,9 +80,24 @@ export default function FeedPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {feedItems.map((item) => (
-              <FeedItemCard key={item.id} item={item} />
+            {feedItems.map((item, index) => (
+              <div key={item.id}>
+                <FeedItemCard item={item} />
+                {/* Show friend suggestions after 6th item if there are 8+ items */}
+                {index === 5 && feedItems.length >= 8 && (
+                  <div className="my-4">
+                    <FriendSuggestionsCarousel />
+                  </div>
+                )}
+              </div>
             ))}
+
+            {/* Show friend suggestions at bottom if fewer than 8 items */}
+            {feedItems.length < 8 && feedItems.length > 0 && (
+              <div className="mt-4">
+                <FriendSuggestionsCarousel />
+              </div>
+            )}
 
             {/* Load more button */}
             {hasNextPage && (

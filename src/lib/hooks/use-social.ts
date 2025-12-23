@@ -12,6 +12,14 @@ export interface Friend {
   } | null;
 }
 
+export interface FriendSuggestion {
+  id: string;
+  username: string | null;
+  name: string | null;
+  image: string | null;
+  mutualFriendsCount: number;
+}
+
 interface FriendRequest {
   id: string;
   fromUserId: string;
@@ -139,6 +147,25 @@ export function useDenyFriendRequest() {
     onSuccess: () => {
       // Invalidate friend requests to update the list
       queryClient.invalidateQueries({ queryKey: ["social", "friend-requests"] });
+    },
+  });
+}
+
+/**
+ * Get friend suggestions based on mutual friends
+ */
+export function useFriendSuggestions() {
+  return useQuery({
+    queryKey: ["social", "friend-suggestions"],
+    queryFn: async () => {
+      const response = await fetch("/api/social/suggestions");
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch friend suggestions");
+      }
+
+      const data = await response.json();
+      return data.suggestions as FriendSuggestion[];
     },
   });
 }

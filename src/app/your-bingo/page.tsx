@@ -21,6 +21,7 @@ import { SetUsernameModal } from "@/components/bingo/set-username-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { BingoInstructions } from "@/components/bingo/bingo-instructions";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
+import { FriendSuggestionsList } from "@/components/bingo/friend-suggestions-list";
 import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -309,6 +310,9 @@ export default function BingoPage() {
                 </Link>
               ))}
             </div>
+            
+            {/* Friend Suggestions */}
+            <FriendSuggestionsList />
           </div>
         )}
       </div>
