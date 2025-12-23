@@ -45,7 +45,7 @@ export function ShareButton({ username }: ShareButtonProps) {
     <Button
       onClick={handleShare}
       size="lg"
-      className="text-paper font-black text-base sm:text-lg md:text-xl uppercase tracking-wide px-8 sm:px-12 py-5 sm:py-7 rounded-full 
+      className="text-white font-black text-base sm:text-lg md:text-xl uppercase tracking-wide px-8 sm:px-12 py-5 sm:py-7 rounded-full 
                  border-[3px] border-ink hover:scale-105
                  transition-all duration-150 
                  active:scale-95 active:translate-y-[2px] shadow-folk-button"
