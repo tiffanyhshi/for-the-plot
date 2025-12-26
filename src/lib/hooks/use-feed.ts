@@ -43,7 +43,9 @@ export function useFeed() {
         url.searchParams.set("cursor", pageParam);
       }
 
-      const response = await fetch(url.toString());
+      const response = await fetch(url.toString(), {
+        credentials: "include",
+      });
       if (!response.ok) {
         throw new Error("Failed to fetch feed");
       }
@@ -63,16 +65,11 @@ export function useAddComment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      feedItemId,
-      body,
-    }: {
-      feedItemId: string;
-      body: string;
-    }) => {
+    mutationFn: async ({ feedItemId, body }: { feedItemId: string; body: string }) => {
       const response = await fetch(`/api/feed/${feedItemId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ body }),
       });
 
@@ -97,12 +94,10 @@ export function useToggleReaction() {
 
   return useMutation({
     mutationFn: async (feedItemId: string) => {
-      const response = await fetch(
-        `/api/feed/${feedItemId}/reactions/toggle`,
-        {
-          method: "POST",
-        },
-      );
+      const response = await fetch(`/api/feed/${feedItemId}/reactions/toggle`, {
+        method: "POST",
+        credentials: "include",
+      });
 
       if (!response.ok) {
         throw new Error("Failed to toggle reaction");
@@ -116,3 +111,23 @@ export function useToggleReaction() {
   });
 }
 
+/**
+ * Fetch all comments for a feed item
+ */
+export function useFeedItemComments(feedItemId: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/feed/${feedItemId}/comments/all`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to fetch comments");
+      }
+
+      const data = await response.json();
+      return data.comments as FeedComment[];
+    },
+  });
+}

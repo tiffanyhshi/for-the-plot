@@ -12,10 +12,7 @@ export async function POST(request: NextRequest) {
     const { provider, idToken, user: appleUser } = await request.json();
 
     if (!provider || !idToken) {
-      return NextResponse.json(
-        { error: "Provider and ID token are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Provider and ID token are required" }, { status: 400 });
     }
 
     let email: string;
@@ -46,9 +43,7 @@ export async function POST(request: NextRequest) {
             audience: process.env.GOOGLE_CLIENT_ID,
           });
           payload = ticket.getPayload();
-          console.log(
-            "✅ Google token verified successfully with web client ID",
-          );
+          console.log("✅ Google token verified successfully with web client ID");
         } catch (webError) {
           console.error("❌ Token verification failed for both clients:", {
             iosError: iosError.message,
@@ -62,10 +57,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (!payload || !payload.email) {
-        return NextResponse.json(
-          { error: "Invalid Google token payload" },
-          { status: 401 },
-        );
+        return NextResponse.json({ error: "Invalid Google token payload" }, { status: 401 });
       }
 
       email = payload.email;
@@ -89,24 +81,15 @@ export async function POST(request: NextRequest) {
           typeof decodedAppleToken.payload === "object" &&
           "aud" in decodedAppleToken.payload
         ) {
-          console.log(
-            "🍎 Apple JWT Audience (aud):",
-            decodedAppleToken.payload.aud,
-          );
-          console.log(
-            "🍎 Expected Apple Client ID:",
-            process.env.APPLE_CLIENT_ID,
-          );
+          console.log("🍎 Apple JWT Audience (aud):", decodedAppleToken.payload.aud);
+          console.log("🍎 Expected Apple Client ID:", process.env.APPLE_CLIENT_ID);
           console.log(
             "🍎 Audience matches expected?",
             decodedAppleToken.payload.aud === process.env.APPLE_CLIENT_ID,
           );
         }
       } catch (decodeError) {
-        console.error(
-          "🍎 Failed to decode Apple JWT for inspection:",
-          decodeError,
-        );
+        console.error("🍎 Failed to decode Apple JWT for inspection:", decodeError);
       }
 
       // Verify the Apple ID token
@@ -141,32 +124,22 @@ export async function POST(request: NextRequest) {
         }
 
         if (!applePayload || !applePayload.email) {
-          return NextResponse.json(
-            { error: "Invalid Apple token" },
-            { status: 401 },
-          );
+          return NextResponse.json({ error: "Invalid Apple token" }, { status: 401 });
         }
 
         email = applePayload.email;
         // Apple only provides name on first sign-in
         if (appleUser && typeof appleUser === "object" && appleUser.name) {
           name =
-            `${appleUser.name.firstName || ""} ${appleUser.name.lastName || ""}`.trim() ||
-            null;
+            `${appleUser.name.firstName || ""} ${appleUser.name.lastName || ""}`.trim() || null;
         }
         picture = null; // Apple doesn't provide profile pictures
       } catch (error) {
         console.error("Apple token verification failed:", error);
-        return NextResponse.json(
-          { error: "Invalid Apple token" },
-          { status: 401 },
-        );
+        return NextResponse.json({ error: "Invalid Apple token" }, { status: 401 });
       }
     } else {
-      return NextResponse.json(
-        { error: "Unsupported provider" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Unsupported provider" }, { status: 400 });
     }
 
     // Find or create user in database
@@ -215,9 +188,7 @@ export async function POST(request: NextRequest) {
     // Collect device information for session tracking
     const userAgent = request.headers.get("user-agent") || undefined;
     const ipAddress =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      undefined;
+      request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || undefined;
 
     const deviceInfo = {
       userAgent,
@@ -273,9 +244,6 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
-    return NextResponse.json(
-      { error: "Authentication failed" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Authentication failed" }, { status: 500 });
   }
 }

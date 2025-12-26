@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import { X, UserPlus } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSendFriendRequest } from "@/lib/hooks/use-social";
@@ -18,10 +13,7 @@ interface AddFriendModalProps {
   onClose: () => void;
 }
 
-export function AddFriendModal({
-  isOpen,
-  onClose,
-}: AddFriendModalProps) {
+export function AddFriendModal({ isOpen, onClose }: AddFriendModalProps) {
   const [username, setUsername] = useState("");
   const sendRequestMutation = useSendFriendRequest();
 
@@ -50,13 +42,8 @@ export function AddFriendModal({
         <DialogHeader>
           <DialogTitle>
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-black uppercase text-ink">
-                add a friend
-              </span>
-              <button
-                onClick={onClose}
-                className="text-ink hover:scale-110 transition-transform"
-              >
+              <span className="text-2xl font-black uppercase text-ink">add a friend</span>
+              <button onClick={onClose} className="text-ink hover:scale-110 transition-transform">
                 <X className="w-6 h-6" strokeWidth={3} />
               </button>
             </div>
@@ -106,4 +93,3 @@ export function AddFriendModal({
     </Dialog>
   );
 }
-

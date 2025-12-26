@@ -33,10 +33,7 @@ export async function PATCH(
     // Verify card ownership
     const isOwner = await BingoRepository.isCardOwner(cardId, user.id);
     if (!isOwner) {
-      return NextResponse.json(
-        { error: "Card not found or unauthorized" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Card not found or unauthorized" }, { status: 404 });
     }
 
     // Update the card using repository
@@ -52,10 +49,6 @@ export async function PATCH(
     });
   } catch (error: unknown) {
     console.error("Error updating bingo card:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

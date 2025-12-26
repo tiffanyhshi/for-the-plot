@@ -10,8 +10,7 @@ export function BingoInstructions() {
             <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
           </svg>
           <p className="text-sm sm:text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
-            drop in 24 goals.
-            keep it short + sweet.
+            drop in 24 goals. keep it short + sweet.
           </p>
         </div>
         <div className="grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-2 sm:gap-3 items-center">
@@ -42,8 +41,7 @@ export function BingoInstructions() {
             />
           </svg>
           <p className="text-sm sm:text-base md:text-lg font-bold text-ink lowercase leading-relaxed text-left">
-            do the thing → mark it{" "}
-            <span className="font-black uppercase">done</span>.
+            do the thing → mark it <span className="font-black uppercase">done</span>.
             {/* (we&rsquo;re celebrating accordingly.) */}
           </p>
         </div>
@@ -72,4 +70,3 @@ export function BingoInstructions() {
     </div>
   );
 }
-

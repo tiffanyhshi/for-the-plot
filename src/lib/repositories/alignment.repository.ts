@@ -107,9 +107,7 @@ export class AlignmentRepository {
     return submission;
   }
 
-  static async getTodaysSubmission(
-    userId: string,
-  ): Promise<AlignmentSubmission | null> {
+  static async getTodaysSubmission(userId: string): Promise<AlignmentSubmission | null> {
     const today = new Date();
     return this.findByUserIdAndDate(userId, today);
   }

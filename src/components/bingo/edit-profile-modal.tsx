@@ -2,12 +2,7 @@
 
 import { useState, useRef } from "react";
 import { X, Upload, User } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -17,7 +12,8 @@ interface EditProfileModalProps {
   onClose: () => void;
   currentUsername: string;
   currentImage: string | null;
-  onSave: (username: string, imageUrl: string | null) => Promise<void>;
+  currentIsProfilePublic: boolean;
+  onSave: (username: string, imageUrl: string | null, isProfilePublic: boolean) => Promise<void>;
 }
 
 export function EditProfileModal({
@@ -25,11 +21,13 @@ export function EditProfileModal({
   onClose,
   currentUsername,
   currentImage,
+  currentIsProfilePublic,
   onSave,
 }: EditProfileModalProps) {
   const [username, setUsername] = useState(currentUsername);
   const [imagePreview, setImagePreview] = useState<string | null>(currentImage);
   const [imageData, setImageData] = useState<string | null>(null);
+  const [isProfilePublic, setIsProfilePublic] = useState(currentIsProfilePublic);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -41,25 +39,25 @@ export function EditProfileModal({
         const img = new Image();
         img.src = event.target?.result as string;
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+
           // Smaller max dimensions for profile photos
           const MAX_SIZE = 400;
-          
+
           const width = img.width;
           const height = img.height;
-          
+
           // Make it square and crop to center
           const size = Math.min(width, height);
           const x = (width - size) / 2;
           const y = (height - size) / 2;
-          
+
           canvas.width = MAX_SIZE;
           canvas.height = MAX_SIZE;
-          
+
           ctx?.drawImage(img, x, y, size, size, 0, 0, MAX_SIZE, MAX_SIZE);
-          
+
           // Compress to JPEG with 0.85 quality
           canvas.toBlob(
             (blob) => {
@@ -67,18 +65,18 @@ export function EditProfileModal({
                 const newReader = new FileReader();
                 newReader.readAsDataURL(blob);
                 newReader.onloadend = () => resolve(newReader.result as string);
-                newReader.onerror = () => reject(new Error('Failed to compress image'));
+                newReader.onerror = () => reject(new Error("Failed to compress image"));
               } else {
-                reject(new Error('Failed to create blob'));
+                reject(new Error("Failed to create blob"));
               }
             },
-            'image/jpeg',
-            0.85
+            "image/jpeg",
+            0.85,
           );
         };
-        img.onerror = () => reject(new Error('Failed to load image'));
+        img.onerror = () => reject(new Error("Failed to load image"));
       };
-      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.onerror = () => reject(new Error("Failed to read file"));
     });
   };
 
@@ -114,7 +112,9 @@ export function EditProfileModal({
 
     // Validate username format
     if (!/^[a-z][a-z0-9_]*$/.test(username)) {
-      toast.error("Username must start with a letter and contain only lowercase letters, numbers, and underscores");
+      toast.error(
+        "Username must start with a letter and contain only lowercase letters, numbers, and underscores",
+      );
       return;
     }
 
@@ -125,7 +125,7 @@ export function EditProfileModal({
 
     setIsSaving(true);
     try {
-      await onSave(username, imageData || imagePreview);
+      await onSave(username, imageData || imagePreview, isProfilePublic);
       toast.success("Profile updated!");
       onClose();
     } catch (error) {
@@ -142,13 +142,8 @@ export function EditProfileModal({
         <DialogHeader>
           <DialogTitle>
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-black uppercase text-ink">
-                edit profile
-              </span>
-              <button
-                onClick={onClose}
-                className="text-ink hover:scale-110 transition-transform"
-              >
+              <span className="text-2xl font-black uppercase text-ink">edit profile</span>
+              <button onClick={onClose} className="text-ink hover:scale-110 transition-transform">
                 <X className="w-6 h-6" strokeWidth={3} />
               </button>
             </div>
@@ -162,11 +157,7 @@ export function EditProfileModal({
               <div className="w-24 h-24 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden">
                 {imagePreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={imagePreview}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={imagePreview} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
                   <User className="w-12 h-12 text-paper" strokeWidth={3} />
                 )}
@@ -206,6 +197,31 @@ export function EditProfileModal({
             </p>
           </div>
 
+          {/* Public Profile Toggle */}
+          <div className="flex items-center justify-between p-4 bg-[#F4F0E6] rounded-[18px] border-[3px] border-ink">
+            <div className="flex-1">
+              <p className="text-sm font-black uppercase text-ink tracking-wide">
+                profile visibility
+              </p>
+              <p className="text-xs font-bold lowercase text-ink/60 mt-1">
+                {isProfilePublic ? "friends can see your bingo card" : "your bingo card is private"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsProfilePublic(!isProfilePublic)}
+              className={`relative w-14 h-8 rounded-full border-[3px] border-ink transition-colors ${
+                isProfilePublic ? "bg-[#F4B83F]" : "bg-[#C0BFCD]"
+              }`}
+            >
+              <div
+                className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-paper border-[2px] border-ink transition-transform ${
+                  isProfilePublic ? "translate-x-6" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+
           {/* Actions */}
           <div className="flex gap-3">
             <Button
@@ -232,4 +248,3 @@ export function EditProfileModal({
     </Dialog>
   );
 }
-

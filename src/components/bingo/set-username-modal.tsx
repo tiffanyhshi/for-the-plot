@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import { X, Check } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -18,10 +13,7 @@ interface SetUsernameModalProps {
   onClose: () => void;
 }
 
-export function SetUsernameModal({
-  isOpen,
-  onClose,
-}: SetUsernameModalProps) {
+export function SetUsernameModal({ isOpen, onClose }: SetUsernameModalProps) {
   const { user, updateProfile } = useAuth();
   const [username, setUsername] = useState(user?.username || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,7 +28,9 @@ export function SetUsernameModal({
 
     // Validate format
     if (!/^[a-z][a-z0-9_]*$/.test(username)) {
-      toast.error("Username must start with a letter and contain only lowercase letters, numbers, and underscores");
+      toast.error(
+        "Username must start with a letter and contain only lowercase letters, numbers, and underscores",
+      );
       return;
     }
 
@@ -64,13 +58,8 @@ export function SetUsernameModal({
         <DialogHeader>
           <DialogTitle>
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-black uppercase text-ink">
-                choose a username
-              </span>
-              <button
-                onClick={onClose}
-                className="text-ink hover:scale-110 transition-transform"
-              >
+              <span className="text-2xl font-black uppercase text-ink">choose a username</span>
+              <button onClick={onClose} className="text-ink hover:scale-110 transition-transform">
                 <X className="w-6 h-6" strokeWidth={3} />
               </button>
             </div>
@@ -120,4 +109,3 @@ export function SetUsernameModal({
     </Dialog>
   );
 }
-

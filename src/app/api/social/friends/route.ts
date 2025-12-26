@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
               select: {
                 id: true,
                 cells: {
-                  select: { 
+                  select: {
                     id: true,
                     index: true,
                     label: true,
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
               select: {
                 id: true,
                 cells: {
-                  select: { 
+                  select: {
                     id: true,
                     index: true,
                     label: true,
@@ -84,12 +84,12 @@ export async function GET(request: NextRequest) {
             bingoCards: undefined,
           };
         }
-        
+
         // Exclude FREE space (index 12) from counts
-        const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
-        const filledCells = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
-        const completedCells = cellsWithoutFree.filter(c => c.completedAt).length;
-        
+        const cellsWithoutFree = card.cells.filter((c) => c.index !== 12);
+        const filledCells = cellsWithoutFree.filter((c) => c.label && c.label.trim()).length;
+        const completedCells = cellsWithoutFree.filter((c) => c.completedAt).length;
+
         return {
           ...f.userB,
           card: {
@@ -109,12 +109,12 @@ export async function GET(request: NextRequest) {
             bingoCards: undefined,
           };
         }
-        
+
         // Exclude FREE space (index 12) from counts
-        const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
-        const filledCells = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
-        const completedCells = cellsWithoutFree.filter(c => c.completedAt).length;
-        
+        const cellsWithoutFree = card.cells.filter((c) => c.index !== 12);
+        const filledCells = cellsWithoutFree.filter((c) => c.label && c.label.trim()).length;
+        const completedCells = cellsWithoutFree.filter((c) => c.completedAt).length;
+
         return {
           ...f.userA,
           card: {
@@ -130,10 +130,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ friends });
   } catch (error: unknown) {
     console.error("Error fetching friends:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

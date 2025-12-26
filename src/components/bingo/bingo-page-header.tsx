@@ -39,4 +39,3 @@ export function BingoPageHeader({ username }: BingoPageHeaderProps) {
     </div>
   );
 }
-

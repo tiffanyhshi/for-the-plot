@@ -22,9 +22,7 @@ function generateAppleClientSecret() {
 
     if (!keyId) {
       console.error("❌ Missing APPLE_KEY_ID in .env");
-      console.log(
-        "   Get this from: Apple Developer → Keys → Your Key → Key ID",
-      );
+      console.log("   Get this from: Apple Developer → Keys → Your Key → Key ID");
       return;
     }
 
@@ -63,9 +61,7 @@ function generateAppleClientSecret() {
     console.log("Add this to your .env:");
     console.log("APPLE_CLIENT_SECRET=" + token);
     console.log("");
-    console.log(
-      "⚠️  This token expires in 6 months. You'll need to regenerate it.",
-    );
+    console.log("⚠️  This token expires in 6 months. You'll need to regenerate it.");
 
     return token;
   } catch (error) {
@@ -74,9 +70,7 @@ function generateAppleClientSecret() {
     console.log("Common issues:");
     console.log("- Make sure your .p8 file is valid");
     console.log("- Check that your Team ID and Key ID are correct");
-    console.log(
-      "- Ensure the Service ID matches your Apple Sign-In configuration",
-    );
+    console.log("- Ensure the Service ID matches your Apple Sign-In configuration");
   }
 }
 
@@ -89,9 +83,7 @@ function showEnvironmentStatus() {
     APPLE_TEAM_ID: process.env.APPLE_TEAM_ID,
     APPLE_KEY_ID: process.env.APPLE_KEY_ID,
     APPLE_CLIENT_ID: process.env.APPLE_CLIENT_ID,
-    APPLE_PRIVATE_KEY: process.env.APPLE_PRIVATE_KEY
-      ? "***PRESENT***"
-      : undefined,
+    APPLE_PRIVATE_KEY: process.env.APPLE_PRIVATE_KEY ? "***PRESENT***" : undefined,
   };
 
   Object.entries(vars).forEach(([key, value]) => {

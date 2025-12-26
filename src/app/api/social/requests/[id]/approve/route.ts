@@ -6,10 +6,7 @@ import { prisma } from "@/lib/db";
  * POST /api/social/requests/[id]/approve
  * Approve a friend request
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { user, error } = await requireAuth(request);
 
@@ -25,18 +22,12 @@ export async function POST(
     });
 
     if (!friendRequest) {
-      return NextResponse.json(
-        { error: "Friend request not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Friend request not found" }, { status: 404 });
     }
 
     // Verify the request is for the current user
     if (friendRequest.toUserId !== user.id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     // Create friendship with sorted IDs (smaller ID as userAId)
@@ -70,10 +61,6 @@ export async function POST(
     });
   } catch (error: unknown) {
     console.error("Error approving friend request:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

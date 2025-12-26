@@ -6,15 +6,12 @@ export { NotificationRepository } from "./notification.repository";
 export { GroupRepository } from "./group.repository";
 export { SessionRepository } from "./session.repository";
 export { BingoRepository } from "./bingo.repository";
+export { FeedRepository } from "./feed.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";
 export type { AlignmentSubmissionWithUser } from "./alignment.repository";
-export type {
-  StreakWithUser,
-  CreateStreakData,
-  UpdateStreakData,
-} from "./streak.repository";
+export type { StreakWithUser, CreateStreakData, UpdateStreakData } from "./streak.repository";
 export type {
   CreateNotificationData,
   CreateManyNotificationsData,
@@ -28,3 +25,4 @@ export type {
   UpdateBingoCellData,
   CreateBingoImageData,
 } from "./bingo.repository";
+export type { CreateCommentData, CreateReactionData, CommentWithAuthor } from "./feed.repository";

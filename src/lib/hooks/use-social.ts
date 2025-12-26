@@ -46,7 +46,9 @@ export function useFriends() {
   return useQuery({
     queryKey: ["social", "friends"],
     queryFn: async () => {
-      const response = await fetch("/api/social/friends");
+      const response = await fetch("/api/social/friends", {
+        credentials: "include",
+      });
       if (!response.ok) {
         throw new Error("Failed to fetch friends");
       }
@@ -63,7 +65,9 @@ export function useFriendRequests() {
   return useQuery({
     queryKey: ["social", "friend-requests"],
     queryFn: async () => {
-      const response = await fetch("/api/social/requests");
+      const response = await fetch("/api/social/requests", {
+        credentials: "include",
+      });
       if (!response.ok) {
         throw new Error("Failed to fetch friend requests");
       }
@@ -83,6 +87,7 @@ export function useSendFriendRequest() {
       const response = await fetch("/api/social/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ username }),
       });
 
@@ -110,6 +115,7 @@ export function useApproveFriendRequest() {
     mutationFn: async (requestId: string) => {
       const response = await fetch(`/api/social/requests/${requestId}/approve`, {
         method: "POST",
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -136,6 +142,7 @@ export function useDenyFriendRequest() {
     mutationFn: async (requestId: string) => {
       const response = await fetch(`/api/social/requests/${requestId}/deny`, {
         method: "POST",
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -158,7 +165,9 @@ export function useFriendSuggestions() {
   return useQuery({
     queryKey: ["social", "friend-suggestions"],
     queryFn: async () => {
-      const response = await fetch("/api/social/suggestions");
+      const response = await fetch("/api/social/suggestions", {
+        credentials: "include",
+      });
 
       if (!response.ok) {
         throw new Error("Failed to fetch friend suggestions");
@@ -169,4 +178,3 @@ export function useFriendSuggestions() {
     },
   });
 }
-

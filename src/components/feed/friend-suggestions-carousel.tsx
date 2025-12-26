@@ -34,13 +34,13 @@ export function FriendSuggestionsCarousel() {
       <h3 className="text-lg sm:text-xl font-black uppercase text-paper tracking-tight mb-3">
         people you may know
       </h3>
-      
+
       {/* Horizontal scrollable carousel */}
       <div className="overflow-x-auto pb-2 -mx-3 sm:-mx-4 px-3 sm:px-4">
         <div className="flex gap-3 min-w-min">
           {suggestions.map((suggestion) => {
             const hasSentRequest = sentRequests.has(suggestion.id);
-            
+
             return (
               <div
                 key={suggestion.id}
@@ -91,4 +91,3 @@ export function FriendSuggestionsCarousel() {
     </div>
   );
 }
-

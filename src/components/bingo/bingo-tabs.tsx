@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 export function BingoTabs() {
   const pathname = usePathname();
-  
+
   const isYourCard = pathname === "/your-bingo";
   const isFeed = pathname === "/feed";
 
@@ -27,7 +27,7 @@ export function BingoTabs() {
       >
         your feed
       </Link>
-      
+
       <Link
         href="/your-bingo"
         className={`
@@ -47,4 +47,3 @@ export function BingoTabs() {
     </div>
   );
 }
-

@@ -58,7 +58,7 @@ export function UserProfileSection({
           {/* User Info */}
           <div className="flex items-center gap-6">
             {/* Avatar */}
-            <div 
+            <div
               className="w-16 h-16 md:w-20 md:h-20 border-2 border-sage-200 dark:border-sage-700 flex items-center justify-center shadow-sm"
               style={{ backgroundColor: selectedColor + "20" }}
             >
@@ -103,9 +103,7 @@ export function UserProfileSection({
                 </div>
               ) : (
                 <div>
-                  <h2 className="font-serif text-2xl md:text-3xl text-foreground">
-                    {displayName}
-                  </h2>
+                  <h2 className="font-serif text-2xl md:text-3xl text-foreground">{displayName}</h2>
                   {sessionUserEmail && (
                     <p className="text-sm text-muted-foreground font-light tracking-wide">
                       {sessionUserEmail}
@@ -122,9 +120,7 @@ export function UserProfileSection({
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm font-light text-muted-foreground">
-                  Today
-                </span>
+                <span className="text-sm font-light text-muted-foreground">Today</span>
               </div>
               {todaysSubmissionHasSubmitted ? (
                 <div className="flex items-center gap-2 px-3 py-1 bg-sage-100 dark:bg-sage-800/50 border border-sage-200 dark:border-sage-700">
@@ -135,9 +131,7 @@ export function UserProfileSection({
                 </div>
               ) : (
                 <div className="px-3 py-1 bg-stone-100 dark:bg-sage-900 border border-sage-200 dark:border-sage-700">
-                  <span className="text-sm font-light text-muted-foreground">
-                    Not plotted
-                  </span>
+                  <span className="text-sm font-light text-muted-foreground">Not plotted</span>
                 </div>
               )}
             </div>
@@ -169,11 +163,7 @@ export function UserProfileSection({
                 </Button>
               </div>
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onEditProfileClick}
-              >
+              <Button variant="outline" size="sm" onClick={onEditProfileClick}>
                 <Edit3 className="w-4 h-4 mr-2" />
                 Edit Profile
               </Button>

@@ -62,7 +62,7 @@ export default function BingoPage() {
   // Update selectedCell when card data changes (after mutations)
   useEffect(() => {
     if (selectedCell && card) {
-      const updatedCell = card.cells.find(c => c.id === selectedCell.id);
+      const updatedCell = card.cells.find((c) => c.id === selectedCell.id);
       if (updatedCell) {
         setSelectedCell(updatedCell);
       }
@@ -104,7 +104,10 @@ export default function BingoPage() {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center">
         <div className="text-center animate-fade-in">
-          <div className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell" style={{ backgroundColor: '#E54B01' }}>
+          <div
+            className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell"
+            style={{ backgroundColor: "#E54B01" }}
+          >
             <Sparkles className="w-10 h-10 animate-pulse text-paper" strokeWidth={1} />
           </div>
           <p className="text-2xl font-black uppercase tracking-wide text-paper">
@@ -119,13 +122,14 @@ export default function BingoPage() {
   if (error && isAuthenticated) {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center p-6">
-        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
-          <p className="font-black text-3xl mb-4 uppercase" style={{ color: '#E54B01' }}>
+        <div
+          className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card"
+          style={{ borderColor: "#E54B01" }}
+        >
+          <p className="font-black text-3xl mb-4 uppercase" style={{ color: "#E54B01" }}>
             oops!
           </p>
-          <p className="text-ink text-lg font-bold">
-            something went wrong. please refresh.
-          </p>
+          <p className="text-ink text-lg font-bold">something went wrong. please refresh.</p>
         </div>
       </div>
     );
@@ -170,10 +174,10 @@ export default function BingoPage() {
 
           {/* Header with title and instructions */}
           <BingoPageHeader />
-          
+
           {/* Tabs */}
           <BingoTabs />
-          
+
           <BingoInstructions />
 
           {/* Bingo Grid - Whimsical Charm Palette */}
@@ -181,45 +185,66 @@ export default function BingoPage() {
             <h3 className="text-2xl font-black uppercase text-paper text-center mb-2 tracking-tight">
               2026 Bingo
             </h3>
-            
+
             <BingoGrid
               cardId={card.id}
               cells={card.cells}
               onCellClick={setSelectedCell}
               paletteKey="option6"
             />
-               {(() => {
+            {(() => {
               // Calculate stats (excluding FREE space at index 12)
-              const cellsWithoutFree = card.cells.filter(c => c.index !== 12);
-              const goalsSet = cellsWithoutFree.filter(c => c.label && c.label.trim()).length;
-              const goalsOpen = goalsSet - cellsWithoutFree.filter(c => c.completedAt).length;
+              const cellsWithoutFree = card.cells.filter((c) => c.index !== 12);
+              const goalsSet = cellsWithoutFree.filter((c) => c.label && c.label.trim()).length;
+              const goalsOpen = goalsSet - cellsWithoutFree.filter((c) => c.completedAt).length;
               const allSet = goalsSet === 24;
-              
+
               return (
                 <div className="text-center mt-6">
                   {!allSet ? (
-                    <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#C46C46" }}>
-                      <span className="font-black" style={{ color: "#E54B01" }}>{goalsSet}</span> goals set · <span className="font-black" style={{ color: "#E54B01" }}>{24 - goalsSet}</span> open slots
+                    <p
+                      className="text-sm sm:text-base font-bold lowercase"
+                      style={{ color: "#C46C46" }}
+                    >
+                      <span className="font-black" style={{ color: "#E54B01" }}>
+                        {goalsSet}
+                      </span>{" "}
+                      goals set ·{" "}
+                      <span className="font-black" style={{ color: "#E54B01" }}>
+                        {24 - goalsSet}
+                      </span>{" "}
+                      open slots
                     </p>
                   ) : (
-                    <p className="text-sm sm:text-base font-bold lowercase" >
-                      <span className="font-black" style={{ color: "#E54B01" }}>{goalsSet}</span> goals · <span className="font-black" style={{ color: "#E54B01" }}>{goalsOpen}</span> in progress
+                    <p className="text-sm sm:text-base font-bold lowercase">
+                      <span className="font-black" style={{ color: "#E54B01" }}>
+                        {goalsSet}
+                      </span>{" "}
+                      goals ·{" "}
+                      <span className="font-black" style={{ color: "#E54B01" }}>
+                        {goalsOpen}
+                      </span>{" "}
+                      in progress
                     </p>
                   )}
-                            {/* Inspiration Teaser */}
-          <div className="text-center mb-6 md:mb-1 pt-2">
-            <Link
-              href="/public-bingo-cards"
-              className="text-xs sm:text-sm font-black lowercase text-ink underline hover:no-underline inline-flex items-center gap-1.5" style={{ color: "#BC94AF" }}
-            >
-              feeling stuck? check out some inspo here →
-              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="#F4B83F">
-                <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
-              </svg>
-            </Link>
-          </div>
+                  {/* Inspiration Teaser */}
+                  <div className="text-center mb-6 md:mb-1 pt-2">
+                    <Link
+                      href="/public-bingo-cards"
+                      className="text-xs sm:text-sm font-black lowercase text-ink underline hover:no-underline inline-flex items-center gap-1.5"
+                      style={{ color: "#BC94AF" }}
+                    >
+                      feeling stuck? check out some inspo here →
+                      <svg className="w-3 h-3" viewBox="0 0 24 24" fill="#F4B83F">
+                        <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
+                      </svg>
+                    </Link>
+                  </div>
                   {goalsSet < 24 && (
-                    <p className="text-xs sm:text-sm font-bold lowercase text-paper/60 mt-1" style={{ color: "#C0BFCD" }}>
+                    <p
+                      className="text-xs sm:text-sm font-bold lowercase text-paper/60 mt-1"
+                      style={{ color: "#C0BFCD" }}
+                    >
                       (psst... no need to hit 24 goals. fill from the center out.)
                     </p>
                   )}
@@ -243,10 +268,10 @@ export default function BingoPage() {
         {/* Share Section */}
         <div className="mt-8 md:mt-12 text-center space-y-3 md:space-y-4 px-4">
           <ShareButton username={user?.username || null} />
-          
+
           <div className="space-y-1">
             <p className="font-black text-lg sm:text-xl md:text-2xl lowercase text-paper tracking-wide">
-            don&rsquo;t be shy. send your card to the group chat.
+              don&rsquo;t be shy. send your card to the group chat.
             </p>
             <p className="text-sm sm:text-base font-bold lowercase" style={{ color: "#BC94AF" }}>
               download the app to get updates when your friends check things off.
@@ -289,28 +314,29 @@ export default function BingoPage() {
                       </p>
                     </div>
                   </div>
-                  {friend.card && (() => {
-                    // Calculate friend's goals (excluding FREE space)
-                    const goalsSet = friend.card.filledCells; // Non-empty labels
-                    const completed = friend.card.completedCells;
-                    
-                    return (
-                      <div className="text-sm font-bold lowercase text-ink/70">
-                        {goalsSet > 0 ? (
-                          <>
-                            <span className="font-black text-[#E54B01]">{goalsSet}</span> goals ·{" "}
-                            <span className="font-black text-[#F4B83F]">{completed}</span> done
-                          </>
-                        ) : (
-                          <span className="text-ink/50">hasn&rsquo;t started yet</span>
-                        )}
-                      </div>
-                    );
-                  })()}
+                  {friend.card &&
+                    (() => {
+                      // Calculate friend's goals (excluding FREE space)
+                      const goalsSet = friend.card.filledCells; // Non-empty labels
+                      const completed = friend.card.completedCells;
+
+                      return (
+                        <div className="text-sm font-bold lowercase text-ink/70">
+                          {goalsSet > 0 ? (
+                            <>
+                              <span className="font-black text-[#E54B01]">{goalsSet}</span> goals ·{" "}
+                              <span className="font-black text-[#F4B83F]">{completed}</span> done
+                            </>
+                          ) : (
+                            <span className="text-ink/50">hasn&rsquo;t started yet</span>
+                          )}
+                        </div>
+                      );
+                    })()}
                 </Link>
               ))}
             </div>
-            
+
             {/* Friend Suggestions */}
             <FriendSuggestionsList />
           </div>
@@ -334,11 +360,7 @@ export default function BingoPage() {
         onAddPhotos={handleCelebrationAddPhotos}
       />
 
-      <SetUsernameModal
-        isOpen={showUsernamePrompt}
-        onClose={() => setShowUsernamePrompt(false)}
-      />
+      <SetUsernameModal isOpen={showUsernamePrompt} onClose={() => setShowUsernamePrompt(false)} />
     </div>
   );
 }
-

@@ -42,10 +42,7 @@ export function DoodleLayer() {
       </svg>
 
       {/* Squiggle right side - mauve - hide on mobile */}
-      <svg
-        className="hidden sm:block absolute bottom-1/4 right-8 w-16 h-24"
-        viewBox="0 0 30 60"
-      >
+      <svg className="hidden sm:block absolute bottom-1/4 right-8 w-16 h-24" viewBox="0 0 30 60">
         <path
           d="M 15 0 Q 25 15, 15 30 T 15 60"
           fill="none"
@@ -56,10 +53,7 @@ export function DoodleLayer() {
       </svg>
 
       {/* Dot bottom left - butter - hide on small mobile */}
-      <svg
-        className="hidden sm:block absolute bottom-12 left-20 w-4 h-4"
-        viewBox="0 0 20 20"
-      >
+      <svg className="hidden sm:block absolute bottom-12 left-20 w-4 h-4" viewBox="0 0 20 20">
         <circle cx="10" cy="10" r="8" fill="#F4B83F" />
       </svg>
 
@@ -68,14 +62,7 @@ export function DoodleLayer() {
         className="absolute bottom-8 right-4 sm:bottom-16 sm:right-12 w-5 h-5 sm:w-8 sm:h-8 opacity-60 sm:opacity-100"
         viewBox="0 0 40 40"
       >
-        <circle
-          cx="20"
-          cy="20"
-          r="16"
-          fill="none"
-          stroke="#C46C46"
-          strokeWidth="2"
-        />
+        <circle cx="20" cy="20" r="16" fill="none" stroke="#C46C46" strokeWidth="2" />
       </svg>
 
       {/* Small sparkles scattered - hide on mobile */}
@@ -111,4 +98,3 @@ export function DoodleLayer() {
     </div>
   );
 }
-

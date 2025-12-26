@@ -22,6 +22,27 @@ export default function FeedPage() {
     }
   }, [isAuthenticated, authLoading]);
 
+  // Scroll to feed item from notification
+  useEffect(() => {
+    if (data && typeof window !== "undefined") {
+      const hash = window.location.hash.slice(1); // Remove the '#'
+      if (hash) {
+        // Wait for the DOM to be fully rendered
+        setTimeout(() => {
+          const element = document.getElementById(hash);
+          if (element) {
+            element.scrollIntoView({ behavior: "smooth", block: "center" });
+            // Add a brief highlight effect
+            element.classList.add("highlight-pulse");
+            setTimeout(() => {
+              element.classList.remove("highlight-pulse");
+            }, 2000);
+          }
+        }, 300);
+      }
+    }
+  }, [data]);
+
   // Loading state
   if (authLoading || (isLoading && !data)) {
     return (
@@ -124,4 +145,3 @@ export default function FeedPage() {
     </div>
   );
 }
-

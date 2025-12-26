@@ -40,12 +40,12 @@ export function FriendSuggestionsList() {
       <div className="space-y-3">
         {suggestions.slice(0, 5).map((suggestion) => {
           const hasSentRequest = sentRequests.has(suggestion.id);
-          
+
           return (
             <div
               key={suggestion.id}
               className="flex items-center justify-between p-3  bg-paper border-[0px] rounded-[16px] hover:brightness-95 transition-all"
-              style={{  borderColor: '#BC94AF' }}
+              style={{ borderColor: "#BC94AF" }}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 {/* Avatar */}
@@ -68,7 +68,8 @@ export function FriendSuggestionsList() {
                     @{suggestion.username}
                   </p>
                   <p className="text-xs sm:text-sm font-bold lowercase text-ink/60">
-                    {suggestion.mutualFriendsCount} {suggestion.mutualFriendsCount === 1 ? "friend" : "friends"} in common
+                    {suggestion.mutualFriendsCount}{" "}
+                    {suggestion.mutualFriendsCount === 1 ? "friend" : "friends"} in common
                   </p>
                 </div>
               </div>
@@ -93,4 +94,3 @@ export function FriendSuggestionsList() {
     </div>
   );
 }
-

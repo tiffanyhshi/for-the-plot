@@ -41,7 +41,9 @@ export interface BingoCard {
 
 // API Functions
 async function fetchActiveCard(): Promise<BingoCard> {
-  const response = await fetch("/api/v1/bingo/cards/active");
+  const response = await fetch("/api/v1/bingo/cards/active", {
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new Error("Failed to fetch active card");
   }
@@ -53,6 +55,7 @@ async function updateCard(cardId: string, updates: { title?: string }) {
   const response = await fetch(`/api/v1/bingo/cards/${cardId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(updates),
   });
   if (!response.ok) {
@@ -63,9 +66,9 @@ async function updateCard(cardId: string, updates: { title?: string }) {
 
 async function updateCell(
   cellId: string,
-  updates: { 
-    label?: string; 
-    description?: string; 
+  updates: {
+    label?: string;
+    description?: string;
     imageId?: string | null;
     completedAt?: string | null;
     completionNote?: string | null;
@@ -74,6 +77,7 @@ async function updateCell(
   const response = await fetch(`/api/v1/bingo/cells/${cellId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(updates),
   });
   if (!response.ok) {
@@ -83,15 +87,11 @@ async function updateCell(
   return response.json();
 }
 
-async function createImage(data: {
-  url: string;
-  alt?: string;
-  width?: number;
-  height?: number;
-}) {
+async function createImage(data: { url: string; alt?: string; width?: number; height?: number }) {
   const response = await fetch("/api/v1/bingo/images", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -100,14 +100,18 @@ async function createImage(data: {
   return response.json();
 }
 
-async function createCellImage(cellId: string, data: {
-  url: string;
-  alt?: string;
-  kind?: string;
-}) {
+async function createCellImage(
+  cellId: string,
+  data: {
+    url: string;
+    alt?: string;
+    kind?: string;
+  },
+) {
   const response = await fetch(`/api/v1/bingo/cells/${cellId}/images`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -120,6 +124,7 @@ async function createCellImage(cellId: string, data: {
 async function deleteCellImage(cellId: string, imageId: string) {
   const response = await fetch(`/api/v1/bingo/cells/${cellId}/images/${imageId}`, {
     method: "DELETE",
+    credentials: "include",
   });
   if (!response.ok) {
     throw new Error("Failed to delete cell image");
@@ -156,9 +161,9 @@ export function useUpdateCell() {
       updates,
     }: {
       cellId: string;
-      updates: { 
-        label?: string; 
-        description?: string; 
+      updates: {
+        label?: string;
+        description?: string;
         imageId?: string | null;
         completedAt?: string | null;
         completionNote?: string | null;
@@ -166,6 +171,11 @@ export function useUpdateCell() {
     }) => updateCell(cellId, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+    },
+    onError: (error: Error) => {
+      // Error message is already user-friendly from the API
+      // Will be caught and displayed by the component
+      throw error;
     },
   });
 }
@@ -181,9 +191,12 @@ export function useCreateCellImage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ cellId, data }: { 
-      cellId: string; 
-      data: { url: string; alt?: string; kind?: string } 
+    mutationFn: ({
+      cellId,
+      data,
+    }: {
+      cellId: string;
+      data: { url: string; alt?: string; kind?: string };
     }) => createCellImage(cellId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
@@ -202,4 +215,3 @@ export function useDeleteCellImage() {
     },
   });
 }
-

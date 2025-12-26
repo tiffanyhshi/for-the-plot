@@ -98,7 +98,7 @@ export function AlignmentChart({
           <div
             className={cn(
               "relative aspect-square w-full max-w-lg mx-auto bg-stone-50 dark:bg-sage-950/50 border border-sage-200 dark:border-sage-700",
-              !disabled && onPointSelect && "cursor-crosshair"
+              !disabled && onPointSelect && "cursor-crosshair",
             )}
             onClick={handleChartClick}
             onMouseMove={(e) => {
@@ -116,9 +116,9 @@ export function AlignmentChart({
               {[...Array(5)].map((_, i) => (
                 <line
                   key={`v-${i}`}
-                  x1={`${(i * 25)}%`}
+                  x1={`${i * 25}%`}
                   y1="0%"
-                  x2={`${(i * 25)}%`}
+                  x2={`${i * 25}%`}
                   y2="100%"
                   stroke="rgb(181 195 181 / 0.3)"
                   strokeWidth="1"
@@ -129,9 +129,9 @@ export function AlignmentChart({
                 <line
                   key={`h-${i}`}
                   x1="0%"
-                  y1={`${(i * 25)}%`}
+                  y1={`${i * 25}%`}
                   x2="100%"
-                  y2={`${(i * 25)}%`}
+                  y2={`${i * 25}%`}
                   stroke="rgb(181 195 181 / 0.3)"
                   strokeWidth="1"
                 />
@@ -209,7 +209,8 @@ export function AlignmentChart({
             {selectedPoint ? "Selected Position" : "Preview"}
           </p>
           <p className="text-sm font-light text-foreground tracking-wider">
-            ({(selectedPoint || hoveredPoint)?.x.toFixed(1)}, {(selectedPoint || hoveredPoint)?.y.toFixed(1)})
+            ({(selectedPoint || hoveredPoint)?.x.toFixed(1)},{" "}
+            {(selectedPoint || hoveredPoint)?.y.toFixed(1)})
           </p>
         </div>
       )}

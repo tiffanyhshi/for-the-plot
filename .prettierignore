@@ -1,0 +1,39 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+.next
+out
+dist
+build
+
+# Cache
+.turbo
+.cache
+
+# Database
+prisma/migrations
+
+# iOS
+ios/App/Pods
+ios/App/App.xcworkspace
+ios/App/App.xcodeproj/xcuserdata
+ios/App/App.xcodeproj/project.xcworkspace
+ios/ci_scripts
+
+# Generated files
+*.generated.*
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Logs
+*.log
+
+# Other
+.DS_Store
+*.pem
+

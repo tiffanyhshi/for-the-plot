@@ -35,9 +35,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error fetching daily axes:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch daily axes" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch daily axes" }, { status: 500 });
   }
 }

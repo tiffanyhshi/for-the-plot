@@ -269,9 +269,7 @@ async function populateAxes() {
       yAxis.includes("Die Hard");
 
     const emoji = isSpicy ? "🌶️" : "✨";
-    console.log(
-      `Day ${i + 1} ${emoji}: ${xAxis[0]} ↔ ${xAxis[1]} vs ${yAxis[0]} ↔ ${yAxis[1]}`,
-    );
+    console.log(`Day ${i + 1} ${emoji}: ${xAxis[0]} ↔ ${xAxis[1]} vs ${yAxis[0]} ↔ ${yAxis[1]}`);
   }
 
   try {
@@ -281,9 +279,7 @@ async function populateAxes() {
       skipDuplicates: true, // Skip if date already exists
     });
 
-    console.log(
-      `\n🎉 Successfully created ${records.length} daily alignment axes entries!`,
-    );
+    console.log(`\n🎉 Successfully created ${records.length} daily alignment axes entries!`);
     console.log(`🌶️ Including controversial combinations for maximum chaos!`);
     console.log(`📅 Covers ${totalDays} days starting from today`);
   } catch (error) {

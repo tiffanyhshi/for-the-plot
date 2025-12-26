@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
-import { prisma } from "@/lib/db";
-import { z } from "zod";
-
-const createCommentSchema = z.object({
-  body: z.string().min(1).max(500),
-});
+import { FeedRepository, NotificationRepository } from "@/lib/repositories";
+import { FeedService } from "@/lib/services/feed.service";
+import { createCommentSchema } from "@/lib/validations/feed";
+import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
 
 /**
  * POST /api/feed/:feedItemId/comments
@@ -22,72 +20,49 @@ export async function POST(
       return error;
     }
 
+    // Rate limit: 30 comments per 15 minutes
+    const rateLimitResult = checkRateLimit(user.id, "COMMENT");
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult.resetAt);
+    }
+
     const { feedItemId } = await params;
     const body = await request.json();
 
     // Validate
     const validation = createCommentSchema.safeParse(body);
     if (!validation.success) {
-      return NextResponse.json(
-        { error: "Invalid request data", details: validation.error.issues },
-        { status: 400 },
-      );
+      const firstError = validation.error.issues[0];
+      const errorMessage = firstError?.message || "invalid input";
+      return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 
-    // Check if feed item exists and user has access (friends-only)
-    const feedItem = await prisma.feedItem.findUnique({
-      where: { id: feedItemId },
-      select: { actorId: true },
-    });
-
-    if (!feedItem) {
-      return NextResponse.json(
-        { error: "Feed item not found" },
-        { status: 404 },
-      );
-    }
-
-    // Check if actor is self or a friend
-    const actorId = feedItem.actorId;
-    const isSelf = actorId === user.id;
-
-    if (!isSelf) {
-      // Check friendship
-      const friendship = await prisma.friendship.findFirst({
-        where: {
-          OR: [
-            { userAId: user.id, userBId: actorId },
-            { userAId: actorId, userBId: user.id },
-          ],
-        },
-      });
-
-      if (!friendship) {
-        return NextResponse.json(
-          { error: "Not authorized to comment on this feed item" },
-          { status: 403 },
-        );
-      }
-    }
+    // Verify access using service
+    const actorId = await FeedService.verifyFeedItemAccess(feedItemId, user.id);
 
     // Create comment
-    const comment = await prisma.feedComment.create({
-      data: {
-        feedItemId,
-        authorId: user.id,
-        body: validation.data.body,
-      },
-      include: {
-        author: {
-          select: {
-            id: true,
-            username: true,
-            name: true,
-            image: true,
-          },
-        },
-      },
+    const comment = await FeedRepository.createComment({
+      feedItemId,
+      authorId: user.id,
+      body: validation.data.body,
     });
+
+    // Create notification for the feed item author (if not commenting on their own post)
+    if (actorId !== user.id) {
+      await NotificationRepository.create({
+        userId: actorId,
+        type: "COMMENT_RECEIVED",
+        title: "New comment",
+        message: `@${user.username || user.name} commented on your activity`,
+        metadata: {
+          feedItemId,
+          commentId: comment.id,
+          actorId: user.id,
+          actorUsername: user.username,
+          commentPreview: validation.data.body.substring(0, 100),
+        },
+      });
+    }
 
     return NextResponse.json({
       comment: {
@@ -100,11 +75,11 @@ export async function POST(
       },
     });
   } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal server error";
+    const status =
+      message === "Feed item not found" ? 404 : message === "Not authorized" ? 403 : 500;
+
     console.error("Error creating comment:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: message }, { status });
   }
 }
-

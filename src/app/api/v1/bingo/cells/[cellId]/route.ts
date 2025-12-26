@@ -25,35 +25,25 @@ export async function PATCH(
     // Validate request body
     const validation = updateCellSchema.safeParse(body);
     if (!validation.success) {
-      return NextResponse.json(
-        { error: "Invalid request data", details: validation.error.issues },
-        { status: 400 },
-      );
+      const firstError = validation.error.issues[0];
+      const errorMessage = firstError?.message || "invalid input";
+      return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 
     // Verify cell ownership through card
     const isOwner = await BingoRepository.isCellOwner(cellId, user.id);
     if (!isOwner) {
-      return NextResponse.json(
-        { error: "Cell not found or unauthorized" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Cell not found or unauthorized" }, { status: 404 });
     }
 
     // Get the cell to check if it's the free space AND to track changes
     const cellWithCard = await BingoRepository.findCellByIdWithCard(cellId);
     if (!cellWithCard) {
-      return NextResponse.json(
-        { error: "Cell not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Cell not found" }, { status: 404 });
     }
-    
+
     if (cellWithCard.index === 12) {
-      return NextResponse.json(
-        { error: "Cannot edit the free space" },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Cannot edit the free space" }, { status: 403 });
     }
 
     // Track original state for activity detection
@@ -69,18 +59,15 @@ export async function PATCH(
       completionNote?: string | null;
     } = {
       ...validation.data,
-      completedAt: validation.data.completedAt 
+      completedAt: validation.data.completedAt
         ? new Date(validation.data.completedAt)
         : validation.data.completedAt === null
-        ? null
-        : undefined,
+          ? null
+          : undefined,
     };
 
     // Update the cell using repository
-    const updatedCell = await BingoRepository.updateCell(
-      cellId,
-      updates,
-    );
+    const updatedCell = await BingoRepository.updateCell(cellId, updates);
 
     // Emit activity events based on what changed
     const labelChanged = updates.label !== undefined && updates.label !== originalLabel;
@@ -90,8 +77,8 @@ export async function PATCH(
     if (updatedCell.label && updatedCell.label.trim()) {
       // Emit goal added/edited event
       if (labelChanged) {
-        const isNewGoal = !originalLabel || originalLabel.trim() === '';
-        
+        const isNewGoal = !originalLabel || originalLabel.trim() === "";
+
         if (isNewGoal) {
           await ActivityService.emitGoalAddedEvent({
             actorId: user.id,
@@ -140,30 +127,23 @@ export async function PATCH(
     });
   } catch (error: unknown) {
     console.error("Error updating bingo cell:", error);
-    
+
     // Handle Prisma errors specifically
-    if (error && typeof error === 'object' && 'code' in error) {
+    if (error && typeof error === "object" && "code" in error) {
       const prismaError = error as { code: string; meta?: Record<string, unknown> };
-      
-      if (prismaError.code === 'P2000') {
+
+      if (prismaError.code === "P2000") {
         return NextResponse.json(
           { error: "Text is too long. Try shortening your goal or description." },
           { status: 400 },
         );
       }
-      
-      if (prismaError.code === 'P2002') {
-        return NextResponse.json(
-          { error: "This value already exists." },
-          { status: 400 },
-        );
+
+      if (prismaError.code === "P2002") {
+        return NextResponse.json({ error: "This value already exists." }, { status: 400 });
       }
     }
-    
-    return NextResponse.json(
-      { error: "Failed to update. Please try again." },
-      { status: 500 },
-    );
+
+    return NextResponse.json({ error: "Failed to update. Please try again." }, { status: 500 });
   }
 }
-

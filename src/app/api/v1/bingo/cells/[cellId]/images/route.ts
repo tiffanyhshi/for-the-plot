@@ -3,18 +3,22 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { createCellImageSchema } from "@/lib/validations/bingo";
 import { ActivityService } from "@/lib/services/activity.service";
+import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
 
 /**
  * POST /api/v1/bingo/cells/:cellId/images
  * Create a new progress image for a cell
  */
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ cellId: string }> }
-) {
+export async function POST(request: NextRequest, context: { params: Promise<{ cellId: string }> }) {
   try {
     const { user, error } = await requireAuth(request);
     if (error) return error;
+
+    // Rate limit: 20 image uploads per hour
+    const rateLimitResult = checkRateLimit(user.id, "IMAGE_UPLOAD");
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult.resetAt);
+    }
 
     const params = await context.params;
     const { cellId } = params;
@@ -49,29 +53,26 @@ export async function POST(
     return NextResponse.json({ image: cellImage }, { status: 201 });
   } catch (error: unknown) {
     console.error("Error creating cell image:", error);
-    
+
     if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json(
-        { error: "Invalid input", details: error },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid input", details: error }, { status: 400 });
     }
-    
+
     // Handle Prisma errors specifically
-    if (error && typeof error === 'object' && 'code' in error) {
+    if (error && typeof error === "object" && "code" in error) {
       const prismaError = error as { code: string; meta?: Record<string, unknown> };
-      
-      if (prismaError.code === 'P2000') {
+
+      if (prismaError.code === "P2000") {
         return NextResponse.json(
           { error: "Image is too large. Please upload a smaller image (under 2MB recommended)." },
           { status: 400 },
         );
       }
     }
-    
+
     return NextResponse.json(
       { error: "Failed to upload image. Please try again." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -80,10 +81,7 @@ export async function POST(
  * GET /api/v1/bingo/cells/:cellId/images
  * Get all progress images for a cell
  */
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ cellId: string }> }
-) {
+export async function GET(request: NextRequest, context: { params: Promise<{ cellId: string }> }) {
   try {
     const { user, error } = await requireAuth(request);
     if (error) return error;
@@ -103,10 +101,6 @@ export async function GET(
     return NextResponse.json({ images });
   } catch (error: unknown) {
     console.error("Error fetching cell images:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

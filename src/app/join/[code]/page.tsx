@@ -5,11 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 
-export default function JoinGroupPage({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
+export default function JoinGroupPage({ params }: { params: Promise<{ code: string }> }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { status } = useSession();
@@ -48,9 +44,7 @@ export default function JoinGroupPage({
       <div className="text-center">
         <div className="animate-spin w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full mx-auto mb-4"></div>
         <p className="text-slate-600 dark:text-slate-400">
-          {showSignInModal
-            ? "Please sign in to join the group..."
-            : "Joining group..."}
+          {showSignInModal ? "Please sign in to join the group..." : "Joining group..."}
         </p>
       </div>
 

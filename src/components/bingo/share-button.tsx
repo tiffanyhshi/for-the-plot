@@ -49,11 +49,10 @@ export function ShareButton({ username }: ShareButtonProps) {
                  border-[3px] border-ink hover:scale-105
                  transition-all duration-150 
                  active:scale-95 active:translate-y-[2px] shadow-folk-button"
-      style={{ backgroundColor: '#E54B01' }}
+      style={{ backgroundColor: "#E54B01" }}
     >
       <Share2 className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" strokeWidth={3} />
       share your card.
     </Button>
   );
 }
-

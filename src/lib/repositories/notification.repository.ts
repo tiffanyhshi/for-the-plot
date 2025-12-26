@@ -1,11 +1,12 @@
 import { prisma } from "../db";
-import { Notification, NotificationType } from "@prisma/client";
+import { Notification, NotificationType, Prisma } from "@prisma/client";
 
 export interface CreateNotificationData {
   userId: string;
   type: NotificationType;
   title: string;
   message: string;
+  metadata?: Prisma.InputJsonValue;
 }
 
 export interface CreateManyNotificationsData {
@@ -13,10 +14,7 @@ export interface CreateManyNotificationsData {
 }
 
 export class NotificationRepository {
-  static async findByUserId(
-    userId: string,
-    limit: number = 20,
-  ): Promise<Notification[]> {
+  static async findByUserId(userId: string, limit: number = 20): Promise<Notification[]> {
     return prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -30,9 +28,7 @@ export class NotificationRepository {
     });
   }
 
-  static async createMany(
-    notifications: CreateNotificationData[],
-  ): Promise<void> {
+  static async createMany(notifications: CreateNotificationData[]): Promise<void> {
     if (notifications.length === 0) return;
 
     await prisma.notification.createMany({
@@ -40,17 +36,14 @@ export class NotificationRepository {
     });
   }
 
-  static async markAsRead(
-    notificationId: string,
-    userId: string,
-  ): Promise<void> {
+  static async markAsRead(notificationId: string, userId: string): Promise<void> {
     await prisma.notification.updateMany({
       where: {
         id: notificationId,
         userId, // Ensure user can only mark their own notifications
       },
       data: {
-        read: true,
+        readAt: new Date(),
       },
     });
   }
@@ -59,10 +52,10 @@ export class NotificationRepository {
     await prisma.notification.updateMany({
       where: {
         userId,
-        read: false,
+        readAt: null,
       },
       data: {
-        read: true,
+        readAt: new Date(),
       },
     });
   }
@@ -71,7 +64,7 @@ export class NotificationRepository {
     return prisma.notification.count({
       where: {
         userId,
-        read: false,
+        readAt: null,
       },
     });
   }
@@ -82,9 +75,7 @@ export class NotificationRepository {
     });
   }
 
-  static async deleteOldNotifications(
-    olderThanDays: number = 30,
-  ): Promise<number> {
+  static async deleteOldNotifications(olderThanDays: number = 30): Promise<number> {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
 
@@ -97,5 +88,22 @@ export class NotificationRepository {
     });
 
     return result.count;
+  }
+
+  static async deleteByMetadata(
+    userId: string,
+    type: NotificationType,
+    metadata: Record<string, string>,
+  ): Promise<void> {
+    await prisma.notification.deleteMany({
+      where: {
+        userId,
+        type,
+        metadata: {
+          path: Object.keys(metadata),
+          equals: Object.values(metadata)[0] as string,
+        },
+      },
+    });
   }
 }

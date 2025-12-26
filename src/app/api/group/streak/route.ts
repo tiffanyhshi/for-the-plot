@@ -14,23 +14,14 @@ export async function GET(request: NextRequest) {
     const groupId = searchParams.get("groupId");
 
     if (!groupId) {
-      return NextResponse.json(
-        { error: "groupId parameter is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "groupId parameter is required" }, { status: 400 });
     }
 
     // Check if user is a member of this group
-    const isMember = await GroupRepository.findUserGroupMembership(
-      user.id,
-      groupId,
-    );
+    const isMember = await GroupRepository.findUserGroupMembership(user.id, groupId);
 
     if (!isMember) {
-      return NextResponse.json(
-        { error: "User is not a member of this group" },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "User is not a member of this group" }, { status: 403 });
     }
 
     // Get group with streak data
@@ -60,9 +51,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Error fetching group streak:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch group streak" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch group streak" }, { status: 500 });
   }
 }

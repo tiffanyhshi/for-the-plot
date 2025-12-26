@@ -57,9 +57,7 @@ export function GroupsSection({
     <div className="space-y-12 animate-slide-in">
       {/* Header */}
       <div className="text-center space-y-4">
-        <h3 className="font-serif text-2xl md:text-3xl text-foreground">
-          Groups
-        </h3>
+        <h3 className="font-serif text-2xl md:text-3xl text-foreground">Groups</h3>
         <p className="text-muted-foreground font-light leading-relaxed max-w-2xl mx-auto">
           Join friends in groups to compare your daily alignments and build shared streaks.
         </p>
@@ -70,11 +68,9 @@ export function GroupsSection({
         <div className="space-y-6">
           <div className="flex items-center gap-3">
             <Users className="w-5 h-5 text-sage-600 dark:text-sage-400" />
-            <h4 className="font-serif text-xl text-foreground">
-              Your Groups
-            </h4>
+            <h4 className="font-serif text-xl text-foreground">Your Groups</h4>
           </div>
-          
+
           <div className="grid gap-6 md:gap-8">
             {groups.map((group) => (
               <GroupCard
@@ -125,9 +121,7 @@ export function GroupsSection({
             {activeTab === "join" && (
               <div className="space-y-6 max-w-md mx-auto">
                 <div className="text-center space-y-2">
-                  <h4 className="font-serif text-lg text-foreground">
-                    Join an Existing Group
-                  </h4>
+                  <h4 className="font-serif text-lg text-foreground">Join an Existing Group</h4>
                   <p className="text-sm text-muted-foreground font-light leading-relaxed">
                     Enter the group code shared by a friend
                   </p>
@@ -173,9 +167,7 @@ export function GroupsSection({
             {activeTab === "create" && (
               <div className="space-y-6 max-w-md mx-auto">
                 <div className="text-center space-y-2">
-                  <h4 className="font-serif text-lg text-foreground">
-                    Create a New Group
-                  </h4>
+                  <h4 className="font-serif text-lg text-foreground">Create a New Group</h4>
                   <p className="text-sm text-muted-foreground font-light leading-relaxed">
                     Start a group and invite friends to join
                   </p>

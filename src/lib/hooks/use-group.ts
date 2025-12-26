@@ -47,7 +47,9 @@ interface GroupStreakResponse {
 // API Functions
 const groupApi = {
   getAllGroups: async (): Promise<AllGroupsResponse> => {
-    const response = await fetch("/api/group/all");
+    const response = await fetch("/api/group/all", {
+      credentials: "include",
+    });
     if (!response.ok) {
       throw new Error("Failed to fetch all groups");
     }
@@ -58,6 +60,7 @@ const groupApi = {
     const response = await fetch("/api/group/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ name }),
     });
     if (!response.ok) {
@@ -71,6 +74,7 @@ const groupApi = {
     const response = await fetch("/api/group/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ code }),
     });
     if (!response.ok) {
@@ -81,7 +85,9 @@ const groupApi = {
   },
 
   getGroupStreak: async (groupId: string): Promise<GroupStreakResponse> => {
-    const response = await fetch(`/api/group/streak?groupId=${groupId}`);
+    const response = await fetch(`/api/group/streak?groupId=${groupId}`, {
+      credentials: "include",
+    });
     if (!response.ok) {
       throw new Error("Failed to fetch group streak");
     }
@@ -127,9 +133,7 @@ export function useJoinGroup() {
     onError: (error: Error) => {
       // Provide better error messages based on the error
       if (error.message === "Group not found") {
-        toast.error(
-          "That group code doesn't exist. Please check the code and try again.",
-        );
+        toast.error("That group code doesn't exist. Please check the code and try again.");
       } else if (error.message === "Group code is required") {
         toast.error("Please enter a group code.");
       } else if (error.message === "Unauthorized") {

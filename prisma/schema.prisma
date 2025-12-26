@@ -22,6 +22,8 @@ model User {
   color     String?  // User's chosen color
   username  String?  @unique
   isProfilePublic Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   submissions AlignmentSubmission[]
   streak     UserStreak?
   notifications Notification[]
@@ -49,6 +51,7 @@ model UserSession {
   deviceInfo      Json?    // Device details (user agent, model, etc)
   ipAddress       String?
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
   lastAccessedAt  DateTime @default(now())
   expiresAt       DateTime?
   isActive        Boolean  @default(true)
@@ -67,6 +70,8 @@ model AlignmentSubmission {
   y         Float    // -10 to +10
   date      DateTime @db.Date
   submittedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user      User     @relation(fields: [userId], references: [id])
   dailyAxes DailyAlignmentAxes? @relation(fields: [date], references: [date])
@@ -81,6 +86,7 @@ model DailyAlignmentAxes {
   yNegativeLabel  String
   yPositiveLabel  String
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
   
   submissions     AlignmentSubmission[]
 }
@@ -89,6 +95,8 @@ model UserStreak {
   userId    String   @id
   count     Int
   lastSubmitted DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id])
 }
 
@@ -98,6 +106,7 @@ model FriendGroup {
   code      String   @unique // Short human-readable code like "W4R5YZ"
   ownerId   String
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
   // Group streak tracking
   currentStreak   Int      @default(0)
@@ -113,6 +122,8 @@ model GroupMembership {
   userId    String
   groupId   String
   joinedAt  DateTime    @default(now())
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
   
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   group     FriendGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -128,6 +139,7 @@ model GroupStreakDay {
   submittedMembers Int
   achievedStreak   Boolean     // true if >50% submitted
   createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
   
   group            FriendGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   
@@ -142,16 +154,22 @@ model Notification {
   type      NotificationType
   title     String
   message   String
-  read      Boolean  @default(false)
+  readAt    DateTime?
+  metadata  Json?    // { feedItemId, commentId, actorId, etc }
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, readAt, createdAt])
 }
 
 enum NotificationType {
   GROUP_SUBMISSION
   STREAK_MILESTONE
   GROUP_INVITE
+  COMMENT_RECEIVED
+  REACTION_RECEIVED
 }
 
 // ============================================
@@ -168,6 +186,7 @@ model FriendRequest {
   toUserId   String
   status     FriendRequestStatus @default(PENDING)
   createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
   
   fromUser User @relation("FriendRequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("FriendRequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
@@ -181,6 +200,7 @@ model Friendship {
   userAId   String
   userBId   String
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
   userA User @relation("FriendshipA", fields: [userAId], references: [id], onDelete: Cascade)
   userB User @relation("FriendshipB", fields: [userBId], references: [id], onDelete: Cascade)
@@ -240,6 +260,7 @@ model BingoCellImage {
   alt       String?
   kind      String   @default("PROGRESS") // PROGRESS | MILESTONE (for future)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
   cell      BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
   
@@ -254,6 +275,7 @@ model BingoImage {
   width     Int?
   height    Int?
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
   cells     BingoCell[]
   
@@ -286,6 +308,7 @@ model ActivityEvent {
   type       ActivityEventType
   metadata   Json?               // { count, cellLabel, cellId, imageIds, etc }
   createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @default(now()) @updatedAt
   
   actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
   
@@ -309,6 +332,7 @@ model FeedItem {
   windowStart DateTime
   windowEnd   DateTime
   createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @default(now()) @updatedAt
   
   actor     User           @relation(fields: [actorId], references: [id], onDelete: Cascade)
   comments  FeedComment[]
@@ -325,6 +349,7 @@ model FeedComment {
   authorId   String
   body       String
   createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
   
   feedItem FeedItem @relation(fields: [feedItemId], references: [id], onDelete: Cascade)
   author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -342,6 +367,7 @@ model FeedReaction {
   userId     String
   type       ReactionType @default(CONGRATS)
   createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @default(now()) @updatedAt
   
   feedItem FeedItem @relation(fields: [feedItemId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)

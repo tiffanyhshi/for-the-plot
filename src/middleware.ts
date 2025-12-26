@@ -8,7 +8,7 @@ export default withAuth(
     if (req.nextUrl.pathname === "/") {
       return NextResponse.redirect(new URL("/your-bingo", req.url));
     }
-    
+
     // Let components handle authentication UI instead of redirecting
     return NextResponse.next();
   },

@@ -2,7 +2,12 @@
 
 import { BingoCell as BingoCellType } from "@/lib/hooks/use-bingo";
 import { BingoCell } from "./bingo-cell";
-import { assignCellColors, getCellCornerVariant, verifyAdjacentConstraint, PaletteKey } from "@/lib/bingoColors";
+import {
+  assignCellColors,
+  getCellCornerVariant,
+  verifyAdjacentConstraint,
+  PaletteKey,
+} from "@/lib/bingoColors";
 import { useEffect } from "react";
 
 interface BingoGridProps {
@@ -18,7 +23,7 @@ export function BingoGrid({
   cardId,
   cells,
   onCellClick,
-  paletteKey = 'option6',
+  paletteKey = "option6",
   showEditIcon = true,
   readOnly = false,
 }: BingoGridProps) {
@@ -27,7 +32,7 @@ export function BingoGrid({
 
   // Verify adjacency constraint in development
   useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NODE_ENV === "development") {
       const isValid = verifyAdjacentConstraint(cellColors);
       if (isValid) {
         console.log(`✅ Cell color adjacency constraint satisfied (${paletteKey})`);
@@ -38,8 +43,10 @@ export function BingoGrid({
   }, [cellColors, paletteKey]);
 
   return (
-    <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5 md:gap-3 w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 lg:p-10
-                    bg-paper border-[3px] sm:border-[4px] border-ink rounded-[18px] sm:rounded-[24px] md:rounded-[28px] shadow-folk-card">
+    <div
+      className="grid grid-cols-5 gap-1.5 sm:gap-2.5 md:gap-3 w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 lg:p-10
+                    bg-paper border-[3px] sm:border-[4px] border-ink rounded-[18px] sm:rounded-[24px] md:rounded-[28px] shadow-folk-card"
+    >
       {cells.map((cell, index) => (
         <BingoCell
           key={cell.id}
@@ -54,4 +61,3 @@ export function BingoGrid({
     </div>
   );
 }
-

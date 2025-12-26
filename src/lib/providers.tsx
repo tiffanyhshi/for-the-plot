@@ -26,7 +26,24 @@ export function Providers({ children }: ProvidersProps) {
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
         {children}
-        <Toaster position="top-center" richColors />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              background: "#F4F0E6",
+              color: "#121313",
+              border: "3px solid #121313",
+              borderRadius: "18px",
+              padding: "16px",
+              fontWeight: "bold",
+              fontSize: "15px",
+              textTransform: "lowercase",
+              boxShadow: "3px 3px 0px 0px rgba(18, 19, 19, 1)",
+            },
+            className: "folk-toast",
+          }}
+          theme="light"
+        />
       </QueryClientProvider>
     </SessionProvider>
   );

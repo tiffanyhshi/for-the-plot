@@ -14,30 +14,18 @@ export async function GET(request: NextRequest) {
     const groupId = searchParams.get("groupId");
 
     if (!groupId) {
-      return NextResponse.json(
-        { error: "groupId parameter is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "groupId parameter is required" }, { status: 400 });
     }
 
     // Check if user is a member of this group
-    const isMember = await GroupRepository.findUserGroupMembership(
-      user.id,
-      groupId,
-    );
+    const isMember = await GroupRepository.findUserGroupMembership(user.id, groupId);
 
     if (!isMember) {
-      return NextResponse.json(
-        { error: "User is not a member of this group" },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "User is not a member of this group" }, { status: 403 });
     }
 
     // Get today's submissions for the group
-    const submissions = await AlignmentRepository.findByGroupIdAndDate(
-      groupId,
-      new Date(),
-    );
+    const submissions = await AlignmentRepository.findByGroupIdAndDate(groupId, new Date());
 
     return NextResponse.json({
       submissions: submissions.map((submission) => ({
@@ -56,9 +44,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("Error fetching group submissions:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

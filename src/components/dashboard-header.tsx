@@ -21,9 +21,7 @@ export function DashboardHeader({ userName }: DashboardHeaderProps) {
         <div className="flex items-center justify-between">
           {/* Logo/Title */}
           <div className="flex items-center space-x-4">
-            <h1 className="font-serif text-2xl md:text-3xl text-foreground">
-              For The Plot
-            </h1>
+            <h1 className="font-serif text-2xl md:text-3xl text-foreground">For The Plot</h1>
           </div>
 
           {/* User Actions */}

@@ -39,7 +39,9 @@ interface GroupSubmission {
 // API Functions
 const alignmentApi = {
   getTodaysSubmission: async (): Promise<TodaysSubmission> => {
-    const response = await fetch("/api/alignment/today");
+    const response = await fetch("/api/alignment/today", {
+      credentials: "include",
+    });
     if (!response.ok) {
       throw new Error("Failed to fetch today's submission");
     }
@@ -47,7 +49,9 @@ const alignmentApi = {
   },
 
   getDailyAxes: async (): Promise<DailyAxes> => {
-    const response = await fetch("/api/alignment/axes");
+    const response = await fetch("/api/alignment/axes", {
+      credentials: "include",
+    });
     if (!response.ok) {
       throw new Error("Failed to fetch daily axes");
     }
@@ -58,6 +62,7 @@ const alignmentApi = {
     const response = await fetch("/api/alignment/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ x, y }),
     });
     if (!response.ok) {
@@ -72,7 +77,9 @@ const alignmentApi = {
   ): Promise<{
     submissions: GroupSubmission[];
   }> => {
-    const response = await fetch(`/api/group/submissions?groupId=${groupId}`);
+    const response = await fetch(`/api/group/submissions?groupId=${groupId}`, {
+      credentials: "include",
+    });
     if (!response.ok) {
       throw new Error("Failed to fetch group submissions");
     }

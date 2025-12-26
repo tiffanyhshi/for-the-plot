@@ -15,9 +15,7 @@ async function migrateGroupMemberships() {
       },
     });
 
-    console.log(
-      `Found ${existingMemberships.length} existing group memberships`,
-    );
+    console.log(`Found ${existingMemberships.length} existing group memberships`);
     console.log("Group membership migration completed successfully!");
   } catch (error) {
     console.error("Migration failed:", error);

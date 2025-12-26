@@ -1,6 +1,5 @@
 "use client";
 
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlignmentChart } from "./alignment-chart";
@@ -32,7 +31,6 @@ export function AlignmentSubmissionSection({
   onPointSelect,
   onSubmit,
 }: AlignmentSubmissionSectionProps) {
-
   if (hasSubmittedToday) {
     return (
       <Card className="animate-slide-in">
@@ -42,11 +40,10 @@ export function AlignmentSubmissionSection({
               <Target className="w-8 h-8 text-sage-600 dark:text-sage-400" />
             </div>
             <div>
-              <h3 className="font-serif text-2xl text-foreground mb-3">
-                Already Plotted Today
-              </h3>
+              <h3 className="font-serif text-2xl text-foreground mb-3">Already Plotted Today</h3>
               <p className="text-muted-foreground font-light leading-relaxed max-w-md mx-auto">
-                You&apos;ve successfully submitted your alignment for today. Come back tomorrow for your next plot.
+                You&apos;ve successfully submitted your alignment for today. Come back tomorrow for
+                your next plot.
               </p>
             </div>
           </div>
@@ -69,7 +66,6 @@ export function AlignmentSubmissionSection({
                 <p className="text-muted-foreground font-light leading-relaxed max-w-2xl mx-auto">
                   Today&apos;s chart. Click anywhere to place your position.
                 </p>
-
               </div>
             )}
           </div>
@@ -90,9 +86,7 @@ export function AlignmentSubmissionSection({
           {selectedPoint && (
             <div className="text-center space-y-6 animate-fade-in">
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground font-light">
-                  Position selected
-                </p>
+                <p className="text-sm text-muted-foreground font-light">Position selected</p>
                 <div className="text-lg font-light text-foreground tracking-wide">
                   ({selectedPoint.x.toFixed(1)}, {selectedPoint.y.toFixed(1)})
                 </div>

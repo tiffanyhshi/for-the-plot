@@ -43,9 +43,7 @@ export const usePushNotifications = () => {
     }
   };
 
-  const updateReminderConfig = async (
-    newConfig: Partial<DailyReminderConfig>,
-  ) => {
+  const updateReminderConfig = async (newConfig: Partial<DailyReminderConfig>) => {
     const updatedConfig = { ...reminderConfig, ...newConfig };
     setReminderConfig(updatedConfig);
 

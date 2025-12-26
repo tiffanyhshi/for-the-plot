@@ -1,21 +1,41 @@
 /**
  * Bingo Cell Color Assignment Utility
- * 
+ *
  * Whimsical Charm palette - final design
  */
 
 // Shared color order pattern (tokens A-E, row-major)
 const SHARED_COLOR_ORDER = [
   // Row 1
-  "A", "E", "B", "D", "C",
+  "A",
+  "E",
+  "B",
+  "D",
+  "C",
   // Row 2
-  "B", "C", "E", "A", "D",
+  "B",
+  "C",
+  "E",
+  "A",
+  "D",
   // Row 3
-  "D", "E", "C", "B", "A",
+  "D",
+  "E",
+  "C",
+  "B",
+  "A",
   // Row 4
-  "C", "A", "D", "E", "B",
+  "C",
+  "A",
+  "D",
+  "E",
+  "B",
   // Row 5
-  "E", "B", "C", "D", "A",
+  "E",
+  "B",
+  "C",
+  "D",
+  "A",
 ] as const;
 
 // Whimsical Charm palette (final)
@@ -54,7 +74,7 @@ export type CellColor = {
   border: string;
   text: string;
 };
-export type CornerVariant = typeof CORNER_VARIANTS[number];
+export type CornerVariant = (typeof CORNER_VARIANTS)[number];
 
 /**
  * Simple seeded random number generator for corner variants
@@ -62,13 +82,13 @@ export type CornerVariant = typeof CORNER_VARIANTS[number];
 function seededRandom(seed: string, index: number): number {
   let hash = 0;
   const combined = seed + index.toString();
-  
+
   for (let i = 0; i < combined.length; i++) {
     const char = combined.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash = hash & hash; // Convert to 32-bit integer
   }
-  
+
   // Convert to 0-1 range
   return Math.abs(hash) / 2147483647;
 }
@@ -85,9 +105,9 @@ export function getCellCornerVariant(cardId: string, cellIndex: number): CornerV
 /**
  * Generate cell colors array for a given palette
  */
-export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'option6'): CellColor[] {
+export function assignCellColors(_cardId: string, paletteKey: PaletteKey = "option6"): CellColor[] {
   const palette = PALETTES[paletteKey];
-  
+
   return SHARED_COLOR_ORDER.map((token) => {
     const colorKey = token as "A" | "B" | "C" | "D" | "E";
     const isDark = (palette.darkBackgrounds as readonly string[]).includes(token);
@@ -102,7 +122,11 @@ export function assignCellColors(_cardId: string, paletteKey: PaletteKey = 'opti
 /**
  * Get color for a specific cell index
  */
-export function getCellColor(_cardId: string, cellIndex: number, paletteKey: PaletteKey = 'option6'): CellColor {
+export function getCellColor(
+  _cardId: string,
+  cellIndex: number,
+  paletteKey: PaletteKey = "option6",
+): CellColor {
   const colors = assignCellColors(_cardId, paletteKey);
   return colors[cellIndex];
 }

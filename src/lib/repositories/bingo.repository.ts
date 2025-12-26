@@ -59,9 +59,7 @@ export class BingoRepository {
   /**
    * Find a bingo card by ID with all cells and images
    */
-  static async findByIdWithCells(
-    cardId: string,
-  ): Promise<BingoCardWithCells | null> {
+  static async findByIdWithCells(cardId: string): Promise<BingoCardWithCells | null> {
     return prisma.bingoCard.findUnique({
       where: { id: cardId },
       include: {
@@ -81,9 +79,7 @@ export class BingoRepository {
   /**
    * Find the most recent bingo card for a user
    */
-  static async findMostRecentByUserId(
-    userId: string,
-  ): Promise<BingoCardWithCells | null> {
+  static async findMostRecentByUserId(userId: string): Promise<BingoCardWithCells | null> {
     return prisma.bingoCard.findFirst({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -114,9 +110,7 @@ export class BingoRepository {
   /**
    * Find a bingo card by slug (for public sharing)
    */
-  static async findBySlug(
-    slug: string,
-  ): Promise<BingoCardWithCells | null> {
+  static async findBySlug(slug: string): Promise<BingoCardWithCells | null> {
     return prisma.bingoCard.findUnique({
       where: { slug },
       include: {
@@ -137,9 +131,7 @@ export class BingoRepository {
    * Create a new bingo card with 25 empty cells
    * Cell index 12 (middle square) is automatically marked as FREE
    */
-  static async createWithCells(
-    data: CreateBingoCardData,
-  ): Promise<BingoCardWithCells> {
+  static async createWithCells(data: CreateBingoCardData): Promise<BingoCardWithCells> {
     const now = new Date();
     return prisma.bingoCard.create({
       data: {
@@ -196,10 +188,7 @@ export class BingoRepository {
   /**
    * Update a bingo card
    */
-  static async update(
-    cardId: string,
-    data: UpdateBingoCardData,
-  ): Promise<BingoCard> {
+  static async update(cardId: string, data: UpdateBingoCardData): Promise<BingoCard> {
     return prisma.bingoCard.update({
       where: { id: cardId },
       data,
@@ -219,9 +208,7 @@ export class BingoRepository {
    * Get or create active card for a user
    * If no card exists, creates one with the current year as title
    */
-  static async getOrCreateActiveCard(
-    userId: string,
-  ): Promise<BingoCardWithCells> {
+  static async getOrCreateActiveCard(userId: string): Promise<BingoCardWithCells> {
     // Try to find existing card
     let card = await this.findMostRecentByUserId(userId);
 
@@ -244,9 +231,7 @@ export class BingoRepository {
   /**
    * Find a bingo cell by ID
    */
-  static async findCellById(
-    cellId: string,
-  ): Promise<BingoCellWithImage | null> {
+  static async findCellById(cellId: string): Promise<BingoCellWithImage | null> {
     return prisma.bingoCell.findUnique({
       where: { id: cellId },
       include: {
@@ -261,12 +246,7 @@ export class BingoRepository {
   /**
    * Find a bingo cell by ID with card info
    */
-  static async findCellByIdWithCard(cellId: string): Promise<
-    | (BingoCellWithImage & {
-        card: BingoCard;
-      })
-    | null
-  > {
+  static async findCellByIdWithCard(cellId: string) {
     return prisma.bingoCell.findUnique({
       where: { id: cellId },
       include: {
@@ -282,10 +262,7 @@ export class BingoRepository {
   /**
    * Update a bingo cell
    */
-  static async updateCell(
-    cellId: string,
-    data: UpdateBingoCellData,
-  ): Promise<BingoCellWithImage> {
+  static async updateCell(cellId: string, data: UpdateBingoCellData): Promise<BingoCellWithImage> {
     return prisma.bingoCell.update({
       where: { id: cellId },
       data,
@@ -381,9 +358,7 @@ export class BingoRepository {
   /**
    * Create a new progress/milestone image for a cell
    */
-  static async createCellImage(
-    data: CreateBingoCellImageData,
-  ): Promise<BingoCellImage> {
+  static async createCellImage(data: CreateBingoCellImageData): Promise<BingoCellImage> {
     return prisma.bingoCellImage.create({
       data: {
         cellId: data.cellId,
@@ -416,10 +391,7 @@ export class BingoRepository {
   /**
    * Check if user owns a cell image (through cell -> card -> user)
    */
-  static async isCellImageOwner(
-    imageId: string,
-    userId: string,
-  ): Promise<boolean> {
+  static async isCellImageOwner(imageId: string, userId: string): Promise<boolean> {
     const cellImage = await prisma.bingoCellImage.findUnique({
       where: { id: imageId },
       include: {
@@ -500,4 +472,3 @@ export class BingoRepository {
     };
   }
 }
-

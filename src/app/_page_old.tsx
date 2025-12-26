@@ -18,20 +18,9 @@ import {
 } from "@/components/ui/dialog";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { RefreshCw, Copy } from "lucide-react";
-import {
-  useTodaysSubmission,
-  useSubmitAlignment,
-  useDailyAxes,
-} from "@/lib/hooks/use-alignment";
-import {
-  useAllGroups,
-  useCreateGroup,
-  useJoinGroup,
-} from "@/lib/hooks/use-group";
-import {
-  useUserProfile,
-  useUpdateUserProfile,
-} from "@/lib/hooks/use-user-profile";
+import { useTodaysSubmission, useSubmitAlignment, useDailyAxes } from "@/lib/hooks/use-alignment";
+import { useAllGroups, useCreateGroup, useJoinGroup } from "@/lib/hooks/use-group";
+import { useUserProfile, useUpdateUserProfile } from "@/lib/hooks/use-user-profile";
 import { usePushNotifications } from "@/lib/hooks/use-push-notifications";
 import { toast } from "sonner";
 
@@ -70,8 +59,7 @@ export default function HomePage() {
     x: number;
     y: number;
   } | null>(null);
-  const { data: todaysSubmission, refetch: refetchToday } =
-    useTodaysSubmission();
+  const { data: todaysSubmission, refetch: refetchToday } = useTodaysSubmission();
   const { data: dailyAxes } = useDailyAxes();
   const submitMutation = useSubmitAlignment();
 
@@ -117,8 +105,7 @@ export default function HomePage() {
         "join-failed": "Failed to join group. Please try again.",
       };
       const message =
-        errorMessages[joinError as keyof typeof errorMessages] ||
-        "Something went wrong.";
+        errorMessages[joinError as keyof typeof errorMessages] || "Something went wrong.";
       toast.error(message);
       // Clean up URL
       window.history.replaceState({}, "", "/");
@@ -306,9 +293,7 @@ export default function HomePage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              <div className="font-serif text-2xl text-center">
-                Group Created
-              </div>
+              <div className="font-serif text-2xl text-center">Group Created</div>
             </DialogTitle>
             <DialogClose onClick={() => setShowSuccessModal(false)} />
           </DialogHeader>
@@ -316,9 +301,7 @@ export default function HomePage() {
           {createdGroup && (
             <div className="space-y-8 p-2">
               <div className="text-center">
-                <h3 className="font-serif text-xl text-foreground mb-3">
-                  {createdGroup.name}
-                </h3>
+                <h3 className="font-serif text-xl text-foreground mb-3">{createdGroup.name}</h3>
                 <p className="text-muted-foreground font-light leading-relaxed">
                   Your group has been created. Share the code or link below.
                 </p>

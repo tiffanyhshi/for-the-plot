@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, X, LogOut, User, UserCircle, Users, Link2, Globe, UserPlus, Activity } from "lucide-react";
+import { Menu, X, LogOut, User, UserCircle, Users, Link2, UserPlus, Bell } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFriendRequests } from "@/lib/hooks/use-social";
+import { useUnreadNotificationsCount } from "@/lib/hooks/use-notifications";
 import { EditProfileModal } from "./edit-profile-modal";
 import { FriendRequestsModal } from "./friend-requests-modal";
 import { AddFriendModal } from "./add-friend-modal";
 import { SetUsernameModal } from "./set-username-modal";
+import { NotificationsModal } from "./notifications-modal";
 import { toast } from "sonner";
 
 export function HamburgerMenu() {
@@ -18,8 +20,10 @@ export function HamburgerMenu() {
   const [showFriendRequests, setShowFriendRequests] = useState(false);
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [showSetUsername, setShowSetUsername] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const { user, signOut, updateProfile } = useAuth();
   const { data: friendRequestsData } = useFriendRequests();
+  const { data: unreadCountData } = useUnreadNotificationsCount();
 
   const handleSignOut = async () => {
     try {
@@ -30,30 +34,17 @@ export function HamburgerMenu() {
     }
   };
 
-  const handleSaveProfile = async (username: string, imageUrl: string | null) => {
+  const handleSaveProfile = async (
+    username: string,
+    imageUrl: string | null,
+    isProfilePublic: boolean,
+  ) => {
     try {
-      await updateProfile({ username, image: imageUrl });
+      await updateProfile({ username, image: imageUrl, isProfilePublic });
       toast.success("Profile updated!");
     } catch (error) {
       console.error("Error updating profile:", error);
       throw error;
-    }
-  };
-
-  const handleTogglePublicProfile = async () => {
-    if (!user.username) {
-      toast.error("Set a username first!");
-      setShowSetUsername(true);
-      setIsOpen(false);
-      return;
-    }
-
-    try {
-      await updateProfile({ isProfilePublic: !user.isProfilePublic });
-      toast.success(user.isProfilePublic ? "Profile is now private" : "Profile is now public");
-    } catch (error) {
-      console.error("Error toggling profile visibility:", error);
-      toast.error("Failed to update profile visibility");
     }
   };
 
@@ -84,6 +75,7 @@ export function HamburgerMenu() {
   if (!user) return null;
 
   const pendingCount = friendRequestsData?.pendingCount || 0;
+  const unreadCount = unreadCountData || 0;
 
   return (
     <>
@@ -100,12 +92,7 @@ export function HamburgerMenu() {
       </button>
 
       {/* Overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-ink/70 z-40"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
+      {isOpen && <div className="fixed inset-0 bg-ink/70 z-40" onClick={() => setIsOpen(false)} />}
 
       {/* Side Menu */}
       <div
@@ -133,9 +120,7 @@ export function HamburgerMenu() {
                 <p className="text-lg font-black text-ink lowercase truncate">
                   @{user.username || "user"}
                 </p>
-                <p className="text-sm font-bold text-ink/60 lowercase truncate">
-                  {user.email}
-                </p>
+                <p className="text-sm font-bold text-ink/60 lowercase truncate">{user.email}</p>
               </div>
             </div>
 
@@ -144,6 +129,23 @@ export function HamburgerMenu() {
 
           {/* Menu Items */}
           <div className="space-y-2">
+            {/* Notifications with Badge */}
+            <Button
+              onClick={() => {
+                setShowNotifications(true);
+                setIsOpen(false);
+              }}
+              className="w-full justify-start bg-[#FBBC47] hover:bg-[#FBBC47]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell relative"
+            >
+              <Bell className="w-5 h-5 mr-3" strokeWidth={3} />
+              notifications
+              {unreadCount && unreadCount > 0 && (
+                <span className="absolute -right-2 -top-2 bg-[#E54B01] text-paper font-black text-xs px-2 py-0.5 rounded-full border-[2px] border-ink">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
+
             {/* Friend Requests with Badge */}
             <Button
               onClick={() => {
@@ -161,17 +163,6 @@ export function HamburgerMenu() {
               )}
             </Button>
 
-            {/* Feed */}
-            <Link href="/feed" className="block">
-              <Button
-                onClick={() => setIsOpen(false)}
-                className="w-full justify-start bg-[#F4B83F] hover:bg-[#F4B83F]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
-              >
-                <Activity className="w-5 h-5 mr-3" strokeWidth={3} />
-                feed
-              </Button>
-            </Link>
-
             {/* Add Friend */}
             <Button
               onClick={handleAddFriend}
@@ -179,15 +170,6 @@ export function HamburgerMenu() {
             >
               <UserPlus className="w-5 h-5 mr-3" strokeWidth={3} />
               add friend
-            </Button>
-
-            {/* Public Profile Toggle */}
-            <Button
-              onClick={handleTogglePublicProfile}
-              className="w-full justify-start bg-white hover:bg-white/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
-            >
-              <Globe className="w-5 h-5 mr-3" strokeWidth={3} />
-              {user.isProfilePublic ? "make private" : "make public"}
             </Button>
 
             {/* Copy Bingo Link */}
@@ -242,6 +224,7 @@ export function HamburgerMenu() {
         onClose={() => setShowEditProfile(false)}
         currentUsername={user.username || ""}
         currentImage={user.image || null}
+        currentIsProfilePublic={user.isProfilePublic || false}
         onSave={handleSaveProfile}
       />
 
@@ -251,18 +234,14 @@ export function HamburgerMenu() {
         onClose={() => setShowFriendRequests(false)}
       />
 
+      {/* Notifications Modal */}
+      <NotificationsModal isOpen={showNotifications} onClose={() => setShowNotifications(false)} />
+
       {/* Add Friend Modal */}
-      <AddFriendModal
-        isOpen={showAddFriend}
-        onClose={() => setShowAddFriend(false)}
-      />
+      <AddFriendModal isOpen={showAddFriend} onClose={() => setShowAddFriend(false)} />
 
       {/* Set Username Modal */}
-      <SetUsernameModal
-        isOpen={showSetUsername}
-        onClose={() => setShowSetUsername(false)}
-      />
+      <SetUsernameModal isOpen={showSetUsername} onClose={() => setShowSetUsername(false)} />
     </>
   );
 }
-

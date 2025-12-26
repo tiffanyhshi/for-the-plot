@@ -25,9 +25,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const friendIds = friendships.map((f) =>
-      f.userAId === user.id ? f.userBId : f.userAId
-    );
+    const friendIds = friendships.map((f) => (f.userAId === user.id ? f.userBId : f.userAId));
 
     // Get pending requests (both sent and received)
     const pendingRequests = await prisma.friendRequest.findMany({
@@ -49,10 +47,7 @@ export async function GET(request: NextRequest) {
     // Get friends of friends
     const friendsOfFriends = await prisma.friendship.findMany({
       where: {
-        OR: [
-          { userAId: { in: friendIds } },
-          { userBId: { in: friendIds } },
-        ],
+        OR: [{ userAId: { in: friendIds } }, { userBId: { in: friendIds } }],
       },
       include: {
         userA: {
@@ -90,10 +85,9 @@ export async function GET(request: NextRequest) {
     >();
 
     for (const friendship of friendsOfFriends) {
-      const potentialFriend =
-        friendIds.includes(friendship.userAId)
-          ? friendship.userB
-          : friendship.userA;
+      const potentialFriend = friendIds.includes(friendship.userAId)
+        ? friendship.userB
+        : friendship.userA;
 
       // Skip if it's the current user
       if (potentialFriend.id === user.id) continue;
@@ -139,10 +133,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ suggestions });
   } catch (error: unknown) {
     console.error("Error fetching friend suggestions:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

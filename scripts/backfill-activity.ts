@@ -25,7 +25,7 @@ async function backfillActivity() {
 
     for (const card of cards) {
       console.log(`Processing card for user: ${card.user.username || card.user.email}`);
-      
+
       const events: Array<{
         actorId: string;
         entityType: "CARD" | "CELL";
@@ -39,7 +39,7 @@ async function backfillActivity() {
 
       // Group cells by creation time to aggregate goals added together
       const cellsByTime = new Map<string, typeof card.cells>();
-      
+
       for (const cell of card.cells) {
         // Skip free space (index 12)
         if (cell.index === 12) continue;
@@ -61,7 +61,7 @@ async function backfillActivity() {
         if (cell.progressImages && cell.progressImages.length > 0) {
           // Group images by their creation time (6-hour window)
           const imagesByTime = new Map<string, typeof cell.progressImages>();
-          
+
           for (const image of cell.progressImages) {
             const imageTimeWindow = new Date(image.createdAt);
             imageTimeWindow.setHours(Math.floor(imageTimeWindow.getHours() / 6) * 6, 0, 0, 0);
@@ -85,7 +85,7 @@ async function backfillActivity() {
                 count: images.length,
                 cellLabel: cell.label,
                 cellId: cell.id,
-                imageIds: images.map(img => img.id),
+                imageIds: images.map((img) => img.id),
               },
               createdAt: images[0].createdAt,
             });
@@ -123,8 +123,8 @@ async function backfillActivity() {
           type: "GOAL_ADDED",
           metadata: {
             count: cells.length,
-            cellLabels: cells.map(c => c.label),
-            cellIds: cells.map(c => c.id),
+            cellLabels: cells.map((c) => c.label),
+            cellIds: cells.map((c) => c.id),
           },
           createdAt: firstCell.createdAt,
         });
@@ -144,13 +144,13 @@ async function backfillActivity() {
       // Now aggregate events into FeedItems
       // Group events by type and time window (10 minutes)
       const feedItemGroups = new Map<string, typeof events>();
-      
+
       for (const event of events) {
         // Create a key for grouping: actorId_type_10minWindow
         const windowStart = new Date(event.createdAt);
         windowStart.setMinutes(Math.floor(windowStart.getMinutes() / 10) * 10, 0, 0);
         const key = `${event.actorId}_${event.type}_${windowStart.toISOString()}`;
-        
+
         if (!feedItemGroups.has(key)) {
           feedItemGroups.set(key, []);
         }
@@ -161,16 +161,18 @@ async function backfillActivity() {
       for (const [key, groupEvents] of feedItemGroups.entries()) {
         const firstEvent = groupEvents[0];
         const lastEvent = groupEvents[groupEvents.length - 1];
-        
+
         let summary = "";
         let metadata: any = {};
         let totalCount = 1;
 
         if (firstEvent.type === "GOAL_ADDED" || firstEvent.type === "GOAL_EDITED") {
           totalCount = groupEvents.reduce((sum, e) => sum + (e.metadata.count || 1), 0);
-          const allCellLabels = groupEvents.flatMap(e => e.metadata.cellLabels || [e.metadata.cellLabel]);
+          const allCellLabels = groupEvents.flatMap(
+            (e) => e.metadata.cellLabels || [e.metadata.cellLabel],
+          );
           const actionVerb = firstEvent.type === "GOAL_ADDED" ? "added" : "edited";
-          
+
           if (totalCount === 1) {
             summary = `${actionVerb} 1 goal`;
             metadata = {
@@ -183,20 +185,21 @@ async function backfillActivity() {
             metadata = {
               count: totalCount,
               cellLabels: allCellLabels,
-              cellIds: groupEvents.flatMap(e => e.metadata.cellIds || [e.metadata.cellId]),
+              cellIds: groupEvents.flatMap((e) => e.metadata.cellIds || [e.metadata.cellId]),
             };
           }
         } else if (firstEvent.type === "PHOTOS_ADDED") {
           const totalCount = groupEvents.reduce((sum, e) => sum + (e.metadata.count || 1), 0);
           const cellLabel = firstEvent.metadata.cellLabel;
-          summary = totalCount === 1
-            ? `added 1 photo to goal '${cellLabel}'`
-            : `added ${totalCount} photos to goal '${cellLabel}'`;
+          summary =
+            totalCount === 1
+              ? `added 1 photo to goal '${cellLabel}'`
+              : `added ${totalCount} photos to goal '${cellLabel}'`;
           metadata = {
             count: totalCount,
             cellLabel,
             cellId: firstEvent.metadata.cellId,
-            imageIds: groupEvents.flatMap(e => e.metadata.imageIds || []),
+            imageIds: groupEvents.flatMap((e) => e.metadata.imageIds || []),
           };
         } else if (firstEvent.type === "COMPLETED") {
           const totalCount = groupEvents.length;
@@ -211,15 +214,15 @@ async function backfillActivity() {
             summary = `marked ${totalCount} goals as done`;
             metadata = {
               count: totalCount,
-              cellLabels: groupEvents.map(e => e.metadata.cellLabel),
-              cellIds: groupEvents.map(e => e.metadata.cellId),
+              cellLabels: groupEvents.map((e) => e.metadata.cellLabel),
+              cellIds: groupEvents.map((e) => e.metadata.cellId),
             };
           }
         }
 
         const windowStart = new Date(firstEvent.createdAt);
         windowStart.setMinutes(Math.floor(windowStart.getMinutes() / 10) * 10, 0, 0);
-        
+
         const windowEnd = new Date(lastEvent.createdAt);
         windowEnd.setMinutes(Math.floor(windowEnd.getMinutes() / 10) * 10 + 10, 0, 0);
 
@@ -227,7 +230,7 @@ async function backfillActivity() {
         let entityType = firstEvent.entityType;
         let entityId = firstEvent.entityId;
         let cellId = firstEvent.cellId;
-        
+
         if (firstEvent.type === "GOAL_ADDED" || firstEvent.type === "GOAL_EDITED") {
           // All goal events use CARD as entityType for proper aggregation
           entityType = "CARD";
@@ -259,7 +262,6 @@ async function backfillActivity() {
     console.log(`\n✅ Backfill complete!`);
     console.log(`   Total ActivityEvents created: ${totalEvents}`);
     console.log(`   Total FeedItems created: ${totalFeedItems}`);
-
   } catch (error) {
     console.error("❌ Error during backfill:", error);
     throw error;
@@ -274,4 +276,3 @@ backfillActivity()
     console.error(error);
     process.exit(1);
   });
-

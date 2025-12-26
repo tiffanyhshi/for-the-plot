@@ -57,9 +57,7 @@ function testAuthSetup() {
     console.log("🆔 Client ID Configuration:");
     console.log(`Web Client: ...${webClientId.slice(-20)}`);
     console.log(`iOS Client: ...${iosClientId.slice(-20)}`);
-    console.log(
-      `Different clients: ${webClientId !== iosClientId ? "✅ YES" : "❌ NO"}\n`,
-    );
+    console.log(`Different clients: ${webClientId !== iosClientId ? "✅ YES" : "❌ NO"}\n`);
   }
 
   console.log("🎯 Testing Tips:");

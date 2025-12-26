@@ -7,11 +7,7 @@ import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { notFound } from "next/navigation";
 
-export default function PublicBingoCardDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function PublicBingoCardDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const card = publicBingoCards.find((c) => c.id === id);
 
@@ -98,12 +94,7 @@ export default function PublicBingoCardDetailPage({
           </div>
 
           {/* Bingo Grid */}
-          <BingoGrid
-            cardId={card.id}
-            cells={fullCells}
-            readOnly={true}
-            showEditIcon={false}
-          />
+          <BingoGrid cardId={card.id} cells={fullCells} readOnly={true} showEditIcon={false} />
 
           {/* Back Link */}
           <div className="text-center mt-8 md:mt-12">
@@ -119,4 +110,3 @@ export default function PublicBingoCardDetailPage({
     </div>
   );
 }
-

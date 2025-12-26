@@ -14,10 +14,7 @@ export async function POST(request: NextRequest) {
 
     // Validate coordinates
     if (typeof x !== "number" || typeof y !== "number") {
-      return NextResponse.json(
-        { error: "x and y coordinates must be numbers" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "x and y coordinates must be numbers" }, { status: 400 });
     }
 
     if (x < -10 || x > 10 || y < -10 || y > 10) {
@@ -38,12 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create submission
-    const submission = await AlignmentRepository.create(
-      user.id,
-      x,
-      y,
-      new Date(),
-    );
+    const submission = await AlignmentRepository.create(user.id, x, y, new Date());
 
     return NextResponse.json({
       submission: {
@@ -56,9 +48,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("Error submitting alignment:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

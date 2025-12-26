@@ -1,13 +1,17 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Save, Loader2, Upload, Trash2, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  X,
+  Save,
+  Loader2,
+  Upload,
+  Trash2,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BingoCell } from "@/lib/hooks/use-bingo";
@@ -38,6 +42,7 @@ export function CellDetailModal({
 }: CellDetailModalProps) {
   const [label, setLabel] = useState("");
   const [description, setDescription] = useState("");
+  const [isCompleted, setIsCompleted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isAddingProgressImage, setIsAddingProgressImage] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
@@ -48,11 +53,15 @@ export function CellDetailModal({
     if (cell) {
       setLabel(cell.label || "");
       setDescription(cell.description || "");
+      setIsCompleted(!!cell.completedAt);
     }
   }, [cell]);
 
   // Count words (split by space or hyphen)
-  const words = label.trim().split(/[\s-]+/).filter(w => w);
+  const words = label
+    .trim()
+    .split(/[\s-]+/)
+    .filter((w) => w);
   const wordCount = words.length;
   const isWithinLimit = wordCount <= 3;
 
@@ -64,6 +73,7 @@ export function CellDetailModal({
       const updates: {
         label?: string;
         description?: string;
+        completedAt?: string | null;
       } = {};
 
       if (label !== cell.label) {
@@ -73,9 +83,23 @@ export function CellDetailModal({
         updates.description = description || "";
       }
 
-      await onSave(updates);
-      toast.success("Saved!");
-      onClose();
+      // Only update completion status if it changed
+      const wasCompleted = !!cell.completedAt;
+      if (isCompleted !== wasCompleted) {
+        updates.completedAt = isCompleted ? new Date().toISOString() : null;
+      }
+
+      try {
+        await onSave(updates);
+
+        // Don't show celebration here - already shown when toggling completion
+
+        toast.success("saved!");
+        onClose();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "failed to save";
+        toast.error(message);
+      }
     } catch (error) {
       console.error("Error saving cell:", error);
       toast.error("Failed to save");
@@ -84,26 +108,15 @@ export function CellDetailModal({
     }
   };
 
-  const handleToggleCompletion = async () => {
+  const handleToggleCompletion = () => {
     if (!cell) return;
 
-    setIsSaving(true);
-    try {
-      const newCompletedAt = cell.completedAt ? null : new Date().toISOString();
-      
-      await onSave({ completedAt: newCompletedAt });
-      
-      // If marking as complete, show celebration
-      if (newCompletedAt) {
-        onShowCelebration();
-      } else {
-        toast.success("Unmarked as complete");
-      }
-    } catch (error) {
-      console.error("Error toggling completion:", error);
-      toast.error("Failed to update");
-    } finally {
-      setIsSaving(false);
+    const newIsCompleted = !isCompleted;
+    setIsCompleted(newIsCompleted);
+
+    // Show actual celebration modal when marking as done (doesn't save to DB until user clicks Save)
+    if (newIsCompleted) {
+      onShowCelebration();
     }
   };
 
@@ -115,16 +128,16 @@ export function CellDetailModal({
         const img = new Image();
         img.src = event.target?.result as string;
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+
           // Max dimensions
           const MAX_WIDTH = 1200;
           const MAX_HEIGHT = 1200;
-          
+
           let width = img.width;
           let height = img.height;
-          
+
           // Calculate new dimensions
           if (width > height) {
             if (width > MAX_WIDTH) {
@@ -137,12 +150,12 @@ export function CellDetailModal({
               height = MAX_HEIGHT;
             }
           }
-          
+
           canvas.width = width;
           canvas.height = height;
-          
+
           ctx?.drawImage(img, 0, 0, width, height);
-          
+
           // Compress to JPEG with 0.8 quality
           canvas.toBlob(
             (blob) => {
@@ -150,25 +163,25 @@ export function CellDetailModal({
                 const newReader = new FileReader();
                 newReader.readAsDataURL(blob);
                 newReader.onloadend = () => resolve(newReader.result as string);
-                newReader.onerror = () => reject(new Error('Failed to compress image'));
+                newReader.onerror = () => reject(new Error("Failed to compress image"));
               } else {
-                reject(new Error('Failed to create blob'));
+                reject(new Error("Failed to create blob"));
               }
             },
-            'image/jpeg',
-            0.8
+            "image/jpeg",
+            0.8,
           );
         };
-        img.onerror = () => reject(new Error('Failed to load image'));
+        img.onerror = () => reject(new Error("Failed to load image"));
       };
-      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.onerror = () => reject(new Error("Failed to read file"));
     });
   };
 
   const handleProgressImageUpload = async (file: File) => {
     if (!cell) return;
-    
-    if (!file.type.startsWith('image/')) {
+
+    if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file");
       return;
     }
@@ -182,13 +195,13 @@ export function CellDetailModal({
     try {
       // Compress the image before uploading
       const compressedDataUrl = await compressImage(file);
-      
+
       await onCreateCellImage(cell.id, { url: compressedDataUrl });
-      toast.success("Progress photo added!");
+      toast.success("progress photo added!");
       setIsAddingProgressImage(false);
     } catch (error) {
       console.error("Error uploading progress image:", error);
-      const message = error instanceof Error ? error.message : "Failed to upload";
+      const message = error instanceof Error ? error.message : "failed to upload";
       toast.error(message);
       setIsAddingProgressImage(false);
     }
@@ -206,10 +219,11 @@ export function CellDetailModal({
 
     try {
       await onDeleteCellImage(cell.id, imageId);
-      toast.success("Photo deleted");
+      toast.success("photo deleted");
     } catch (error) {
       console.error("Error deleting progress image:", error);
-      toast.error("Failed to delete");
+      const message = error instanceof Error ? error.message : "failed to delete";
+      toast.error(message);
     }
   };
 
@@ -223,7 +237,9 @@ export function CellDetailModal({
 
   const handlePrevImage = () => {
     if (selectedImageIndex === null || !cell?.progressImages) return;
-    setSelectedImageIndex((selectedImageIndex - 1 + cell.progressImages.length) % cell.progressImages.length);
+    setSelectedImageIndex(
+      (selectedImageIndex - 1 + cell.progressImages.length) % cell.progressImages.length,
+    );
   };
 
   const handleNextImage = () => {
@@ -238,13 +254,11 @@ export function CellDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent 
-        className="sm:max-w-2xl bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal max-h-[90vh] overflow-y-auto"
-      >
+      <DialogContent className="sm:max-w-2xl bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             <div className="text-3xl font-black text-ink tracking-tight uppercase">
-              {isFreeSpace ? '🎁 free space' : '✨ edit goal'}
+              {isFreeSpace ? "🎁 free space" : "✨ edit goal"}
             </div>
           </DialogTitle>
         </DialogHeader>
@@ -269,16 +283,14 @@ export function CellDetailModal({
                 onClick={handleToggleCompletion}
                 disabled={isSaving}
                 className={`w-full py-6 text-lg font-black uppercase rounded-full border-[3px] border-ink transition-all ${
-                  cell.completedAt
-                    ? 'bg-paper hover:bg-paper/80'
-                    : 'hover:brightness-110 text-paper'
+                  isCompleted ? "bg-paper hover:bg-paper/80" : "hover:brightness-110 text-paper"
                 }`}
                 style={{
-                  backgroundColor: cell.completedAt ? '#F4F0E6' : '#E54B01',
-                  color: cell.completedAt ? '#E54B01' : '#F4F0E6'
+                  backgroundColor: isCompleted ? "#F4F0E6" : "#E54B01",
+                  color: isCompleted ? "#E54B01" : "#F4F0E6",
                 }}
               >
-                {cell.completedAt ? (
+                {isCompleted ? (
                   <>
                     <X className="w-5 h-5 mr-2" strokeWidth={3} />
                     undo completion
@@ -295,8 +307,14 @@ export function CellDetailModal({
 
           {/* Label */}
           <div>
-            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
-              Goal Text
+            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase flex items-center justify-between">
+              <span>Goal Text</span>
+              <span
+                className="text-[10px] font-bold lowercase tracking-normal"
+                style={{ color: "#BC94AF" }}
+              >
+                friends can see this
+              </span>
             </label>
             <Input
               value={label}
@@ -310,9 +328,11 @@ export function CellDetailModal({
             {!isFreeSpace && (
               <div className="flex justify-between items-end mt-2">
                 <p className="text-xs font-bold lowercase text-ink/60">
-                small words, big energy. keep it snack-sized.
+                  small words, big energy. keep it snack-sized.
                 </p>
-                <p className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}>
+                <p
+                  className={`text-xs font-black uppercase whitespace-nowrap ml-4 ${!isWithinLimit ? "text-[#E54B01]" : "text-ink/60"}`}
+                >
                   {isWithinLimit ? `${wordCount}/3 words` : `${wordCount} words (try 3 max)`}
                 </p>
               </div>
@@ -321,8 +341,14 @@ export function CellDetailModal({
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
-              Details {!isFreeSpace && "(optional)"}
+            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase flex items-center justify-between">
+              <span>Details {!isFreeSpace && "(optional)"}</span>
+              <span
+                className="text-[10px] font-bold lowercase tracking-normal"
+                style={{ color: "#C0BFCD" }}
+              >
+                private — just for you
+              </span>
             </label>
             <textarea
               value={description}
@@ -339,7 +365,9 @@ export function CellDetailModal({
               } focus:outline-none focus:border-[#F4B83F] bg-white ${isFreeSpace ? "opacity-60 cursor-not-allowed" : ""}`}
             />
             {!isFreeSpace && (
-              <p className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-[#E54B01]" : "text-ink/60"}`}>
+              <p
+                className={`text-xs mt-2 text-right font-black uppercase ${descCharsRemaining < 20 ? "text-[#E54B01]" : "text-ink/60"}`}
+              >
                 {descCharsRemaining} left
               </p>
             )}
@@ -349,75 +377,82 @@ export function CellDetailModal({
           {!isFreeSpace && (
             <div>
               <div className="mb-3">
-                <label className="block text-xs font-black text-ink tracking-widest uppercase">
-                  Progress Photos
+                <label className="block text-xs font-black text-ink tracking-widest uppercase flex items-center justify-between">
+                  <span>Progress Photos</span>
+                  <span
+                    className="text-[10px] font-bold lowercase tracking-normal"
+                    style={{ color: "#BC94AF" }}
+                  >
+                    friends can see these
+                  </span>
                 </label>
                 <p className="text-xs font-bold lowercase text-ink/60 mt-1">
                   receipts welcome. add pics, screenshots, anything.
                 </p>
               </div>
 
-            {/* Progress Images Gallery - Scrollable Grid */}
-            {cell.progressImages && cell.progressImages.length > 0 && (
-              <div className="mb-4">
-                <div className="relative" style={{ zIndex: 1 }}>
-                  <div className="overflow-x-auto overflow-y-hidden -mx-1 px-1 pb-2">
-                    <div className="flex gap-3 min-w-min">
-                      {cell.progressImages.map((img, index) => (
-                        <div 
-                          key={img.id} 
-                          className="relative group flex-shrink-0 w-32 h-32 cursor-pointer"
-                          style={{ zIndex: 10 }}
-                          onClick={() => handleImageClick(index)}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={img.url}
-                            alt={img.alt || "Progress photo"}
-                            className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
-                          />
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteProgressImage(img.id);
-                            }}
-                            className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
-                            style={{ backgroundColor: '#E54B01', zIndex: 9999 }}
+              {/* Progress Images Gallery - Scrollable Grid */}
+              {cell.progressImages && cell.progressImages.length > 0 && (
+                <div className="mb-4">
+                  <div className="relative" style={{ zIndex: 1 }}>
+                    <div className="overflow-x-auto overflow-y-hidden -mx-1 px-1 pb-2">
+                      <div className="flex gap-3 min-w-min">
+                        {cell.progressImages.map((img, index) => (
+                          <div
+                            key={img.id}
+                            className="relative group flex-shrink-0 w-32 h-32 cursor-pointer"
+                            style={{ zIndex: 10 }}
+                            onClick={() => handleImageClick(index)}
                           >
-                            <Trash2 className="w-3 h-3" strokeWidth={3} />
-                          </button>
-                        </div>
-                      ))}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={img.url}
+                              alt={img.alt || "Progress photo"}
+                              className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
+                            />
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteProgressImage(img.id);
+                              }}
+                              className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
+                              style={{ backgroundColor: "#E54B01", zIndex: 9999 }}
+                            >
+                              <Trash2 className="w-3 h-3" strokeWidth={3} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
+                  <p className="text-xs font-bold lowercase text-ink/60 text-center mt-2">
+                    {cell.progressImages.length}{" "}
+                    {cell.progressImages.length === 1 ? "photo" : "photos"} · click to view
+                  </p>
                 </div>
-                <p className="text-xs font-bold lowercase text-ink/60 text-center mt-2">
-                  {cell.progressImages.length} {cell.progressImages.length === 1 ? "photo" : "photos"} · click to view
-                </p>
-              </div>
-            )}
-
-            {/* Add Progress Image Button */}
-            <Button
-              onClick={() => progressFileInputRef.current?.click()}
-              disabled={isAddingProgressImage}
-              className="w-full border-[3px] border-dashed bg-transparent text-ink font-black uppercase rounded-[18px] py-6"
-              style={{
-                borderColor: '#BC94AF'
-              }}
-            >
-              {isAddingProgressImage ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={3} />
-                  uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="w-5 h-5 mr-2" strokeWidth={3} />
-                  add photo
-                </>
               )}
-            </Button>
+
+              {/* Add Progress Image Button */}
+              <Button
+                onClick={() => progressFileInputRef.current?.click()}
+                disabled={isAddingProgressImage}
+                className="w-full border-[3px] border-dashed bg-transparent text-ink font-black uppercase rounded-[18px] py-6"
+                style={{
+                  borderColor: "#BC94AF",
+                }}
+              >
+                {isAddingProgressImage ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={3} />
+                    uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-5 h-5 mr-2" strokeWidth={3} />
+                    add photo
+                  </>
+                )}
+              </Button>
               <input
                 ref={progressFileInputRef}
                 type="file"
@@ -430,9 +465,9 @@ export function CellDetailModal({
 
           {/* Actions */}
           <div className="flex gap-4 justify-end pt-4 border-t-2 border-ink/10">
-            <Button 
-              variant="outline" 
-              onClick={onClose} 
+            <Button
+              variant="outline"
+              onClick={onClose}
               disabled={isSaving}
               className="border-[3px] border-ink rounded-full font-bold text-base uppercase px-6 py-5 hover:bg-paper/80"
             >
@@ -444,7 +479,7 @@ export function CellDetailModal({
                 disabled={isSaving}
                 className="text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
                 style={{
-                  backgroundColor: '#E54B01'
+                  backgroundColor: "#E54B01",
                 }}
               >
                 {isSaving ? (
@@ -469,13 +504,13 @@ export function CellDetailModal({
         <Dialog open={true} onOpenChange={handleCloseLightbox}>
           <DialogContent className="max-w-[95vw] w-full h-[90vh] md:h-[95vh] bg-ink border-[4px] border-paper rounded-[24px] shadow-folk-modal p-4 flex flex-col">
             <div className="relative flex-1 flex items-center justify-center">
-                {/* Close button */}
-                <button
-                  onClick={handleCloseLightbox}
-                  className="absolute top-2 right-2 z-50 bg-paper rounded-full p-2 md:p-3 border-[3px] border-ink hover:scale-110 transition-transform"
-                >
-                  <X className="w-5 h-5 md:w-6 md:h-6 text-ink" strokeWidth={3} />
-                </button>
+              {/* Close button */}
+              <button
+                onClick={handleCloseLightbox}
+                className="absolute top-2 right-2 z-50 bg-paper rounded-full p-2 md:p-3 border-[3px] border-ink hover:scale-110 transition-transform"
+              >
+                <X className="w-5 h-5 md:w-6 md:h-6 text-ink" strokeWidth={3} />
+              </button>
 
               {/* Image - centered and contained */}
               <div className="w-full h-full flex items-center justify-center p-4 md:p-16">
@@ -490,18 +525,18 @@ export function CellDetailModal({
               {/* Navigation arrows (only if more than 1 image) */}
               {cell.progressImages.length > 1 && (
                 <>
-                    <button
-                      onClick={handlePrevImage}
-                      className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
-                    >
-                      <ChevronLeft className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
-                    </button>
-                    <button
-                      onClick={handleNextImage}
-                      className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
-                    >
-                      <ChevronRight className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
-                    </button>
+                  <button
+                    onClick={handlePrevImage}
+                    className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
+                  >
+                    <ChevronLeft className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
+                  </button>
+                  <button
+                    onClick={handleNextImage}
+                    className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 bg-paper rounded-full p-3 md:p-4 border-[3px] border-ink hover:scale-110 transition-transform"
+                  >
+                    <ChevronRight className="w-6 h-6 md:w-8 md:h-8 text-ink" strokeWidth={3} />
+                  </button>
                 </>
               )}
 
@@ -518,4 +553,3 @@ export function CellDetailModal({
     </Dialog>
   );
 }
-

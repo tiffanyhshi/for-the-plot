@@ -13,24 +13,12 @@ export async function PUT(request: NextRequest) {
     const { name, color } = await request.json();
 
     // Validate input
-    if (
-      name !== undefined &&
-      (typeof name !== "string" || name.trim().length === 0)
-    ) {
-      return NextResponse.json(
-        { error: "Name must be a non-empty string" },
-        { status: 400 },
-      );
+    if (name !== undefined && (typeof name !== "string" || name.trim().length === 0)) {
+      return NextResponse.json({ error: "Name must be a non-empty string" }, { status: 400 });
     }
 
-    if (
-      color !== undefined &&
-      (typeof color !== "string" || !color.match(/^#[0-9A-F]{6}$/i))
-    ) {
-      return NextResponse.json(
-        { error: "Color must be a valid hex color" },
-        { status: 400 },
-      );
+    if (color !== undefined && (typeof color !== "string" || !color.match(/^#[0-9A-F]{6}$/i))) {
+      return NextResponse.json({ error: "Color must be a valid hex color" }, { status: 400 });
     }
 
     // Update user profile
@@ -51,10 +39,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ user: updatedUser });
   } catch (error) {
     console.error("Error updating user profile:", error);
-    return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 }
 
@@ -83,9 +68,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ user: userProfile });
   } catch (error) {
     console.error("Error fetching user profile:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch profile" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });
   }
 }

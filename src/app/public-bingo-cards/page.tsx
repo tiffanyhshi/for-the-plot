@@ -20,7 +20,7 @@ export default function PublicBingoCardsPage() {
           </h1>
         </div>
         <p className="text-center text-lg sm:text-xl md:text-2xl font-black lowercase text-paper/80">
-          borrow ideas. 
+          borrow ideas.
         </p>
         <p className="text-center text-sm sm:text-base font-bold lowercase text-paper/60 mt-2">
           click any card to see it bigger
@@ -77,11 +77,7 @@ export default function PublicBingoCardsPage() {
               </div>
 
               {/* Mini Bingo Grid */}
-              <BingoGrid
-                cardId={card.id}
-                cells={fullCells}
-                readOnly={true}
-              />
+              <BingoGrid cardId={card.id} cells={fullCells} readOnly={true} />
             </Link>
           );
         })}
@@ -97,4 +93,3 @@ export default function PublicBingoCardsPage() {
     </div>
   );
 }
-

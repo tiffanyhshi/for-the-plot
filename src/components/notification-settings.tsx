@@ -74,9 +74,7 @@ export function NotificationSettings() {
         {/* Toggle Switch */}
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Daily check-in reminders
-            </p>
+            <p className="text-sm text-slate-700 dark:text-slate-300">Daily check-in reminders</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Get reminded to submit your alignment and check in with friends
             </p>

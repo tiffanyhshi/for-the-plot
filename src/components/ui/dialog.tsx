@@ -48,9 +48,7 @@ interface DialogHeaderProps {
 }
 
 export function DialogHeader({ children }: DialogHeaderProps) {
-  return (
-    <div className="flex items-center justify-between mb-4">{children}</div>
-  );
+  return <div className="flex items-center justify-between mb-4">{children}</div>;
 }
 
 interface DialogTitleProps {
@@ -58,11 +56,7 @@ interface DialogTitleProps {
 }
 
 export function DialogTitle({ children }: DialogTitleProps) {
-  return (
-    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-      {children}
-    </h2>
-  );
+  return <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{children}</h2>;
 }
 
 interface DialogCloseProps {

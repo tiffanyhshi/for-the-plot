@@ -13,10 +13,7 @@ export async function POST(request: NextRequest) {
     const { name } = await request.json();
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Group name is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Group name is required" }, { status: 400 });
     }
 
     // Generate unique group code
@@ -37,9 +34,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("Error creating group:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

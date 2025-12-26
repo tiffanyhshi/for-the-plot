@@ -12,9 +12,7 @@ export class GroupRepository {
     });
   }
 
-  static async findByIdWithMembers(
-    id: string,
-  ): Promise<GroupWithMembers | null> {
+  static async findByIdWithMembers(id: string): Promise<GroupWithMembers | null> {
     const group = await prisma.friendGroup.findUnique({
       where: { id },
       include: {
@@ -34,9 +32,7 @@ export class GroupRepository {
     };
   }
 
-  static async findAllByUserIdWithMembers(
-    userId: string,
-  ): Promise<GroupWithMembers[]> {
+  static async findAllByUserIdWithMembers(userId: string): Promise<GroupWithMembers[]> {
     const memberships = await prisma.groupMembership.findMany({
       where: { userId },
       include: {
@@ -61,11 +57,7 @@ export class GroupRepository {
     }));
   }
 
-  static async create(
-    name: string,
-    code: string,
-    ownerId: string,
-  ): Promise<FriendGroup> {
+  static async create(name: string, code: string, ownerId: string): Promise<FriendGroup> {
     return prisma.friendGroup.create({
       data: {
         name,
@@ -93,10 +85,7 @@ export class GroupRepository {
     return code!;
   }
 
-  static async findUserGroupMembership(
-    userId: string,
-    groupId: string,
-  ): Promise<boolean> {
+  static async findUserGroupMembership(userId: string, groupId: string): Promise<boolean> {
     const membership = await prisma.groupMembership.findUnique({
       where: {
         userId_groupId: {
@@ -138,10 +127,7 @@ export class GroupRepository {
     });
   }
 
-  static async calculateGroupStreakForDate(
-    groupId: string,
-    date: Date,
-  ): Promise<boolean> {
+  static async calculateGroupStreakForDate(groupId: string, date: Date): Promise<boolean> {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
 
@@ -202,10 +188,7 @@ export class GroupRepository {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
 
-    const achievedStreak = await this.calculateGroupStreakForDate(
-      groupId,
-      date,
-    );
+    const achievedStreak = await this.calculateGroupStreakForDate(groupId, date);
 
     if (!achievedStreak) {
       // Reset streak if not achieved

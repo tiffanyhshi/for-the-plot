@@ -1,10 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { GoogleAuth } from "@codetrix-studio/capacitor-google-auth";
 import { SignInWithApple } from "@capacitor-community/apple-sign-in";
-import {
-  signIn as nextAuthSignIn,
-  signOut as nextAuthSignOut,
-} from "next-auth/react";
+import { signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
 
 export interface AuthUser {
   id: string;
@@ -64,9 +61,7 @@ class AuthService {
     }
   }
 
-  private async signInWithCapacitor(
-    provider: AuthProvider,
-  ): Promise<AuthResult> {
+  private async signInWithCapacitor(provider: AuthProvider): Promise<AuthResult> {
     try {
       let idToken: string;
       let authData: {
@@ -152,9 +147,7 @@ class AuthService {
     }
   }
 
-  private async signInWithNextAuth(
-    provider: AuthProvider,
-  ): Promise<AuthResult> {
+  private async signInWithNextAuth(provider: AuthProvider): Promise<AuthResult> {
     try {
       const result = await nextAuthSignIn(provider, { redirect: false });
 
@@ -205,10 +198,7 @@ class AuthService {
       });
 
       if (!response.ok) {
-        console.warn(
-          "⚠️ Logout endpoint returned non-OK status:",
-          response.status,
-        );
+        console.warn("⚠️ Logout endpoint returned non-OK status:", response.status);
       }
     } catch (error) {
       console.error("❌ Capacitor sign out error:", error);

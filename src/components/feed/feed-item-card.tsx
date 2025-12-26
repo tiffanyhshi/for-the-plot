@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { FeedItem, useAddComment, useToggleReaction } from "@/lib/hooks/use-feed";
+import {
+  FeedItem,
+  FeedComment,
+  useAddComment,
+  useToggleReaction,
+  useFeedItemComments,
+} from "@/lib/hooks/use-feed";
 import { MessageCircle, Heart, User } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import Link from "next/link";
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -15,9 +22,11 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
   const [showComposer, setShowComposer] = useState(false);
   const [commentBody, setCommentBody] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [allComments, setAllComments] = useState<FeedComment[]>([]);
 
   const addCommentMutation = useAddComment();
   const toggleReactionMutation = useToggleReaction();
+  const fetchCommentsMutation = useFeedItemComments(item.id);
 
   const handleToggleCongrats = async () => {
     try {
@@ -56,11 +65,25 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     }
   };
 
-  const commentsToShow = showAllComments ? item.comments : item.comments.slice(0, 2);
+  const handleViewAllComments = async () => {
+    try {
+      const comments = await fetchCommentsMutation.mutateAsync();
+      setAllComments(comments);
+      setShowAllComments(true);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      toast.error("Failed to load comments");
+    }
+  };
+
+  const commentsToShow = showAllComments ? allComments : item.comments;
   const hasMoreComments = item.commentCount > 2 && !showAllComments;
 
   return (
-    <div className="bg-paper border-[3px] border-ink rounded-[20px] p-4 sm:p-6 shadow-folk-button">
+    <div
+      id={item.id}
+      className="bg-paper border-[3px] border-ink rounded-[20px] p-4 sm:p-6 shadow-folk-button scroll-mt-24 transition-all"
+    >
       {/* Header */}
       <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
         {/* Avatar */}
@@ -81,9 +104,12 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
         <div className="flex-1 min-w-0">
           {/* Header line */}
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="font-black text-base sm:text-lg lowercase text-ink">
+            <Link
+              href={`/bingo/${item.actor.username}`}
+              className="font-black text-base sm:text-lg lowercase text-ink hover:underline cursor-pointer"
+            >
               @{item.actor.username || "user"}
-            </span>
+            </Link>
             <span className="font-bold text-sm sm:text-base lowercase text-ink/70">
               {item.summary}
             </span>
@@ -93,28 +119,28 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
           </div>
 
           {/* Goal badges */}
-          {item.metadata && typeof item.metadata === 'object' && (
+          {item.metadata && typeof item.metadata === "object" && (
             <>
               {/* Single goal badge */}
-              {'cellLabel' in item.metadata && (
+              {"cellLabel" in item.metadata && (
                 <div className="mt-2">
-                  <span 
+                  <span
                     className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                    style={{ backgroundColor: '#F4B83F', color: '#121313' }}
+                    style={{ backgroundColor: "#F4B83F", color: "#121313" }}
                   >
                     {String(item.metadata.cellLabel)}
                   </span>
                 </div>
               )}
-              
+
               {/* Multiple goal badges */}
-              {'cellLabels' in item.metadata && Array.isArray(item.metadata.cellLabels) && (
+              {"cellLabels" in item.metadata && Array.isArray(item.metadata.cellLabels) && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.metadata.cellLabels.map((label, index) => (
-                    <span 
+                    <span
                       key={index}
                       className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                      style={{ backgroundColor: '#F4B83F', color: '#121313' }}
+                      style={{ backgroundColor: "#F4B83F", color: "#121313" }}
                     >
                       {String(label)}
                     </span>
@@ -164,9 +190,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
               <span className="font-black lowercase text-ink">
                 @{comment.author.username || "user"}
               </span>{" "}
-              <span className="font-bold lowercase text-ink/80">
-                {comment.body}
-              </span>
+              <span className="font-bold lowercase text-ink/80">{comment.body}</span>
               <span className="text-xs font-bold text-ink/50 ml-2">
                 {formatDistanceToNow(new Date(comment.createdAt), {
                   addSuffix: true,
@@ -177,10 +201,13 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
 
           {hasMoreComments && (
             <button
-              onClick={() => setShowAllComments(true)}
-              className="text-xs sm:text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors"
+              onClick={handleViewAllComments}
+              disabled={fetchCommentsMutation.isPending}
+              className="text-xs sm:text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors disabled:opacity-50"
             >
-              view all {item.commentCount} comments
+              {fetchCommentsMutation.isPending
+                ? "loading..."
+                : `view all ${item.commentCount} comments`}
             </button>
           )}
         </div>
@@ -215,4 +242,3 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     </div>
   );
 }
-

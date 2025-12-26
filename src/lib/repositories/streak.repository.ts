@@ -29,10 +29,7 @@ export class StreakRepository {
     });
   }
 
-  static async update(
-    userId: string,
-    data: UpdateStreakData,
-  ): Promise<UserStreak> {
+  static async update(userId: string, data: UpdateStreakData): Promise<UserStreak> {
     return prisma.userStreak.update({
       where: { userId },
       data,

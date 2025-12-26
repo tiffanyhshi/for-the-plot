@@ -1,14 +1,13 @@
 "use client";
 
 import { X, User, Check, X as XIcon } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useFriendRequests, useApproveFriendRequest, useDenyFriendRequest } from "@/lib/hooks/use-social";
+import {
+  useFriendRequests,
+  useApproveFriendRequest,
+  useDenyFriendRequest,
+} from "@/lib/hooks/use-social";
 import { toast } from "sonner";
 
 interface FriendRequestsModalProps {
@@ -16,10 +15,7 @@ interface FriendRequestsModalProps {
   onClose: () => void;
 }
 
-export function FriendRequestsModal({
-  isOpen,
-  onClose,
-}: FriendRequestsModalProps) {
+export function FriendRequestsModal({ isOpen, onClose }: FriendRequestsModalProps) {
   const { data: friendRequestsData, isLoading } = useFriendRequests();
   const approveMutation = useApproveFriendRequest();
   const denyMutation = useDenyFriendRequest();
@@ -52,13 +48,8 @@ export function FriendRequestsModal({
         <DialogHeader>
           <DialogTitle>
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-black uppercase text-ink">
-                friend requests
-              </span>
-              <button
-                onClick={onClose}
-                className="text-ink hover:scale-110 transition-transform"
-              >
+              <span className="text-2xl font-black uppercase text-ink">friend requests</span>
+              <button onClick={onClose} className="text-ink hover:scale-110 transition-transform">
                 <X className="w-6 h-6" strokeWidth={3} />
               </button>
             </div>
@@ -67,9 +58,7 @@ export function FriendRequestsModal({
 
         <div className="space-y-4 py-4">
           {isLoading ? (
-            <p className="text-center text-ink/60 font-bold lowercase py-8">
-              loading...
-            </p>
+            <p className="text-center text-ink/60 font-bold lowercase py-8">loading...</p>
           ) : requests.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-lg font-bold lowercase text-ink/70 max-w-xs mx-auto">
@@ -129,4 +118,3 @@ export function FriendRequestsModal({
     </Dialog>
   );
 }
-

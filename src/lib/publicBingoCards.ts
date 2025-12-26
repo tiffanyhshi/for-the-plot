@@ -159,4 +159,3 @@ export const publicBingoCards: PublicBingoCard[] = [
     ],
   },
 ];
-

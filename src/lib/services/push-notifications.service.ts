@@ -58,21 +58,15 @@ class PushNotificationService {
     });
 
     // Handle push notifications received
-    PushNotifications.addListener(
-      "pushNotificationReceived",
-      (notification) => {
-        console.log("Push received: " + JSON.stringify(notification));
-      },
-    );
+    PushNotifications.addListener("pushNotificationReceived", (notification) => {
+      console.log("Push received: " + JSON.stringify(notification));
+    });
 
     // Handle notification tapped
-    PushNotifications.addListener(
-      "pushNotificationActionPerformed",
-      (notification) => {
-        console.log("Push action performed: " + JSON.stringify(notification));
-        // Here you could navigate to the app or specific screen
-      },
-    );
+    PushNotifications.addListener("pushNotificationActionPerformed", (notification) => {
+      console.log("Push action performed: " + JSON.stringify(notification));
+      // Here you could navigate to the app or specific screen
+    });
   }
 
   async scheduleDailyReminder(config: DailyReminderConfig): Promise<boolean> {

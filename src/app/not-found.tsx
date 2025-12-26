@@ -13,8 +13,7 @@ export default function NotFound() {
           404 - Page Not Found
         </h1>
         <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-md">
-          The page you&apos;re looking for doesn&apos;t exist. Let&apos;s get
-          you back on track.
+          The page you&apos;re looking for doesn&apos;t exist. Let&apos;s get you back on track.
         </p>
         <Link href="/">
           <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white">

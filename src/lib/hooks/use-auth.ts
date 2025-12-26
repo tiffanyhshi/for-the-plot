@@ -1,12 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  authService,
-  AuthUser,
-  AuthResult,
-  AuthProvider,
-} from "../services/auth.service";
+import { authService, AuthUser, AuthResult, AuthProvider } from "../services/auth.service";
 
 export interface UseAuthReturn {
   user: AuthUser | null;
@@ -15,7 +10,12 @@ export interface UseAuthReturn {
   platform: "capacitor" | "web";
   signIn: (provider?: AuthProvider) => Promise<AuthResult>;
   signOut: (redirectUrl?: string) => Promise<void>;
-  updateProfile: (updates: { name?: string; image?: string | null; username?: string; isProfilePublic?: boolean }) => Promise<void>;
+  updateProfile: (updates: {
+    name?: string;
+    image?: string | null;
+    username?: string;
+    isProfilePublic?: boolean;
+  }) => Promise<void>;
   error: string | null;
 }
 
@@ -42,10 +42,7 @@ export const useAuth = (): UseAuthReturn => {
         const storedUser = authService.getStoredUser();
 
         // Only set if different
-        if (
-          storedUser &&
-          (!capacitorUser || capacitorUser.id !== storedUser.id)
-        ) {
+        if (storedUser && (!capacitorUser || capacitorUser.id !== storedUser.id)) {
           setCapacitorUser(storedUser);
         }
 
@@ -74,9 +71,7 @@ export const useAuth = (): UseAuthReturn => {
     setError(null);
   }, [capacitorUser, nextAuthSession]);
 
-  const signIn = async (
-    provider: AuthProvider = "google",
-  ): Promise<AuthResult> => {
+  const signIn = async (provider: AuthProvider = "google"): Promise<AuthResult> => {
     setIsLoading(true);
     setError(null);
 
@@ -95,8 +90,7 @@ export const useAuth = (): UseAuthReturn => {
 
       return result;
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Authentication failed";
+      const errorMessage = err instanceof Error ? err.message : "Authentication failed";
       setError(errorMessage);
       return {
         success: false,
@@ -133,13 +127,19 @@ export const useAuth = (): UseAuthReturn => {
     }
   };
 
-  const updateProfile = async (updates: { name?: string; image?: string | null; username?: string; isProfilePublic?: boolean }): Promise<void> => {
+  const updateProfile = async (updates: {
+    name?: string;
+    image?: string | null;
+    username?: string;
+    isProfilePublic?: boolean;
+  }): Promise<void> => {
     try {
       const response = await fetch("/api/v1/auth/profile", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include", // Include cookies for NextAuth session
         body: JSON.stringify(updates),
       });
 

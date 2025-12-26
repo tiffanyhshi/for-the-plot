@@ -39,9 +39,7 @@ export class SessionRepository {
         userId: data.userId,
         sessionToken: data.sessionToken,
         platform: data.platform,
-        deviceInfo: data.deviceInfo
-          ? JSON.parse(JSON.stringify(data.deviceInfo))
-          : {},
+        deviceInfo: data.deviceInfo ? JSON.parse(JSON.stringify(data.deviceInfo)) : {},
         ipAddress: data.ipAddress,
         expiresAt: data.expiresAt,
         isActive: true,
@@ -54,9 +52,7 @@ export class SessionRepository {
   /**
    * Find session by token
    */
-  static async findBySessionToken(
-    sessionToken: string,
-  ): Promise<SessionInfo | null> {
+  static async findBySessionToken(sessionToken: string): Promise<SessionInfo | null> {
     const session = await prisma.userSession.findUnique({
       where: { sessionToken },
     });
@@ -149,29 +145,28 @@ export class SessionRepository {
    * Get session analytics for a user
    */
   static async getUserSessionAnalytics(userId: string) {
-    const [totalSessions, activeSessions, platformBreakdown] =
-      await Promise.all([
-        // Total sessions count
-        prisma.userSession.count({
-          where: { userId },
-        }),
+    const [totalSessions, activeSessions, platformBreakdown] = await Promise.all([
+      // Total sessions count
+      prisma.userSession.count({
+        where: { userId },
+      }),
 
-        // Active sessions count
-        prisma.userSession.count({
-          where: {
-            userId,
-            isActive: true,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-          },
-        }),
+      // Active sessions count
+      prisma.userSession.count({
+        where: {
+          userId,
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+      }),
 
-        // Platform breakdown
-        prisma.userSession.groupBy({
-          by: ["platform"],
-          where: { userId },
-          _count: { platform: true },
-        }),
-      ]);
+      // Platform breakdown
+      prisma.userSession.groupBy({
+        by: ["platform"],
+        where: { userId },
+        _count: { platform: true },
+      }),
+    ]);
 
     return {
       totalSessions,

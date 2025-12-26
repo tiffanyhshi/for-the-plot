@@ -40,7 +40,7 @@ export default function PublicBingoPage() {
   const params = useParams();
   const username = params.username as string;
   const { isAuthenticated } = useAuth();
-  
+
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export default function PublicBingoPage() {
       try {
         setIsLoading(true);
         const response = await fetch(`/api/bingo/public/${username}`);
-        
+
         if (!response.ok) {
           if (response.status === 404) {
             setError("User not found");
@@ -108,7 +108,10 @@ export default function PublicBingoPage() {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center">
         <div className="text-center animate-fade-in">
-          <div className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell" style={{ backgroundColor: '#E54B01' }}>
+          <div
+            className="w-20 h-20 rounded-[18px] flex items-center justify-center mx-auto mb-6 border-[3px] border-ink animate-pulse shadow-folk-cell"
+            style={{ backgroundColor: "#E54B01" }}
+          >
             <Sparkles className="w-10 h-10 animate-pulse text-paper" strokeWidth={1} />
           </div>
           <p className="text-2xl font-black uppercase tracking-wide text-paper">
@@ -122,15 +125,17 @@ export default function PublicBingoPage() {
   if (error) {
     return (
       <div className="min-h-screen bg-ink flex items-center justify-center p-6">
-        <div className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card" style={{ borderColor: '#E54B01' }}>
-          <p className="font-black text-3xl mb-4 uppercase" style={{ color: '#E54B01' }}>
+        <div
+          className="bg-paper rounded-[24px] p-10 max-w-md text-center border-[4px] shadow-folk-card"
+          style={{ borderColor: "#E54B01" }}
+        >
+          <p className="font-black text-3xl mb-4 uppercase" style={{ color: "#E54B01" }}>
             {error === "User not found" ? "user not found" : "oops!"}
           </p>
           <p className="text-lg font-bold text-ink lowercase mb-6">
-            {error === "User not found" 
-              ? "this user doesn't exist. check the username?" 
-              : "something went wrong loading this profile."
-            }
+            {error === "User not found"
+              ? "this user doesn't exist. check the username?"
+              : "something went wrong loading this profile."}
           </p>
         </div>
       </div>
@@ -143,7 +148,7 @@ export default function PublicBingoPage() {
         <div className="min-h-screen bg-ink relative overflow-hidden">
           <HamburgerMenu />
           <DoodleLayer />
-          
+
           <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
             <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
               <div className="text-center space-y-6">
@@ -152,20 +157,20 @@ export default function PublicBingoPage() {
                     <Lock className="w-12 h-12 text-paper" strokeWidth={3} />
                   </div>
                 </div>
-                
+
                 <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-ink mb-4">
                   this bingo is private
                 </h1>
-                
+
                 <p className="text-xl md:text-2xl font-bold lowercase text-ink/70 max-w-md mx-auto">
                   send a friend request. we love a good plot.
                 </p>
-                
+
                 <div className="pt-6">
                   <Button
                     onClick={handleSendFriendRequest}
                     className="text-paper font-black text-lg uppercase px-8 py-6 rounded-full border-[3px] border-ink shadow-folk-cell"
-                    style={{ backgroundColor: '#E54B01' }}
+                    style={{ backgroundColor: "#E54B01" }}
                   >
                     send friend request
                   </Button>
@@ -175,10 +180,7 @@ export default function PublicBingoPage() {
           </div>
         </div>
 
-        <SignInModal
-          isOpen={showSignInModal}
-          onClose={() => setShowSignInModal(false)}
-        />
+        <SignInModal isOpen={showSignInModal} onClose={() => setShowSignInModal(false)} />
       </>
     );
   }
@@ -186,7 +188,7 @@ export default function PublicBingoPage() {
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
       <HamburgerMenu />
-      
+
       <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
         <div className="bg-paper rounded-[20px] sm:rounded-[28px] p-4 sm:p-8 md:p-12 lg:p-16 relative border-[3px] sm:border-[4px] border-ink shadow-folk-card">
           <DoodleLayer />
@@ -199,17 +201,19 @@ export default function PublicBingoPage() {
             <div>
               <BingoGrid
                 cardId={profile.bingoCard.id}
-                cells={profile.bingoCard.cells.map(cell => ({
+                cells={profile.bingoCard.cells.map((cell) => ({
                   ...cell,
                   description: null,
                   imageId: cell.image?.id || null,
-                  image: cell.image ? {
-                    id: cell.image.id,
-                    url: cell.image.url,
-                    alt: null,
-                    width: null,
-                    height: null,
-                  } : null,
+                  image: cell.image
+                    ? {
+                        id: cell.image.id,
+                        url: cell.image.url,
+                        alt: null,
+                        width: null,
+                        height: null,
+                      }
+                    : null,
                   completionNote: null,
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
@@ -238,11 +242,14 @@ export default function PublicBingoPage() {
 
       <p className="text-center text-paper font-bold lowercase text-sm sm:text-base md:text-lg px-4 mt-6 mb-12">
         this is a read-only view. make your own at{" "}
-        <a href="/your-bingo" className="underline hover:no-underline font-black" style={{ color: '#FBADDD' }}>
+        <a
+          href="/your-bingo"
+          className="underline hover:no-underline font-black"
+          style={{ color: "#FBADDD" }}
+        >
           your-bingo
         </a>
       </p>
     </div>
   );
 }
-
