@@ -33,29 +33,17 @@ export async function POST(request: NextRequest) {
 
     const { username } = validation.data;
 
-    // Find target user by username
-    const targetUser = await prisma.user.findUnique({
-      where: { username },
+    // Find target user by username (case-insensitive)
+    const targetUser = await prisma.user.findFirst({
+      where: {
+        username: {
+          equals: username,
+          mode: "insensitive",
+        },
+      },
     });
 
     if (!targetUser) {
-      // Check if user exists with different casing
-      const userWithDifferentCasing = await prisma.user.findFirst({
-        where: {
-          username: {
-            equals: username,
-            mode: "insensitive",
-          },
-        },
-      });
-
-      if (userWithDifferentCasing) {
-        return NextResponse.json(
-          { error: `User not found. Did you mean "${userWithDifferentCasing.username}"?` },
-          { status: 404 },
-        );
-      }
-
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 

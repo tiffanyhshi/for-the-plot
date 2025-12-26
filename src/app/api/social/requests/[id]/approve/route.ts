@@ -30,18 +30,45 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    // Create friendship with sorted IDs (smaller ID as userAId)
+    // Check if they're already friends (in case of race condition/double-click)
     const [userAId, userBId] = [friendRequest.fromUserId, friendRequest.toUserId].sort();
 
+    const existingFriendship = await prisma.friendship.findUnique({
+      where: {
+        userAId_userBId: {
+          userAId,
+          userBId,
+        },
+      },
+    });
+
+    if (existingFriendship) {
+      // Just delete the request and return success
+      await prisma.friendRequest.delete({
+        where: { id },
+      });
+
+      const remainingRequests = await prisma.friendRequest.count({
+        where: {
+          toUserId: user.id,
+          status: "PENDING",
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        pendingCount: remainingRequests,
+      });
+    }
+
+    // Create friendship
     await prisma.$transaction([
-      // Create friendship
       prisma.friendship.create({
         data: {
           userAId,
           userBId,
         },
       }),
-      // Delete the friend request
       prisma.friendRequest.delete({
         where: { id },
       }),

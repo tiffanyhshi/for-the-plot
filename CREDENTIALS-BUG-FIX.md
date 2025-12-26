@@ -11,21 +11,25 @@
 ## ✅ Files Fixed
 
 ### 1. `src/lib/hooks/use-auth.ts`
+
 - ✅ `updateProfile` - Profile updates
 
 ### 2. `src/lib/hooks/use-feed.ts`
+
 - ✅ `useFeed` - Fetch feed items
 - ✅ `useAddComment` - Add comments
 - ✅ `useToggleReaction` - Toggle reactions
 - ✅ `useFeedItemComments` - Fetch all comments
 
 ### 3. `src/lib/hooks/use-group.ts`
+
 - ✅ `getAllGroups` - Fetch all groups
 - ✅ `createGroup` - Create new group
 - ✅ `joinGroup` - Join a group
 - ✅ `getGroupStreak` - Fetch group streak
 
 ### 4. `src/lib/hooks/use-alignment.ts`
+
 - ✅ `getTodaysSubmission` - Fetch today's submission
 - ✅ `getDailyAxes` - Fetch daily axes
 - ✅ `submitAlignment` - Submit alignment
@@ -47,23 +51,26 @@ These hooks were already correctly implemented:
 ## Why This Was a Bug
 
 ### Default Browser Behavior
+
 By default, `fetch()` may or may not send cookies depending on:
+
 - Browser privacy settings
 - SameSite cookie configuration
 - Incognito/private mode
 - Browser extensions (ad blockers, privacy tools)
 
 ### The Fix
+
 Adding `credentials: "include"` **forces** the browser to always send cookies:
 
 ```typescript
 // ❌ BEFORE - Unreliable
-fetch("/api/endpoint")
+fetch("/api/endpoint");
 
 // ✅ AFTER - Always works
 fetch("/api/endpoint", {
-  credentials: "include"
-})
+  credentials: "include",
+});
 ```
 
 ---
@@ -71,6 +78,7 @@ fetch("/api/endpoint", {
 ## Impact
 
 ### Before Fix:
+
 - ❌ Random "Unauthorized" errors
 - ❌ Profile updates failing
 - ❌ Feed not loading
@@ -78,6 +86,7 @@ fetch("/api/endpoint", {
 - ❌ Alignment submissions failing
 
 ### After Fix:
+
 - ✅ Consistent authentication
 - ✅ Reliable API calls
 - ✅ Works in all browsers
@@ -88,6 +97,7 @@ fetch("/api/endpoint", {
 ## Testing Checklist
 
 Test in multiple browsers and modes:
+
 - [ ] Chrome (normal)
 - [ ] Chrome (incognito)
 - [ ] Safari (with tracking prevention)
@@ -100,6 +110,7 @@ Test in multiple browsers and modes:
 ## Why It Worked Sometimes
 
 Some browsers **DO** send cookies by default for same-origin requests, which is why:
+
 - ✅ It worked in development
 - ✅ It worked for most users
 - ❌ But failed randomly for others
@@ -132,4 +143,3 @@ when updating profiles.
 ## Security Note
 
 Adding `credentials: "include"` is **safe** for same-origin requests. All our API calls are to our own domain (`/api/*`), and NextAuth already handles CSRF protection.
-

@@ -9,8 +9,9 @@ import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { Button } from "@/components/ui/button";
-import { Lock, Sparkles } from "lucide-react";
+import { Lock, Sparkles, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 interface PublicBingoCard {
   id: string;
@@ -226,6 +227,17 @@ export default function PublicBingoPage() {
               />
             </div>
           )}
+
+          {/* Link to feed */}
+          <div className="mt-12 text-center">
+            <Link
+              href="/feed"
+              className="inline-flex items-center gap-2 text-base sm:text-lg font-black lowercase text-[#BC94AF] hover:text-[#A87E9F] transition-colors"
+            >
+              see their latest updates in the feed
+              <ArrowRight className="w-5 h-5" strokeWidth={3} />
+            </Link>
+          </div>
 
           {/* Footer decoration */}
           <div className="flex justify-center items-center gap-5 mt-16">

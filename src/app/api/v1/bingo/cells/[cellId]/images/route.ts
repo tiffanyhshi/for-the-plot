@@ -41,12 +41,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
 
     // Emit activity event if cell has a label
     if (cellWithCard.label && cellWithCard.label.trim()) {
+      // Get all images for this cell including the new one
+      const allImages = await BingoRepository.findCellImages(cellId);
+      const imageUrls = allImages.map((img) => img.url);
+
       await ActivityService.emitPhotosEvent({
         actorId: user.id,
         cardId: cellWithCard.card.id,
         cellId,
         cellLabel: cellWithCard.label,
         photoCount: 1,
+        imageUrls, // Include all image URLs
       });
     }
 

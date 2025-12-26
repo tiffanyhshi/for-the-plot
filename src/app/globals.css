@@ -256,7 +256,9 @@
     box-shadow: 3px 3px 0px 0px rgba(18, 19, 19, 1);
   }
   50% {
-    box-shadow: 0 0 0 4px rgba(244, 184, 63, 0.5), 3px 3px 0px 0px rgba(18, 19, 19, 1);
+    box-shadow:
+      0 0 0 4px rgba(244, 184, 63, 0.5),
+      3px 3px 0px 0px rgba(18, 19, 19, 1);
   }
 }
 

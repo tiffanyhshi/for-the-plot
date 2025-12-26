@@ -3,17 +3,22 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFeed } from "@/lib/hooks/use-feed";
+import { useFriends } from "@/lib/hooks/use-social";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
 import { FriendSuggestionsCarousel } from "@/components/feed/friend-suggestions-carousel";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserPlus, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export default function FeedPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useFeed();
+  const { data: friendsData } = useFriends();
   const [showSignInModal, setShowSignInModal] = useState(false);
+
+  const hasFriends = (friendsData?.length || 0) > 0;
 
   // Show sign-in modal if not authenticated
   useEffect(() => {
@@ -94,10 +99,42 @@ export default function FeedPage() {
 
         {/* Feed items */}
         {feedItems.length === 0 ? (
-          <div className="bg-paper border-[3px] border-ink rounded-[20px] p-8 text-center">
-            <p className="text-lg font-bold lowercase text-ink/70">
-              no updates yet. go make some goals or add a friend.
-            </p>
+          <div className="bg-paper border-[3px] border-ink rounded-[20px] p-6 sm:p-8 text-center space-y-4">
+            <div className="flex justify-center">
+              {hasFriends ? (
+                <Sparkles className="w-12 h-12 sm:w-16 sm:h-16 text-[#F4B83F]" strokeWidth={2.5} />
+              ) : (
+                <UserPlus className="w-12 h-12 sm:w-16 sm:h-16 text-[#BC94AF]" strokeWidth={2.5} />
+              )}
+            </div>
+            <div>
+              <h3 className="text-xl sm:text-2xl font-black uppercase text-ink mb-2">
+                {hasFriends ? "nothing here yet" : "your feed is empty"}
+              </h3>
+              <p className="text-sm sm:text-base font-bold lowercase text-ink/70 mb-4">
+                {hasFriends
+                  ? "your friends haven't started adding goals yet. be the first!"
+                  : "add friends to see their progress and cheer them on!"}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link
+                  href="/your-bingo"
+                  className="inline-flex items-center justify-center gap-2 bg-[#F4B83F] hover:bg-[#FBBC47] text-ink font-black text-base uppercase rounded-[18px] px-6 py-3 border-[3px] border-ink shadow-folk-button transition-all hover:scale-105"
+                >
+                  <Sparkles className="w-5 h-5" strokeWidth={3} />
+                  start your bingo
+                </Link>
+                {!hasFriends && (
+                  <Link
+                    href="/your-bingo"
+                    className="inline-flex items-center justify-center gap-2 bg-[#BC94AF] hover:bg-[#A87E9F] text-paper font-black text-base uppercase rounded-[18px] px-6 py-3 border-[3px] border-ink shadow-folk-button transition-all hover:scale-105"
+                  >
+                    <UserPlus className="w-5 h-5" strokeWidth={3} />
+                    add friends
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

@@ -14,9 +14,12 @@ class RateLimiter {
 
   constructor() {
     // Clean up expired entries every 5 minutes
-    this.cleanupInterval = setInterval(() => {
-      this.cleanup();
-    }, 5 * 60 * 1000);
+    this.cleanupInterval = setInterval(
+      () => {
+        this.cleanup();
+      },
+      5 * 60 * 1000,
+    );
   }
 
   /**
@@ -88,16 +91,16 @@ const rateLimiter = new RateLimiter();
 
 // Rate limit configurations
 export const RATE_LIMITS = {
-  // Friend requests: 10 per hour
-  FRIEND_REQUEST: { limit: 10, windowMs: 60 * 60 * 1000 },
-  // Profile updates: 5 per 15 minutes
-  PROFILE_UPDATE: { limit: 5, windowMs: 15 * 60 * 1000 },
-  // Image uploads: 20 per hour
-  IMAGE_UPLOAD: { limit: 20, windowMs: 60 * 60 * 1000 },
-  // Comments: 30 per 15 minutes
-  COMMENT: { limit: 30, windowMs: 15 * 60 * 1000 },
-  // Reactions: 60 per 15 minutes
-  REACTION: { limit: 60, windowMs: 15 * 60 * 1000 },
+  // Friend requests: 20 per hour (relaxed from 10)
+  FRIEND_REQUEST: { limit: 20, windowMs: 60 * 60 * 1000 },
+  // Profile updates: 10 per 5 minutes (relaxed from 5 per 15 min)
+  PROFILE_UPDATE: { limit: 10, windowMs: 5 * 60 * 1000 },
+  // Image uploads: 30 per 5 minutes (relaxed from 20 per hour)
+  IMAGE_UPLOAD: { limit: 30, windowMs: 5 * 60 * 1000 },
+  // Comments: 50 per 5 minutes (relaxed from 30 per 15 min)
+  COMMENT: { limit: 50, windowMs: 5 * 60 * 1000 },
+  // Reactions: 100 per 5 minutes (relaxed from 60 per 15 min)
+  REACTION: { limit: 100, windowMs: 5 * 60 * 1000 },
 };
 
 /**
@@ -117,24 +120,33 @@ export function checkRateLimit(
 }
 
 /**
- * Helper to create rate limit error response
+ * Helper to create rate limit error response with friendly message
  */
 export function createRateLimitResponse(resetAt: number) {
-  const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
+  const retryAfterSeconds = Math.ceil((resetAt - Date.now()) / 1000);
+  const retryAfterMinutes = Math.ceil(retryAfterSeconds / 60);
+
+  // Create friendly message
+  let message = "whoa there! slow down a bit.";
+  if (retryAfterSeconds < 60) {
+    message += ` try again in ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}.`;
+  } else {
+    message += ` try again in ${retryAfterMinutes} minute${retryAfterMinutes === 1 ? "" : "s"}.`;
+  }
+
   return new Response(
     JSON.stringify({
-      error: "too many requests. please try again later.",
-      retryAfter,
+      error: message,
+      retryAfter: retryAfterSeconds,
     }),
     {
       status: 429,
       headers: {
         "Content-Type": "application/json",
-        "Retry-After": retryAfter.toString(),
+        "Retry-After": retryAfterSeconds.toString(),
       },
     },
   );
 }
 
 export default rateLimiter;
-

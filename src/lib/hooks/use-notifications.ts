@@ -44,7 +44,7 @@ export function useUnreadNotificationsCount() {
         throw new Error("Failed to fetch unread count");
       }
       const data = await response.json();
-      return data.count as number;
+      return data as { count: number };
     },
   });
 }

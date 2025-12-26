@@ -16,6 +16,7 @@ interface EmitPhotosEventParams {
   cellId: string;
   cellLabel: string;
   photoCount: number;
+  imageUrls: string[]; // Add image URLs
 }
 
 interface EmitCompletedEventParams {
@@ -207,7 +208,7 @@ export class ActivityService {
    * Aggregates with other photo events on the same cell within 10 minutes
    */
   static async emitPhotosEvent(params: EmitPhotosEventParams): Promise<void> {
-    const { actorId, cardId, cellId, cellLabel, photoCount } = params;
+    const { actorId, cardId, cellId, cellLabel, photoCount, imageUrls } = params;
 
     // Create activity event
     await prisma.activityEvent.create({
@@ -221,6 +222,7 @@ export class ActivityService {
         metadata: {
           count: photoCount,
           cellLabel,
+          imageUrls, // Include image URLs
         },
       },
     });
@@ -244,10 +246,15 @@ export class ActivityService {
     });
 
     if (existingItem) {
-      // Aggregate: increment count and update window
-      const metadata = (existingItem.metadata as { count: number; cellLabel: string }) || {
+      // Aggregate: increment count and update window with new image URLs
+      const metadata = (existingItem.metadata as {
+        count: number;
+        cellLabel: string;
+        imageUrls?: string[];
+      }) || {
         count: 0,
         cellLabel,
+        imageUrls: [],
       };
       const newCount = (metadata.count || 0) + photoCount;
 
@@ -255,7 +262,7 @@ export class ActivityService {
         where: { id: existingItem.id },
         data: {
           summary: `added ${newCount} ${newCount === 1 ? "photo" : "photos"} to goal '${cellLabel}'`,
-          metadata: { count: newCount, cellLabel },
+          metadata: { count: newCount, cellLabel, imageUrls }, // Always use latest image URLs
           windowEnd: new Date(),
         },
       });
@@ -271,7 +278,7 @@ export class ActivityService {
           cellId,
           type: ActivityEventType.PHOTOS_ADDED,
           summary: `added ${photoCount} ${photoCount === 1 ? "photo" : "photos"} to goal '${cellLabel}'`,
-          metadata: { count: photoCount, cellLabel },
+          metadata: { count: photoCount, cellLabel, imageUrls },
           windowStart: now,
           windowEnd: now,
         },

@@ -75,7 +75,7 @@ export function HamburgerMenu() {
   if (!user) return null;
 
   const pendingCount = friendRequestsData?.pendingCount || 0;
-  const unreadCount = unreadCountData || 0;
+  const unreadCount = unreadCountData?.count || 0;
 
   return (
     <>
@@ -139,8 +139,8 @@ export function HamburgerMenu() {
             >
               <Bell className="w-5 h-5 mr-3" strokeWidth={3} />
               notifications
-              {unreadCount && unreadCount > 0 && (
-                <span className="absolute -right-2 -top-2 bg-[#E54B01] text-paper font-black text-xs px-2 py-0.5 rounded-full border-[2px] border-ink">
+              {unreadCount > 0 && (
+                <span className="absolute -right-2 -top-2 bg-[#E54B01] text-paper font-black text-xs px-2 py-0.5 rounded-full border-[2px] border-ink z-10">
                   {unreadCount}
                 </span>
               )}

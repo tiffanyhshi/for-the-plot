@@ -147,6 +147,34 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
                   ))}
                 </div>
               )}
+
+              {/* Photo gallery for PHOTOS_ADDED items */}
+              {"imageUrls" in item.metadata &&
+                Array.isArray(item.metadata.imageUrls) &&
+                item.metadata.imageUrls.length > 0 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                    {item.metadata.imageUrls.slice(0, 4).map((url, index) => (
+                      <div
+                        key={index}
+                        className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-paper border-[2px] border-ink rounded-lg overflow-hidden shadow-folk-button"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={String(url)}
+                          alt={`Progress photo ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ))}
+                    {item.metadata.imageUrls.length > 4 && (
+                      <div className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-[#C0BFCD] border-[2px] border-ink rounded-lg flex items-center justify-center">
+                        <span className="text-xs sm:text-sm font-black text-ink">
+                          +{item.metadata.imageUrls.length - 4}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
             </>
           )}
         </div>

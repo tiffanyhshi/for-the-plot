@@ -22,6 +22,9 @@ import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { BingoInstructions } from "@/components/bingo/bingo-instructions";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
 import { FriendSuggestionsList } from "@/components/bingo/friend-suggestions-list";
+import { FeedTeaser } from "@/components/bingo/feed-teaser";
+import { OnboardingTooltip } from "@/components/bingo/onboarding-tooltip";
+import { useOnboarding } from "@/lib/hooks/use-onboarding";
 import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -33,10 +36,20 @@ export default function BingoPage() {
   const createCellImageMutation = useCreateCellImage();
   const deleteCellImageMutation = useDeleteCellImage();
 
+  const {
+    hasCompletedFirstGoal,
+    hasAddedFirstFriend,
+    markFirstGoalCompleted,
+    markFirstFriendAdded,
+    markFeedIntroSeen,
+  } = useOnboarding();
+
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showUsernamePrompt, setShowUsernamePrompt] = useState(false);
   const [selectedCell, setSelectedCell] = useState<BingoCellType | null>(null);
+  const [showFirstGoalTooltip, setShowFirstGoalTooltip] = useState(false);
+  const [showFirstFriendTooltip, setShowFirstFriendTooltip] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -65,9 +78,32 @@ export default function BingoPage() {
       const updatedCell = card.cells.find((c) => c.id === selectedCell.id);
       if (updatedCell) {
         setSelectedCell(updatedCell);
+
+        // Check if this is their first completed goal
+        if (updatedCell.completedAt && !hasCompletedFirstGoal) {
+          const completedCount = card.cells.filter((c) => c.completedAt && c.index !== 12).length;
+          if (completedCount === 1) {
+            // This is their first goal! Show tooltip after celebration
+            setTimeout(() => {
+              setShowFirstGoalTooltip(true);
+              markFirstGoalCompleted();
+            }, 3000); // Show after celebration
+          }
+        }
       }
     }
-  }, [card, selectedCell?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [card, selectedCell?.id, hasCompletedFirstGoal, markFirstGoalCompleted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Check if user just added their first friend
+  useEffect(() => {
+    if (friendsData && friendsData.length === 1 && !hasAddedFirstFriend) {
+      // They just added their first friend!
+      setTimeout(() => {
+        setShowFirstFriendTooltip(true);
+        markFirstFriendAdded();
+      }, 1000);
+    }
+  }, [friendsData, hasAddedFirstFriend, markFirstFriendAdded]);
 
   const handleCellDetailSave = async (updates: {
     label?: string;
@@ -279,10 +315,13 @@ export default function BingoPage() {
           </div>
         </div>
 
+        {/* Feed Teaser - Show recent activity */}
+        <FeedTeaser />
+
         {/* Friends Section */}
         {friendsData && friendsData.length > 0 && (
           <div className="mt-12 md:mt-16 px-4">
-            <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6 md:mb-8">
+            <div className="flex items-center gap-3 sm:gap-4 mb-6 md:mb-8">
               <Users className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-paper tracking-tight">
                 friends&rsquo; bingos
@@ -358,6 +397,23 @@ export default function BingoPage() {
         isOpen={showCelebration}
         onClose={() => setShowCelebration(false)}
         onAddPhotos={handleCelebrationAddPhotos}
+      />
+
+      {/* Onboarding Tooltips */}
+      <OnboardingTooltip
+        show={showFirstGoalTooltip}
+        onDismiss={() => setShowFirstGoalTooltip(false)}
+        title="nice!"
+        message="your friends can see this in their feed. check it out to see what they're up to too!"
+        delay={0}
+      />
+
+      <OnboardingTooltip
+        show={showFirstFriendTooltip}
+        onDismiss={() => setShowFirstFriendTooltip(false)}
+        title="✨ new!"
+        message="see your friend's updates in your feed. check back often to cheer them on!"
+        delay={0}
       />
 
       <SetUsernameModal isOpen={showUsernamePrompt} onClose={() => setShowUsernamePrompt(false)} />

@@ -91,7 +91,7 @@ export async function getAuthenticatedUser(
       }
     }
 
-    console.log("❌ No valid authentication found");
+    // No valid authentication found - don't log, this is normal for public routes
     return null;
   } catch (error) {
     console.error("Authentication error:", error);
