@@ -32,6 +32,8 @@ export const createImageSchema = z.object({
 
 export const createCellImageSchema = z.object({
   url: z.string().url("invalid image url"),
+  objectKey: z.string().optional(),
+  thumbnailUrl: z.string().url("invalid thumbnail url").optional(),
   alt: z.string().optional(),
   kind: z.enum(["PROGRESS", "MILESTONE"]).optional().default("PROGRESS"),
 });

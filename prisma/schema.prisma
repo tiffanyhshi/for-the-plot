@@ -15,11 +15,12 @@ datasource db {
 
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  image     String?
-  color     String?  // User's chosen color
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  image          String?  // Public URL (base64 or R2)
+  imageObjectKey String?  // R2 object key for profile image
+  color          String?  // User's chosen color
   username  String?  @unique
   isProfilePublic Boolean @default(false)
   createdAt DateTime @default(now())
@@ -254,15 +255,17 @@ model BingoCell {
 }
 
 model BingoCellImage {
-  id        String   @id @default(cuid())
-  cellId    String
-  url       String
-  alt       String?
-  kind      String   @default("PROGRESS") // PROGRESS | MILESTONE (for future)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  cellId       String
+  url          String   // Public URL (base64 or R2)
+  objectKey    String?  // R2 object key for deletion
+  thumbnailUrl String?  // R2 thumbnail URL
+  alt          String?
+  kind         String   @default("PROGRESS") // PROGRESS | MILESTONE (for future)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
   
-  cell      BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
+  cell         BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
   
   @@index([cellId])
   @@index([createdAt])

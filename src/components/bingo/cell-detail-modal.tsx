@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BingoCell } from "@/lib/hooks/use-bingo";
 import { toast } from "sonner";
+import { uploadImageToR2 } from "@/lib/image-upload";
 
 interface CellDetailModalProps {
   cell: BingoCell | null;
@@ -26,7 +27,10 @@ interface CellDetailModalProps {
     description?: string;
     completedAt?: string | null;
   }) => Promise<void>;
-  onCreateCellImage: (cellId: string, data: { url: string; alt?: string }) => Promise<void>;
+  onCreateCellImage: (
+    cellId: string,
+    data: { url: string; objectKey?: string; thumbnailUrl?: string; alt?: string },
+  ) => Promise<void>;
   onDeleteCellImage: (cellId: string, imageId: string) => Promise<void>;
   onShowCelebration: () => void;
 }
@@ -120,64 +124,6 @@ export function CellDetailModal({
     }
   };
 
-  const compressImage = async (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-
-          // Max dimensions
-          const MAX_WIDTH = 1200;
-          const MAX_HEIGHT = 1200;
-
-          let width = img.width;
-          let height = img.height;
-
-          // Calculate new dimensions
-          if (width > height) {
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
-          } else {
-            if (height > MAX_HEIGHT) {
-              width *= MAX_HEIGHT / height;
-              height = MAX_HEIGHT;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-
-          ctx?.drawImage(img, 0, 0, width, height);
-
-          // Compress to JPEG with 0.8 quality
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                const newReader = new FileReader();
-                newReader.readAsDataURL(blob);
-                newReader.onloadend = () => resolve(newReader.result as string);
-                newReader.onerror = () => reject(new Error("Failed to compress image"));
-              } else {
-                reject(new Error("Failed to create blob"));
-              }
-            },
-            "image/jpeg",
-            0.8,
-          );
-        };
-        img.onerror = () => reject(new Error("Failed to load image"));
-      };
-      reader.onerror = () => reject(new Error("Failed to read file"));
-    });
-  };
-
   const handleProgressImageUpload = async (file: File) => {
     if (!cell) return;
 
@@ -193,10 +139,16 @@ export function CellDetailModal({
 
     setIsAddingProgressImage(true);
     try {
-      // Compress the image before uploading
-      const compressedDataUrl = await compressImage(file);
+      // Upload to R2 (compresses + generates thumbnail client-side)
+      const { fullSizeUrl, fullSizeKey, thumbnailUrl } = await uploadImageToR2(file, "progress");
 
-      await onCreateCellImage(cell.id, { url: compressedDataUrl });
+      // Save to database with R2 URLs
+      await onCreateCellImage(cell.id, {
+        url: fullSizeUrl,
+        objectKey: fullSizeKey,
+        thumbnailUrl,
+      });
+
       toast.success("progress photo added!");
       setIsAddingProgressImage(false);
     } catch (error) {
@@ -394,35 +346,32 @@ export function CellDetailModal({
               {/* Progress Images Gallery - Scrollable Grid */}
               {cell.progressImages && cell.progressImages.length > 0 && (
                 <div className="mb-4">
-                  <div className="relative" style={{ zIndex: 1 }}>
-                    <div className="overflow-x-auto overflow-y-hidden -mx-1 px-1 pb-2">
-                      <div className="flex gap-3 min-w-min">
-                        {cell.progressImages.map((img, index) => (
-                          <div
-                            key={img.id}
-                            className="relative group flex-shrink-0 w-32 h-32 cursor-pointer"
-                            style={{ zIndex: 10 }}
-                            onClick={() => handleImageClick(index)}
+                  <div className="overflow-x-auto -mx-1 px-1 py-2">
+                    <div className="flex gap-3 min-w-min">
+                      {cell.progressImages.map((img, index) => (
+                        <div
+                          key={img.id}
+                          className="relative group flex-shrink-0 w-32 h-32 cursor-pointer"
+                          onClick={() => handleImageClick(index)}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img.url}
+                            alt={img.alt || "Progress photo"}
+                            className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
+                          />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteProgressImage(img.id);
+                            }}
+                            className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink z-10"
+                            style={{ backgroundColor: "#E54B01" }}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={img.url}
-                              alt={img.alt || "Progress photo"}
-                              className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
-                            />
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteProgressImage(img.id);
-                              }}
-                              className="absolute top-1 right-1 text-paper p-2 rounded-full opacity-0 group-hover:opacity-100 transition border-[2px] border-ink"
-                              style={{ backgroundColor: "#E54B01", zIndex: 9999 }}
-                            >
-                              <Trash2 className="w-3 h-3" strokeWidth={3} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
+                            <Trash2 className="w-3 h-3" strokeWidth={3} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
                   <p className="text-xs font-bold lowercase text-ink/60 text-center mt-2">

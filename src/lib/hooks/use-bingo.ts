@@ -104,6 +104,8 @@ async function createCellImage(
   cellId: string,
   data: {
     url: string;
+    objectKey?: string;
+    thumbnailUrl?: string;
     alt?: string;
     kind?: string;
   },

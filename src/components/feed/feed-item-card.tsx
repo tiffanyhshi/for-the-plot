@@ -152,7 +152,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
               {"imageUrls" in item.metadata &&
                 Array.isArray(item.metadata.imageUrls) &&
                 item.metadata.imageUrls.length > 0 && (
-                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                     {item.metadata.imageUrls.slice(0, 4).map((url, index) => (
                       <div
                         key={index}

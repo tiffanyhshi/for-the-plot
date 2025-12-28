@@ -42,6 +42,8 @@ export interface CreateBingoImageData {
 export interface CreateBingoCellImageData {
   cellId: string;
   url: string;
+  objectKey?: string | null;
+  thumbnailUrl?: string | null;
   alt?: string | null;
   kind?: string;
 }
@@ -363,6 +365,8 @@ export class BingoRepository {
       data: {
         cellId: data.cellId,
         url: data.url,
+        objectKey: data.objectKey ?? null,
+        thumbnailUrl: data.thumbnailUrl ?? null,
         alt: data.alt ?? null,
         kind: data.kind ?? "PROGRESS",
       },
@@ -376,6 +380,15 @@ export class BingoRepository {
     return prisma.bingoCellImage.findMany({
       where: { cellId },
       orderBy: { createdAt: "desc" },
+    });
+  }
+
+  /**
+   * Get a single progress image by ID
+   */
+  static async findCellImageById(imageId: string): Promise<BingoCellImage | null> {
+    return prisma.bingoCellImage.findUnique({
+      where: { id: imageId },
     });
   }
 
