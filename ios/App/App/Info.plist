@@ -51,5 +51,16 @@
 	<string>2026 Bingo needs access to save progress photos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>2026 Bingo needs access to your photo library to upload progress photos for your goals.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1001187290146-1okn3i9n7r8lcjv7shv3vcdhqnfucagl</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

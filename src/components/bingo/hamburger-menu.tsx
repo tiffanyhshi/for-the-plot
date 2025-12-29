@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Menu, X, LogOut, User, UserCircle, Users, Link2, UserPlus, Bell } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFriendRequests } from "@/lib/hooks/use-social";

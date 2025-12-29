@@ -26,37 +26,34 @@ export async function POST(request: NextRequest) {
 
       try {
         // Try iOS client ID first (for mobile app)
-        console.log("🔍 Verifying Google token against iOS client ID...");
         ticket = await googleClient.verifyIdToken({
           idToken: idToken,
           audience: process.env.GOOGLE_IOS_CLIENT_ID,
         });
         payload = ticket.getPayload();
-        console.log("✅ Google token verified successfully with iOS client ID");
       } catch (iosError) {
-        console.log("❌ iOS client verification failed, trying web client...");
         try {
           // Fallback to web client ID (for web app)
-          console.log("🔍 Verifying Google token against web client ID...");
           ticket = await googleClient.verifyIdToken({
             idToken: idToken,
             audience: process.env.GOOGLE_CLIENT_ID,
           });
           payload = ticket.getPayload();
-          console.log("✅ Google token verified successfully with web client ID");
         } catch (webError) {
-          console.error("❌ Token verification failed for both clients:", {
-            iosError: iosError.message,
-            webError: webError.message,
+          console.error("[Auth] Google token verification failed:", {
+            provider: "google",
+            iosError: iosError instanceof Error ? iosError.message : "Unknown",
+            webError: webError instanceof Error ? webError.message : "Unknown",
           });
           return NextResponse.json(
-            { error: "Invalid Google token for both web and iOS clients" },
+            { error: "Invalid Google token" },
             { status: 401 },
           );
         }
       }
 
       if (!payload || !payload.email) {
+        console.error("[Auth] Google token missing email");
         return NextResponse.json({ error: "Invalid Google token payload" }, { status: 401 });
       }
 
@@ -64,66 +61,30 @@ export async function POST(request: NextRequest) {
       name = payload.name || null;
       picture = payload.picture || null;
     } else if (provider === "apple") {
-      // First decode the JWT token to inspect its contents
-      try {
-        const decodedAppleToken = jwt.decode(idToken, { complete: true });
-        console.log(
-          "🍎 Apple JWT Token Headers:",
-          JSON.stringify(decodedAppleToken?.header, null, 2),
-        );
-        console.log(
-          "🍎 Apple JWT Token Payload:",
-          JSON.stringify(decodedAppleToken?.payload, null, 2),
-        );
-
-        if (
-          decodedAppleToken?.payload &&
-          typeof decodedAppleToken.payload === "object" &&
-          "aud" in decodedAppleToken.payload
-        ) {
-          console.log("🍎 Apple JWT Audience (aud):", decodedAppleToken.payload.aud);
-          console.log("🍎 Expected Apple Client ID:", process.env.APPLE_CLIENT_ID);
-          console.log(
-            "🍎 Audience matches expected?",
-            decodedAppleToken.payload.aud === process.env.APPLE_CLIENT_ID,
-          );
-        }
-      } catch (decodeError) {
-        console.error("🍎 Failed to decode Apple JWT for inspection:", decodeError);
-      }
-
       // Verify the Apple ID token
       // For native iOS apps, Apple uses the App ID as audience
       // For web apps, Apple uses the Service ID as audience
-      // We need to accept both as valid
       try {
         let applePayload;
-        const serviceId = process.env.APPLE_CLIENT_ID; // com.tiffanyshi.fortheplot.service
-        const appId = serviceId?.replace(".service", ""); // com.tiffanyshi.fortheplot
-
-        console.log("🍎 Apple verification - Service ID:", serviceId);
-        console.log("🍎 Apple verification - App ID:", appId);
+        const serviceId = process.env.APPLE_CLIENT_ID;
+        const appId = serviceId?.replace(".service", "");
 
         try {
           // Try App ID first (most common for native iOS)
-          console.log("🍎 Attempting verification with App ID:", appId);
           applePayload = await appleSignin.verifyIdToken(idToken, {
             audience: appId,
             ignoreExpiration: false,
           });
-          console.log("✅ Apple token verified with App ID (native iOS)");
         } catch {
-          console.log("❌ App ID verification failed, trying Service ID...");
           // Fallback to Service ID (for web)
-          console.log("🍎 Attempting verification with Service ID:", serviceId);
           applePayload = await appleSignin.verifyIdToken(idToken, {
             audience: serviceId,
             ignoreExpiration: false,
           });
-          console.log("✅ Apple token verified with Service ID (web)");
         }
 
         if (!applePayload || !applePayload.email) {
+          console.error("[Auth] Apple token missing email");
           return NextResponse.json({ error: "Invalid Apple token" }, { status: 401 });
         }
 
@@ -135,7 +96,10 @@ export async function POST(request: NextRequest) {
         }
         picture = null; // Apple doesn't provide profile pictures
       } catch (error) {
-        console.error("Apple token verification failed:", error);
+        console.error("[Auth] Apple token verification failed:", {
+          provider: "apple",
+          error: error instanceof Error ? error.message : "Unknown",
+        });
         return NextResponse.json({ error: "Invalid Apple token" }, { status: 401 });
       }
     } else {
@@ -151,6 +115,8 @@ export async function POST(request: NextRequest) {
         name: true,
         image: true,
         color: true,
+        username: true,
+        isProfilePublic: true,
       },
     });
 
@@ -168,6 +134,8 @@ export async function POST(request: NextRequest) {
           name: true,
           image: true,
           color: true,
+          username: true,
+          isProfilePublic: true,
         },
       });
     }
@@ -228,6 +196,8 @@ export async function POST(request: NextRequest) {
         name: user.name,
         image: user.image,
         color: user.color,
+        username: user.username,
+        isProfilePublic: user.isProfilePublic,
       },
       sessionToken,
     });
@@ -243,7 +213,10 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Login error:", error);
+    console.error("[Auth] Login error:", {
+      error: error instanceof Error ? error.message : "Unknown",
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return NextResponse.json({ error: "Authentication failed" }, { status: 500 });
   }
 }

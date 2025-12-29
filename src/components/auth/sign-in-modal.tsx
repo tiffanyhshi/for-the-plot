@@ -35,6 +35,9 @@ export function SignInModal({
         // For web platform, NextAuth will handle redirect
         if (platform === "web" && callbackUrl) {
           window.location.href = callbackUrl;
+        } else if (platform === "capacitor") {
+          // For mobile, redirect to the callback URL or default to /your-bingo
+          window.location.href = callbackUrl || "/your-bingo";
         }
       }
       // Error handling is managed by the useAuth hook

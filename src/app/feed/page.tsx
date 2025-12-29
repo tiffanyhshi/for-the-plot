@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFeed } from "@/lib/hooks/use-feed";
 import { useFriends } from "@/lib/hooks/use-social";
+import { usePullToRefresh } from "@/lib/hooks/use-pull-to-refresh";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
@@ -13,12 +14,19 @@ import { Loader2, UserPlus, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 export default function FeedPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useFeed();
-  const { data: friendsData } = useFriends();
+  const { isAuthenticated, isLoading: authLoading, platform } = useAuth();
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch } = useFeed();
+  const { data: friendsData, refetch: refetchFriends } = useFriends();
   const [showSignInModal, setShowSignInModal] = useState(false);
 
   const hasFriends = (friendsData?.length || 0) > 0;
+
+  // Pull-to-refresh handler
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refetch(), refetchFriends()]);
+  }, [refetch, refetchFriends]);
+
+  usePullToRefresh(handleRefresh);
 
   // Show sign-in modal if not authenticated
   useEffect(() => {
@@ -79,11 +87,16 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Safe area for iOS notch/status bar - only on Capacitor */}
+      {platform === "capacitor" && (
+        <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />
+      )}
+      
       {/* Hamburger Menu */}
       <HamburgerMenu />
 
       {/* Main container */}
-      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-3xl">
+      <div className="container mx-auto px-3 sm:px-4 pt-8 pb-6 md:py-12 max-w-3xl">
         {/* Header */}
         <div className="text-center mb-6 md:mb-8">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase text-paper tracking-tight mb-2">

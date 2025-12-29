@@ -9,7 +9,6 @@ import {
   getThumbnailKey,
 } from "@/lib/r2";
 import sharp from "sharp";
-import { z } from "zod";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const SUPPORTED_FORMATS = [
@@ -61,9 +60,6 @@ export async function POST(request: NextRequest) {
 
     // Process image with Sharp (handles HEIC automatically)
     let sharpInstance = sharp(buffer);
-
-    // Get metadata
-    const metadata = await sharpInstance.metadata();
 
     // Auto-rotate based on EXIF orientation
     sharpInstance = sharpInstance.rotate();

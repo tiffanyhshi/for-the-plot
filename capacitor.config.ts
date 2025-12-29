@@ -28,11 +28,9 @@ const config: CapacitorConfig = {
     },
     SignInWithApple: {
       clientId: process.env.APPLE_CLIENT_ID,
+      redirectURI: process.env.APPLE_REDIRECT_URI,
       responseType: "code id_token",
       scope: "email name",
-      redirectURI:
-        process.env.APPLE_REDIRECT_URI ||
-        `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/callbacks/sign_in_with_apple`,
       state: "state",
     },
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
   useActiveCard,
@@ -10,6 +10,7 @@ import {
   BingoCell as BingoCellType,
 } from "@/lib/hooks/use-bingo";
 import { useFriends } from "@/lib/hooks/use-social";
+import { usePullToRefresh } from "@/lib/hooks/use-pull-to-refresh";
 import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { CellDetailModal } from "@/components/bingo/cell-detail-modal";
 import { CelebrationModal } from "@/components/bingo/celebration-modal";
@@ -29,9 +30,9 @@ import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 export default function BingoPage() {
-  const { isAuthenticated, isLoading: authLoading, user } = useAuth();
-  const { data: card, isLoading: cardLoading, error } = useActiveCard();
-  const { data: friendsData } = useFriends();
+  const { isAuthenticated, isLoading: authLoading, user, platform } = useAuth();
+  const { data: card, isLoading: cardLoading, error, refetch } = useActiveCard();
+  const { data: friendsData, refetch: refetchFriends } = useFriends();
   const updateCellMutation = useUpdateCell();
   const createCellImageMutation = useCreateCellImage();
   const deleteCellImageMutation = useDeleteCellImage();
@@ -41,7 +42,6 @@ export default function BingoPage() {
     hasAddedFirstFriend,
     markFirstGoalCompleted,
     markFirstFriendAdded,
-    markFeedIntroSeen,
   } = useOnboarding();
 
   const [showSignInModal, setShowSignInModal] = useState(false);
@@ -52,6 +52,13 @@ export default function BingoPage() {
   const [showFirstFriendTooltip, setShowFirstFriendTooltip] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
+
+  // Pull-to-refresh handler
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refetch(), refetchFriends()]);
+  }, [refetch, refetchFriends]);
+
+  usePullToRefresh(handleRefresh);
 
   // Show sign-in modal if not authenticated
   useEffect(() => {
@@ -195,11 +202,16 @@ export default function BingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* Safe area for iOS notch/status bar - only on Capacitor */}
+      {platform === "capacitor" && (
+        <div className="fixed top-0 left-0 right-0 h-12 bg-paper z-50" />
+      )}
+      
       {/* Hamburger Menu */}
       <HamburgerMenu />
 
       {/* Main poster container */}
-      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
+      <div className="container mx-auto px-3 sm:px-4 pt-8 pb-6 md:py-12 max-w-6xl relative z-10">
         {/* Centered Poster Frame */}
         <div
           ref={cardRef}
