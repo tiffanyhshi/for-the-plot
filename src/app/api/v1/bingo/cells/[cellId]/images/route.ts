@@ -43,7 +43,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
     if (cellWithCard.label && cellWithCard.label.trim()) {
       // Get all images for this cell including the new one
       const allImages = await BingoRepository.findCellImages(cellId);
-      const imageUrls = allImages.map((img) => img.url);
+      // Use thumbnail URLs for feed (or full size if thumbnail not available)
+      const imageUrls = allImages.map((img) => img.thumbnailUrl || img.url);
 
       await ActivityService.emitPhotosEvent({
         actorId: user.id,

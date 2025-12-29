@@ -2,18 +2,24 @@
 
 /**
  * Migration script: Convert base64 user profile images to R2 object keys
- * 
+ *
  * This script:
  * 1. Finds all users with base64 profile images (image starts with "data:")
  * 2. Uploads each image to R2
  * 3. Updates the user record with objectKey and keeps the URL for backwards compatibility
- * 
+ *
  * Usage: pnpm tsx scripts/migrate-user-profile-images.ts
  */
 
 import { PrismaClient } from "@prisma/client";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getR2Client, getR2BucketName, getPublicUrl, generateObjectKey, getThumbnailKey } from "../src/lib/r2";
+import {
+  getR2Client,
+  getR2BucketName,
+  getPublicUrl,
+  generateObjectKey,
+  getThumbnailKey,
+} from "../src/lib/r2";
 import sharp from "sharp";
 
 const prisma = new PrismaClient();
@@ -21,7 +27,7 @@ const prisma = new PrismaClient();
 async function compressImage(base64Data: string): Promise<Buffer> {
   const base64Image = base64Data.split(",")[1];
   const imageBuffer = Buffer.from(base64Image, "base64");
-  
+
   return sharp(imageBuffer)
     .resize(400, 400, { fit: "cover", position: "center" })
     .jpeg({ quality: 80 })
@@ -31,7 +37,7 @@ async function compressImage(base64Data: string): Promise<Buffer> {
 async function generateThumbnail(base64Data: string): Promise<Buffer> {
   const base64Image = base64Data.split(",")[1];
   const imageBuffer = Buffer.from(base64Image, "base64");
-  
+
   return sharp(imageBuffer)
     .resize(100, 100, { fit: "cover", position: "center" })
     .jpeg({ quality: 70 })
@@ -161,4 +167,3 @@ migrateUserImages()
     console.error("\n💥 Migration failed:", error);
     process.exit(1);
   });
-

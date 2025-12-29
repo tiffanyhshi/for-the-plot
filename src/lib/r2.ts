@@ -22,7 +22,7 @@ function ensureR2Config() {
 export function getR2Client(): S3Client {
   if (!_r2Client) {
     const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = ensureR2Config();
-    
+
     _r2Client = new S3Client({
       region: "auto",
       endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
@@ -50,7 +50,9 @@ export function getR2BucketName(): string {
 export function getR2PublicUrl(): string {
   const url = process.env.R2_PUBLIC_URL;
   if (!url) {
-    throw new Error("R2_PUBLIC_URL is not configured. Please set it in your environment variables.");
+    throw new Error(
+      "R2_PUBLIC_URL is not configured. Please set it in your environment variables.",
+    );
   }
   return url;
 }
