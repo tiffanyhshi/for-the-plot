@@ -1,67 +1,39 @@
 #!/bin/sh
 
-# Xcode Cloud build script
-# This runs after Xcode Cloud clones your repository
-# See: https://developer.apple.com/documentation/xcode/writing-custom-build-scripts
+# Xcode Cloud post-clone script for Capacitor apps
+# See: https://capacitorjs.com/docs/deployment/app-store
+# Xcode Cloud docs: https://developer.apple.com/documentation/xcode/writing-custom-build-scripts
 
 set -e
-
-# Fix encoding for CocoaPods
 export LANG=en_US.UTF-8
 
-echo "🚀 Starting build script..."
-echo "📍 Current directory: $(pwd)"
+echo "🚀 Xcode Cloud: Installing dependencies..."
 
-# Navigate to repository root
-cd "$CI_PRIMARY_REPOSITORY_PATH"
-echo "📂 Repository root: $(pwd)"
+cd "$CI_WORKSPACE"
 
-# Setup PATH for local development tools (asdf, Homebrew, etc.)
-# Xcode Cloud will ignore these if they don't exist
-if [ -f "$HOME/.asdf/asdf.sh" ]; then
-  echo "🔧 Loading asdf..."
-  . "$HOME/.asdf/asdf.sh"
-fi
+# Install Node.js using Homebrew (Xcode Cloud provides Homebrew)
+# This is the standard approach for Xcode Cloud + Node.js projects
+echo "📦 Installing Node.js..."
+brew install node@20
 
-# Add common tool paths
-export PATH="$HOME/.gem/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Add Node.js to PATH
+export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
 
-# Check Node.js
-echo "🔍 Node.js location: $(which node || echo 'not found')"
-echo "📦 Node.js version: $(node --version || echo 'N/A')"
-echo "📦 npm version: $(npm --version || echo 'N/A')"
+echo "✅ Node.js $(node --version)"
+echo "✅ npm $(npm --version)"
 
-# Install pnpm
-echo "📦 Installing pnpm globally..."
-npm install -g pnpm@latest
-echo "✅ pnpm installed: $(pnpm --version)"
+# Install pnpm (your project uses pnpm)
+echo "📦 Installing pnpm..."
+npm install -g pnpm
 
-# Install node dependencies (required for Capacitor pods)
-echo "📦 Installing node dependencies..."
+# Install JavaScript dependencies (Capacitor needs these for pods)
+echo "📦 Installing npm dependencies..."
 pnpm install --frozen-lockfile
-echo "✅ Node dependencies installed!"
-
-# Check Ruby/CocoaPods
-echo "🔍 Ruby location: $(which ruby || echo 'not found')"
-echo "💎 Ruby version: $(ruby --version || echo 'N/A')"
-echo "🔍 CocoaPods location: $(which pod || echo 'not found')"
-echo "📦 CocoaPods version: $(pod --version || echo 'N/A')"
 
 # Install CocoaPods dependencies
 echo "📦 Installing CocoaPods..."
-cd "$CI_PRIMARY_REPOSITORY_PATH/ios/App"
-echo "📍 Now in: $(pwd)"
+cd ios/App
+pod install
 
-if [ -f "Podfile" ]; then
-  echo "✅ Found Podfile, installing pods..."
-  pod install
-  echo "✅ CocoaPods installed successfully!"
-  echo "📦 Installed pods:"
-  ls -la Pods/ | grep -E "^d" | head -15
-else
-  echo "❌ Podfile not found!"
-  exit 1
-fi
-
-echo "🎉 Build script completed successfully!"
+echo "✅ Build dependencies installed!"
 
