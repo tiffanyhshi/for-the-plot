@@ -35,9 +35,17 @@ export PATH="$(npm bin -g):$PATH"
 
 echo "✅ pnpm $(pnpm -v)"
 
-# --- Install JS deps ---
+# --- Install JS deps (skip Prisma postinstall for iOS build) ---
 echo "📦 Installing JS dependencies…"
-pnpm install --frozen-lockfile
+# Skip postinstall scripts to avoid Prisma binary download (not needed for iOS)
+pnpm install --frozen-lockfile --ignore-scripts
+
+# --- Generate Prisma Client (types only, no binaries) ---
+echo "📦 Generating Prisma Client (types only)…"
+# Generate client but don't download query engine (we don't need it for iOS build)
+export PRISMA_GENERATE_SKIP_AUTOINSTALL=true
+export PRISMA_CLI_BINARY_TARGETS=""
+npx prisma generate || echo "⚠️  Prisma generate failed (OK for iOS build)"
 
 # --- Build web + sync Capacitor ---
 echo "🏗️ Building web app…"
