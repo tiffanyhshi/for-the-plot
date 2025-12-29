@@ -24,4 +24,53 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  
+  # Inject privacy manifests into Google Sign-In SDKs
+  # Required by Apple App Store as of May 2024
+  privacy_manifest_content = <<~XML
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+      <key>NSPrivacyTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypes</key>
+      <array/>
+      <key>NSPrivacyAccessedAPITypes</key>
+      <array>
+        <dict>
+          <key>NSPrivacyAccessedAPIType</key>
+          <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+          <key>NSPrivacyAccessedAPITypeReasons</key>
+          <array>
+            <string>CA92.1</string>
+          </array>
+        </dict>
+      </array>
+      <key>NSPrivacyTrackingDomains</key>
+      <array/>
+    </dict>
+    </plist>
+  XML
+  
+  # Create privacy manifests for Google Sign-In SDKs
+  pods_to_update = [
+    { name: 'GoogleSignIn', path: 'GoogleSignIn/Sources' },
+    { name: 'GTMAppAuth', path: 'GTMAppAuth' },
+    { name: 'GTMSessionFetcher', path: 'Sources' }
+  ]
+  
+  pods_to_update.each do |pod_info|
+    pod_path = File.join(installer.sandbox.root, pod_info[:name])
+    if Dir.exist?(pod_path)
+      # Create Resources directory if it doesn't exist
+      resources_path = File.join(pod_path, pod_info[:path], 'Resources')
+      FileUtils.mkdir_p(resources_path) unless Dir.exist?(resources_path)
+      
+      # Write privacy manifest
+      manifest_path = File.join(resources_path, 'PrivacyInfo.xcprivacy')
+      File.write(manifest_path, privacy_manifest_content)
+      puts "✅ Created privacy manifest for #{pod_info[:name]}"
+    end
+  end
 end
