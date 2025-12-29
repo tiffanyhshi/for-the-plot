@@ -9,10 +9,21 @@ set -e
 export LANG=en_US.UTF-8
 
 echo "📍 Current directory: $(pwd)"
-echo "📂 Listing files:"
+echo "📂 Listing repository files:"
 ls -la
 
-echo "Installing CocoaPods..."
+# Install pnpm
+echo "📦 Installing pnpm..."
+npm install -g pnpm
+
+# Install node dependencies (required for Capacitor pods)
+echo "📦 Installing node dependencies..."
+cd "$CI_PRIMARY_REPOSITORY_PATH"
+pnpm install --frozen-lockfile
+echo "✅ Node dependencies installed!"
+
+# Install CocoaPods
+echo "📦 Installing CocoaPods..."
 cd "$CI_PRIMARY_REPOSITORY_PATH/ios/App"
 echo "📍 Now in: $(pwd)"
 
