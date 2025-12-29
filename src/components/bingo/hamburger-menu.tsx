@@ -142,7 +142,7 @@ export function HamburgerMenu() {
               href="/feed"
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
-                pathname === "/feed" ? "bg-paper text-ink" : "bg-[#E54B01] text-paper"
+                pathname === "/feed" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"
               }`}
             >
               your feed
@@ -151,7 +151,7 @@ export function HamburgerMenu() {
               href="/your-bingo"
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
-                pathname === "/your-bingo" ? "bg-paper text-ink" : "bg-[#E54B01] text-paper"
+                pathname === "/your-bingo" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"
               }`}
             >
               your card
