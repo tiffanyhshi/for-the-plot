@@ -1,56 +1,51 @@
 #!/bin/sh
 
 # Xcode Cloud post-clone script for Capacitor apps
-# See: https://capacitorjs.com/docs/deployment/app-store
-# Xcode Cloud docs: https://developer.apple.com/documentation/xcode/writing-custom-build-scripts
+# Exits immediately on any error, undefined variable, or pipe failure
+set -euo pipefail
 
-set -e
 export LANG=en_US.UTF-8
 
 echo "🚀 Xcode Cloud: Installing dependencies..."
 
+# Pin Node.js version for stability
+NODE_VERSION="20.18.1"
+
 cd "$CI_WORKSPACE"
 
-# Install Node.js using Homebrew (Xcode Cloud provides Homebrew)
-echo "📦 Installing Node.js..."
-brew install node@20
+# Install nvm (Node Version Manager)
+echo "📦 Installing nvm..."
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 
-# node@20 is keg-only, so we must manually add it to PATH
-# Check both Apple Silicon and Intel Mac paths
-if [ -d "/opt/homebrew/opt/node@20/bin" ]; then
-  export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
-  export LDFLAGS="-L/opt/homebrew/opt/node@20/lib"
-  export CPPFLAGS="-I/opt/homebrew/opt/node@20/include"
-elif [ -d "/usr/local/opt/node@20/bin" ]; then
-  export PATH="/usr/local/opt/node@20/bin:$PATH"
-  export LDFLAGS="-L/usr/local/opt/node@20/lib"
-  export CPPFLAGS="-I/usr/local/opt/node@20/include"
-fi
+# Load nvm into current shell
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-# Verify Node.js is available
-echo "🔍 Verifying Node.js installation..."
-which node
-which npm
+# Install and use pinned Node.js version
+echo "📦 Installing Node.js $NODE_VERSION..."
+nvm install "$NODE_VERSION"
+nvm use "$NODE_VERSION"
 
+# Verify Node.js
 echo "✅ Node.js $(node --version)"
 echo "✅ npm $(npm --version)"
 
-# Install pnpm (your project uses pnpm)
+# Install pnpm
 echo "📦 Installing pnpm..."
-npm install -g pnpm
+npm install -g pnpm@latest
 
-# Verify pnpm
-which pnpm
 echo "✅ pnpm $(pnpm --version)"
 
-# Install JavaScript dependencies (Capacitor needs these for pods)
-echo "📦 Installing npm dependencies..."
+# Install JavaScript dependencies (Capacitor needs these for CocoaPods)
+echo "📦 Installing dependencies..."
 pnpm install --frozen-lockfile
 
-# Install CocoaPods dependencies
+echo "✅ Dependencies installed!"
+
+# Install CocoaPods
 echo "📦 Installing CocoaPods..."
 cd ios/App
 pod install
 
-echo "✅ Build dependencies installed!"
+echo "✅ Build complete!"
 
