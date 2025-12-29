@@ -356,7 +356,7 @@ export function CellDetailModal({
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={img.url}
+                            src={img.thumbnailUrl || img.url}
                             alt={img.alt || "Progress photo"}
                             className="w-full h-full object-cover rounded-[12px] border-[3px] border-ink hover:border-[#E54B01] transition-all hover:scale-105"
                           />

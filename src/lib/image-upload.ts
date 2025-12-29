@@ -16,6 +16,49 @@ interface PresignedUrlResponse {
 }
 
 /**
+ * Convert HEIC/HEIF to JPEG (for iPhone photos)
+ */
+async function convertHeicToJpeg(file: File): Promise<File> {
+  // Check if it's a HEIC file
+  const isHeic =
+    file.type === "image/heic" ||
+    file.type === "image/heif" ||
+    file.name.toLowerCase().endsWith(".heic") ||
+    file.name.toLowerCase().endsWith(".heif");
+
+  if (!isHeic) {
+    return file; // Not HEIC, return as-is
+  }
+
+  try {
+    console.log("Converting HEIC to JPEG...");
+
+    // Dynamic import to avoid SSR issues
+    const heic2any = (await import("heic2any")).default;
+
+    const convertedBlob = await heic2any({
+      blob: file,
+      toType: "image/jpeg",
+      quality: 0.9,
+    });
+
+    // heic2any can return Blob or Blob[], handle both
+    const blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+
+    // Create a new File from the converted blob
+    const convertedFile = new File([blob], file.name.replace(/\.heic$/i, ".jpg"), {
+      type: "image/jpeg",
+    });
+
+    console.log("HEIC conversion successful");
+    return convertedFile;
+  } catch (error) {
+    console.error("HEIC conversion failed:", error);
+    throw new Error("Failed to convert HEIC image. Please use JPG or PNG.");
+  }
+}
+
+/**
  * Compress image to a reasonable size for full upload
  */
 export async function compressImage(
@@ -25,6 +68,12 @@ export async function compressImage(
   quality = 0.85,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("File is not an image"));
+      return;
+    }
+
     const img = new Image();
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
@@ -56,6 +105,8 @@ export async function compressImage(
             reject(new Error("Failed to compress image"));
             return;
           }
+          // Clean up object URL
+          URL.revokeObjectURL(img.src);
           resolve(blob);
         },
         "image/jpeg",
@@ -63,7 +114,12 @@ export async function compressImage(
       );
     };
 
-    img.onerror = () => reject(new Error("Failed to load image"));
+    img.onerror = (error) => {
+      console.error("Image load error:", error);
+      URL.revokeObjectURL(img.src);
+      reject(new Error("Failed to load image"));
+    };
+
     img.src = URL.createObjectURL(file);
   });
 }
@@ -136,26 +192,37 @@ export async function uploadImageToR2(
   thumbnailUrl: string;
   thumbnailKey: string;
 }> {
-  // 1. Compress images
-  const [fullSizeBlob, thumbnailBlob] = await Promise.all([
-    compressImage(file),
-    generateThumbnail(file),
-  ]);
+  try {
+    // 0. Convert HEIC to JPEG if needed
+    const processedFile = await convertHeicToJpeg(file);
 
-  // 2. Get presigned URLs
-  const urls = await getPresignedUrls(file.name, file.type, context);
+    // 1. Compress images
+    const [fullSizeBlob, thumbnailBlob] = await Promise.all([
+      compressImage(processedFile),
+      generateThumbnail(processedFile),
+    ]);
 
-  // 3. Upload both to R2
-  await Promise.all([
-    uploadToR2(urls.fullSize.uploadUrl, fullSizeBlob, file.type),
-    uploadToR2(urls.thumbnail.uploadUrl, thumbnailBlob, file.type),
-  ]);
+    // 2. Get presigned URLs
+    const urls = await getPresignedUrls(processedFile.name, processedFile.type, context);
 
-  // 4. Return public URLs and keys
-  return {
-    fullSizeUrl: urls.fullSize.publicUrl,
-    fullSizeKey: urls.fullSize.objectKey,
-    thumbnailUrl: urls.thumbnail.publicUrl,
-    thumbnailKey: urls.thumbnail.objectKey,
-  };
+    // 3. Upload both to R2
+    await Promise.all([
+      uploadToR2(urls.fullSize.uploadUrl, fullSizeBlob, processedFile.type),
+      uploadToR2(urls.thumbnail.uploadUrl, thumbnailBlob, processedFile.type),
+    ]);
+
+    // 4. Return public URLs and keys
+    return {
+      fullSizeUrl: urls.fullSize.publicUrl,
+      fullSizeKey: urls.fullSize.objectKey,
+      thumbnailUrl: urls.thumbnail.publicUrl,
+      thumbnailKey: urls.thumbnail.objectKey,
+    };
+  } catch (error) {
+    console.error("Image upload error:", error);
+    if (error instanceof Error) {
+      throw new Error(`Upload failed: ${error.message}`);
+    }
+    throw new Error("Upload failed: Unknown error");
+  }
 }

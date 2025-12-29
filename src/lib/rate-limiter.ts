@@ -46,20 +46,24 @@ class RateLimiter {
 
     // If limit exceeded - LOG IT
     if (entry.count >= limit) {
-      console.warn(`[RATE LIMIT] Blocked: ${key}, count: ${entry.count}/${limit}, resets in ${Math.ceil((entry.resetAt - now) / 1000)}s`);
+      console.warn(
+        `[RATE LIMIT] Blocked: ${key}, count: ${entry.count}/${limit}, resets in ${Math.ceil((entry.resetAt - now) / 1000)}s`,
+      );
       return { allowed: false, remaining: 0, resetAt: entry.resetAt };
     }
 
     // Increment count
     entry.count++;
     this.store.set(key, entry);
-    
+
     // Log if getting close to limit (80% threshold)
     const percentUsed = (entry.count / limit) * 100;
     if (percentUsed >= 80) {
-      console.info(`[RATE LIMIT] Warning: ${key} at ${percentUsed.toFixed(0)}% (${entry.count}/${limit})`);
+      console.info(
+        `[RATE LIMIT] Warning: ${key} at ${percentUsed.toFixed(0)}% (${entry.count}/${limit})`,
+      );
     }
-    
+
     return { allowed: true, remaining: limit - entry.count, resetAt: entry.resetAt };
   }
 
@@ -82,7 +86,7 @@ class RateLimiter {
   getStats() {
     const now = Date.now();
     const stats: Record<string, { count: number; limit: number; resetIn: number }> = {};
-    
+
     for (const [key, entry] of this.store.entries()) {
       if (entry.resetAt > now) {
         stats[key] = {
@@ -92,7 +96,7 @@ class RateLimiter {
         };
       }
     }
-    
+
     return stats;
   }
 

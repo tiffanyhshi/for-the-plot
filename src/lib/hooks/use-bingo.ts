@@ -14,6 +14,8 @@ export interface BingoImage {
 export interface BingoCellImage {
   id: string;
   url: string;
+  thumbnailUrl?: string | null;
+  objectKey?: string | null;
   alt: string | null;
   kind: string;
   createdAt: string;

@@ -10,12 +10,24 @@ import type { NextConfig } from "next";
  * - NEXT_PUBLIC_ADDITIONAL_IMG_SRC: CDNs, user content (e.g., "https://images.unsplash.com,https://cdn.example.com")
  */
 const getSecurityHeaders = () => {
+  // Get R2 configuration from environment
+  const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID || "";
+  const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || "";
+  const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || "";
+
   // Default allowed domains for core functionality
   const defaultDomains = {
     scripts: ["https://accounts.google.com", "https://apis.google.com"],
     styles: ["https://fonts.googleapis.com"],
     fonts: ["https://fonts.gstatic.com"],
-    connect: ["https://accounts.google.com", "https://oauth2.googleapis.com"],
+    connect: [
+      "https://accounts.google.com",
+      "https://oauth2.googleapis.com",
+      ...(R2_ACCOUNT_ID && R2_BUCKET_NAME
+        ? [`https://${R2_BUCKET_NAME}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`]
+        : []),
+      ...(R2_PUBLIC_URL ? [R2_PUBLIC_URL] : []),
+    ],
     frames: ["https://accounts.google.com"],
   };
 
@@ -40,12 +52,13 @@ const getSecurityHeaders = () => {
   // Build CSP directives
   const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-eval' 'unsafe-inline' ${[...defaultDomains.scripts, ...additionalScriptSrc].join(" ")}`.trim(),
+    `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: ${[...defaultDomains.scripts, ...additionalScriptSrc].join(" ")}`.trim(),
     `style-src 'self' 'unsafe-inline' ${[...defaultDomains.styles, ...additionalStyleSrc].join(" ")}`.trim(),
     `font-src 'self' ${defaultDomains.fonts.join(" ")}`,
     `img-src 'self' data: https: blob: ${additionalImgSrc.join(" ")}`.trim(),
     `connect-src 'self' ${[...defaultDomains.connect, ...additionalConnectSrc].join(" ")}`.trim(),
     `frame-src 'self' ${defaultDomains.frames.join(" ")}`,
+    `worker-src 'self' blob:`, // Allow Web Workers for HEIC conversion
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",

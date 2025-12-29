@@ -5,9 +5,12 @@ const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID!;
 const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID!;
 const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY!;
 const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME!;
+const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || "";
 
 if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
-  throw new Error("Missing R2 configuration. Please set R2_* environment variables.");
+  throw new Error(
+    "Missing R2 configuration. Please set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME environment variables.",
+  );
 }
 
 // Create S3-compatible client for R2
@@ -20,9 +23,8 @@ export const r2Client = new S3Client({
   },
 });
 
-// R2 public URL base
-export const R2_PUBLIC_URL = `https://pub-${R2_ACCOUNT_ID}.r2.dev`;
-export { R2_BUCKET_NAME };
+// Export configuration
+export { R2_BUCKET_NAME, R2_PUBLIC_URL };
 
 /**
  * Generate object key for uploaded file
@@ -44,6 +46,11 @@ export function generateObjectKey(
  * Get public URL for an object key
  */
 export function getPublicUrl(objectKey: string): string {
+  if (!R2_PUBLIC_URL) {
+    throw new Error(
+      "R2_PUBLIC_URL is not configured. Please set it in your environment variables.",
+    );
+  }
   return `${R2_PUBLIC_URL}/${objectKey}`;
 }
 

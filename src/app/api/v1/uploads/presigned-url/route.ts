@@ -13,7 +13,7 @@ import { z } from "zod";
 
 const presignedUrlSchema = z.object({
   fileName: z.string().min(1).max(255),
-  fileType: z.string().regex(/^image\/(jpeg|jpg|png|gif|webp)$/i),
+  fileType: z.string().regex(/^image\/(jpeg|jpg|png|gif|webp|heic|heif)$/i),
   context: z.enum(["profile", "progress"]),
 });
 
