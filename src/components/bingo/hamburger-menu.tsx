@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Menu, X, LogOut, User, UserCircle, Users, Link2, UserPlus, Bell } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFriendRequests } from "@/lib/hooks/use-social";
@@ -20,9 +22,10 @@ export function HamburgerMenu() {
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [showSetUsername, setShowSetUsername] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const { user, signOut, updateProfile } = useAuth();
+  const { user, signOut, updateProfile, platform } = useAuth();
   const { data: friendRequestsData } = useFriendRequests();
   const { data: unreadCountData } = useUnreadNotificationsCount();
+  const pathname = usePathname();
 
   const handleSignOut = async () => {
     try {
@@ -75,18 +78,25 @@ export function HamburgerMenu() {
 
   const pendingCount = friendRequestsData?.pendingCount || 0;
   const unreadCount = unreadCountData?.count || 0;
+  const totalCount = pendingCount + unreadCount;
 
   return (
     <>
       {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 bg-paper border-[3px] border-ink rounded-full p-3 shadow-folk-button hover:scale-110 transition-transform"
+        style={{ right: "1rem", left: "auto" }}
+        className={`fixed ${platform === "capacitor" ? "top-12" : "top-4"} sm:right-6 z-50 bg-paper border-[3px] border-ink rounded-full p-3 shadow-folk-button hover:scale-110 transition-transform`}
       >
         {isOpen ? (
           <X className="w-6 h-6 text-ink" strokeWidth={3} />
         ) : (
           <Menu className="w-6 h-6 text-ink" strokeWidth={3} />
+        )}
+        {totalCount > 0 && !isOpen && (
+          <span className="absolute -top-1 -right-1 bg-[#E54B01] text-paper font-black text-xs min-w-[20px] h-[20px] flex items-center justify-center rounded-full border-[2px] border-ink px-1">
+            {totalCount}
+          </span>
         )}
       </button>
 
@@ -125,6 +135,30 @@ export function HamburgerMenu() {
 
             <div className="h-[2px] bg-ink/20" />
           </div>
+
+          {/* Navigation Tabs */}
+          <div className="flex space-x-2 mb-4">
+            <Link
+              href="/feed"
+              onClick={() => setIsOpen(false)}
+              className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
+                pathname === "/feed" ? "bg-paper text-ink" : "bg-[#E54B01] text-paper"
+              }`}
+            >
+              your feed
+            </Link>
+            <Link
+              href="/your-bingo"
+              onClick={() => setIsOpen(false)}
+              className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
+                pathname === "/your-bingo" ? "bg-paper text-ink" : "bg-[#E54B01] text-paper"
+              }`}
+            >
+              your card
+            </Link>
+          </div>
+
+          <div className="h-[2px] bg-ink/20" />
 
           {/* Menu Items */}
           <div className="space-y-2">

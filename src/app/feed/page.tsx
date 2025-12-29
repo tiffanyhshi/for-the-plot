@@ -87,14 +87,13 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
-      {/* Safe area for iOS notch/status bar - only on Capacitor */}
-      {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
-
       {/* Hamburger Menu */}
       <HamburgerMenu />
 
       {/* Main container */}
-      <div className="container mx-auto px-3 sm:px-4 pt-8 pb-6 md:py-12 max-w-3xl">
+      <div
+        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-8"} pb-6 md:py-12 max-w-3xl`}
+      >
         {/* Header */}
         <div className="text-center mb-6 md:mb-8">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase text-paper tracking-tight mb-2">

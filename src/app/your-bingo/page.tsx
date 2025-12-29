@@ -202,16 +202,13 @@ export default function BingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
-      {/* Safe area for iOS notch/status bar - only on Capacitor */}
-      {platform === "capacitor" && (
-        <div className="fixed top-0 left-0 right-0 h-12 bg-paper z-50" />
-      )}
-
       {/* Hamburger Menu */}
       <HamburgerMenu />
 
       {/* Main poster container */}
-      <div className="container mx-auto px-3 sm:px-4 pt-8 pb-6 md:py-12 max-w-6xl relative z-10">
+      <div
+        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-8"} pb-6 md:py-12 max-w-6xl relative z-10`}
+      >
         {/* Centered Poster Frame */}
         <div
           ref={cardRef}
