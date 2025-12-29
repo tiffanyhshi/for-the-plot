@@ -413,12 +413,12 @@ export function CellDetailModal({
           )}
 
           {/* Actions */}
-          <div className="flex gap-4 justify-end pt-4 border-t-2 border-ink/10">
+          <div className="flex gap-3 pt-4 border-t-2 border-ink/10">
             <Button
               variant="outline"
               onClick={onClose}
               disabled={isSaving}
-              className="border-[3px] border-ink rounded-full font-bold text-base uppercase px-6 py-5 hover:bg-paper/80"
+              className="flex-1 border-[3px] border-ink rounded-full font-bold text-base uppercase px-6 py-5 hover:bg-paper/80"
             >
               {isFreeSpace ? "Close" : "Cancel"}
             </Button>
@@ -426,7 +426,7 @@ export function CellDetailModal({
               <Button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
+                className="flex-1 text-paper font-black text-base uppercase px-8 py-5 rounded-full border-[3px] border-ink shadow-folk-cell"
                 style={{
                   backgroundColor: "#E54B01",
                 }}
