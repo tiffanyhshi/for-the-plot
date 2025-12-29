@@ -15,47 +15,49 @@ interface PresignedUrlResponse {
   };
 }
 
+interface ServerUploadResponse {
+  fullSizeUrl: string;
+  fullSizeKey: string;
+  thumbnailUrl: string;
+  thumbnailKey: string;
+}
+
 /**
- * Convert HEIC/HEIF to JPEG (for iPhone photos)
+ * Check if file is HEIC/HEIF
  */
-async function convertHeicToJpeg(file: File): Promise<File> {
-  // Check if it's a HEIC file
-  const isHeic =
+function isHeicFile(file: File): boolean {
+  return (
     file.type === "image/heic" ||
     file.type === "image/heif" ||
     file.name.toLowerCase().endsWith(".heic") ||
-    file.name.toLowerCase().endsWith(".heif");
+    file.name.toLowerCase().endsWith(".heif")
+  );
+}
 
-  if (!isHeic) {
-    return file; // Not HEIC, return as-is
+/**
+ * Upload image via server (for HEIC or any image)
+ * Server handles conversion, compression, and R2 upload
+ */
+async function uploadViaServer(
+  file: File,
+  context: "profile" | "progress",
+): Promise<ServerUploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("context", context);
+
+  const response = await fetch("/api/v1/uploads/image", {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Upload failed" }));
+    throw new Error(error.error || "Failed to upload image");
   }
 
-  try {
-    console.log("Converting HEIC to JPEG...");
-
-    // Dynamic import to avoid SSR issues
-    const heic2any = (await import("heic2any")).default;
-
-    const convertedBlob = await heic2any({
-      blob: file,
-      toType: "image/jpeg",
-      quality: 0.9,
-    });
-
-    // heic2any can return Blob or Blob[], handle both
-    const blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-
-    // Create a new File from the converted blob
-    const convertedFile = new File([blob], file.name.replace(/\.heic$/i, ".jpg"), {
-      type: "image/jpeg",
-    });
-
-    console.log("HEIC conversion successful");
-    return convertedFile;
-  } catch (error) {
-    console.error("HEIC conversion failed:", error);
-    throw new Error("Failed to convert HEIC image. Please use JPG or PNG.");
-  }
+  return response.json();
 }
 
 /**
@@ -181,7 +183,9 @@ export async function uploadToR2(
 }
 
 /**
- * Complete upload flow: compress, get URLs, upload both sizes
+ * Complete upload flow
+ * - HEIC/HEIF: Upload to server for conversion
+ * - Other formats: Client-side compression + direct R2 upload
  */
 export async function uploadImageToR2(
   file: File,
@@ -193,22 +197,34 @@ export async function uploadImageToR2(
   thumbnailKey: string;
 }> {
   try {
-    // 0. Convert HEIC to JPEG if needed
-    const processedFile = await convertHeicToJpeg(file);
+    // Check if HEIC - route to server
+    if (isHeicFile(file)) {
+      console.log("HEIC detected - using server-side conversion");
+      const result = await uploadViaServer(file, context);
+      return {
+        fullSizeUrl: result.fullSizeUrl,
+        fullSizeKey: result.fullSizeKey,
+        thumbnailUrl: result.thumbnailUrl,
+        thumbnailKey: result.thumbnailKey,
+      };
+    }
+
+    // Non-HEIC: Use client-side compression + presigned URL
+    console.log("Standard image - using client-side compression");
 
     // 1. Compress images
     const [fullSizeBlob, thumbnailBlob] = await Promise.all([
-      compressImage(processedFile),
-      generateThumbnail(processedFile),
+      compressImage(file),
+      generateThumbnail(file),
     ]);
 
     // 2. Get presigned URLs
-    const urls = await getPresignedUrls(processedFile.name, processedFile.type, context);
+    const urls = await getPresignedUrls(file.name, file.type, context);
 
     // 3. Upload both to R2
     await Promise.all([
-      uploadToR2(urls.fullSize.uploadUrl, fullSizeBlob, processedFile.type),
-      uploadToR2(urls.thumbnail.uploadUrl, thumbnailBlob, processedFile.type),
+      uploadToR2(urls.fullSize.uploadUrl, fullSizeBlob, file.type),
+      uploadToR2(urls.thumbnail.uploadUrl, thumbnailBlob, file.type),
     ]);
 
     // 4. Return public URLs and keys

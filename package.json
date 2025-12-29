@@ -30,6 +30,7 @@
   "dependencies": {
     "@auth/prisma-adapter": "^2.8.2",
     "@aws-sdk/client-s3": "^3.958.0",
+    "@aws-sdk/lib-storage": "^3.958.0",
     "@aws-sdk/s3-request-presigner": "^3.958.0",
     "@capacitor-community/apple-sign-in": "^7.0.1",
     "@capacitor/cli": "^7.4.2",
@@ -51,7 +52,6 @@
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.1",
     "google-auth-library": "^10.2.0",
-    "heic2any": "^0.0.4",
     "html-to-image": "^1.11.13",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.525.0",
@@ -59,6 +59,7 @@
     "next-auth": "^4.24.10",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "sharp": "^0.34.5",
     "sonner": "^2.0.6",
     "tailwind-merge": "^3.3.1",
     "zod": "^4.2.1"

@@ -12,6 +12,7 @@ import { MessageCircle, Heart, User } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
+import { parseMentionsForDisplay } from "@/lib/mentions";
 
 interface FeedItemCardProps {
   item: FeedItem;
@@ -213,19 +214,33 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       {/* Comments */}
       {item.comments.length > 0 && (
         <div className="pl-[52px] sm:pl-[64px] space-y-2 sm:space-y-3">
-          {commentsToShow.map((comment) => (
-            <div key={comment.id} className="text-sm sm:text-base">
-              <span className="font-black lowercase text-ink">
-                @{comment.author.username || "user"}
-              </span>{" "}
-              <span className="font-bold lowercase text-ink/80">{comment.body}</span>
-              <span className="text-xs font-bold text-ink/50 ml-2">
-                {formatDistanceToNow(new Date(comment.createdAt), {
-                  addSuffix: true,
-                })}
-              </span>
-            </div>
-          ))}
+          {commentsToShow.map((comment) => {
+            const parsedBody = parseMentionsForDisplay(comment.body);
+
+            return (
+              <div key={comment.id} className="text-sm sm:text-base">
+                <span className="font-black lowercase text-ink">
+                  @{comment.author.username || "user"}
+                </span>{" "}
+                <span className="font-bold text-ink/80">
+                  {parsedBody.map((part, i) =>
+                    part.isMention ? (
+                      <span key={i} className="text-[#E54B01] font-black lowercase">
+                        {part.text}
+                      </span>
+                    ) : (
+                      <span key={i}>{part.text}</span>
+                    ),
+                  )}
+                </span>
+                <span className="text-xs font-bold text-ink/50 ml-2">
+                  {formatDistanceToNow(new Date(comment.createdAt), {
+                    addSuffix: true,
+                  })}
+                </span>
+              </div>
+            );
+          })}
 
           {hasMoreComments && (
             <button

@@ -171,6 +171,7 @@ enum NotificationType {
   GROUP_INVITE
   COMMENT_RECEIVED
   REACTION_RECEIVED
+  MENTION
 }
 
 // ============================================

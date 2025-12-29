@@ -4,6 +4,8 @@ import { FeedRepository, NotificationRepository } from "@/lib/repositories";
 import { FeedService } from "@/lib/services/feed.service";
 import { createCommentSchema } from "@/lib/validations/feed";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { extractMentions } from "@/lib/mentions";
+import { prisma } from "@/lib/db";
 
 /**
  * POST /api/feed/:feedItemId/comments
@@ -46,6 +48,61 @@ export async function POST(
       authorId: user.id,
       body: validation.data.body,
     });
+
+    // Extract @mentions from comment
+    const mentionedUsernames = extractMentions(validation.data.body);
+
+    // Get friends list to validate mentions
+    const friendships = await prisma.friendship.findMany({
+      where: {
+        OR: [{ userAId: user.id }, { userBId: user.id }],
+      },
+      include: {
+        userA: { select: { id: true, username: true } },
+        userB: { select: { id: true, username: true } },
+      },
+    });
+
+    const friendUsernames = new Set(
+      friendships
+        .map((f) => {
+          const friend = f.userAId === user.id ? f.userB : f.userA;
+          return friend.username?.toLowerCase();
+        })
+        .filter(Boolean),
+    );
+
+    // Notify mentioned users (only if they're friends)
+    const validMentionedUsers = await prisma.user.findMany({
+      where: {
+        username: {
+          in: mentionedUsernames.filter((username) => friendUsernames.has(username)),
+          mode: "insensitive",
+        },
+      },
+      select: { id: true, username: true },
+    });
+
+    // Create mention notifications
+    await Promise.all(
+      validMentionedUsers
+        .filter((mentionedUser) => mentionedUser.id !== user.id) // Don't notify self
+        .map((mentionedUser) =>
+          NotificationRepository.create({
+            userId: mentionedUser.id,
+            type: "MENTION",
+            title: "You were mentioned",
+            message: `@${user.username || user.name} mentioned you in a comment`,
+            metadata: {
+              feedItemId,
+              commentId: comment.id,
+              actorId: user.id,
+              actorUsername: user.username,
+              commentPreview: validation.data.body.substring(0, 100),
+            },
+          }),
+        ),
+    );
 
     // Create notification for the feed item author (if not commenting on their own post)
     if (actorId !== user.id) {

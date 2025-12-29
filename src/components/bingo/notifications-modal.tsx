@@ -30,7 +30,9 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
 
     // Navigate to the feed item with hash
     if (
-      (notification.type === "COMMENT_RECEIVED" || notification.type === "REACTION_RECEIVED") &&
+      (notification.type === "COMMENT_RECEIVED" ||
+        notification.type === "REACTION_RECEIVED" ||
+        notification.type === "MENTION") &&
       notification.metadata?.feedItemId
     ) {
       onClose();
