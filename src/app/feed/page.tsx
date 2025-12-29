@@ -88,10 +88,8 @@ export default function FeedPage() {
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
       {/* Safe area for iOS notch/status bar - only on Capacitor */}
-      {platform === "capacitor" && (
-        <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />
-      )}
-      
+      {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
+
       {/* Hamburger Menu */}
       <HamburgerMenu />
 

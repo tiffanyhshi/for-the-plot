@@ -45,10 +45,7 @@ export async function POST(request: NextRequest) {
             iosError: iosError instanceof Error ? iosError.message : "Unknown",
             webError: webError instanceof Error ? webError.message : "Unknown",
           });
-          return NextResponse.json(
-            { error: "Invalid Google token" },
-            { status: 401 },
-          );
+          return NextResponse.json({ error: "Invalid Google token" }, { status: 401 });
         }
       }
 
