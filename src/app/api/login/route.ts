@@ -4,8 +4,72 @@ import appleSignin from "apple-signin-auth";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { SessionRepository } from "@/lib/repositories";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { getR2Client, getR2BucketName, getPublicUrl, generateObjectKey, getThumbnailKey } from "@/lib/r2";
+import sharp from "sharp";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+/**
+ * Download and upload profile image to R2
+ */
+async function uploadProfileImageToR2(imageUrl: string, userId: string): Promise<{ r2Url: string; objectKey: string } | null> {
+  try {
+    // Download image
+    const response = await fetch(imageUrl);
+    if (!response.ok) {
+      console.error("[Auth] Failed to download profile image:", response.statusText);
+      return null;
+    }
+    const arrayBuffer = await response.arrayBuffer();
+    const imageBuffer = Buffer.from(arrayBuffer);
+
+    // Process full-size image (400x400)
+    const fullSizeImage = await sharp(imageBuffer)
+      .resize(400, 400, { fit: "cover", position: "center" })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+
+    // Process thumbnail (100x100)
+    const thumbnail = await sharp(imageBuffer)
+      .resize(100, 100, { fit: "cover", position: "center" })
+      .jpeg({ quality: 70 })
+      .toBuffer();
+
+    // Generate object keys
+    const objectKey = generateObjectKey(userId, "profile.jpg", "profile");
+    const thumbnailKey = getThumbnailKey(objectKey);
+
+    // Upload to R2
+    const r2Client = getR2Client();
+    const bucketName = getR2BucketName();
+
+    await r2Client.send(
+      new PutObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        Body: fullSizeImage,
+        ContentType: "image/jpeg",
+      }),
+    );
+
+    await r2Client.send(
+      new PutObjectCommand({
+        Bucket: bucketName,
+        Key: thumbnailKey,
+        Body: thumbnail,
+        ContentType: "image/jpeg",
+      }),
+    );
+
+    const publicUrl = getPublicUrl(objectKey);
+    
+    return { r2Url: publicUrl, objectKey };
+  } catch (error) {
+    console.error("[Auth] Error uploading profile image to R2:", error);
+    return null;
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -118,12 +182,12 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      // Create new user
-      user = await prisma.user.create({
+      // Create new user with temporary ID to generate objectKey
+      const tempUser = await prisma.user.create({
         data: {
           email,
           name,
-          image: picture,
+          image: picture, // Temporary, will update if R2 upload succeeds
         },
         select: {
           id: true,
@@ -135,6 +199,32 @@ export async function POST(request: NextRequest) {
           isProfilePublic: true,
         },
       });
+
+      user = tempUser;
+
+      // If user has a profile picture, upload to R2
+      if (picture) {
+        const uploadResult = await uploadProfileImageToR2(picture, tempUser.id);
+        if (uploadResult) {
+          // Update user with R2 URL and objectKey
+          user = await prisma.user.update({
+            where: { id: tempUser.id },
+            data: {
+              image: uploadResult.r2Url,
+              imageObjectKey: uploadResult.objectKey,
+            },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              image: true,
+              color: true,
+              username: true,
+              isProfilePublic: true,
+            },
+          });
+        }
+      }
     }
 
     // Create a custom JWT token for the mobile app

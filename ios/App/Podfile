@@ -71,6 +71,30 @@ post_install do |installer|
       manifest_path = File.join(resources_path, 'PrivacyInfo.xcprivacy')
       File.write(manifest_path, privacy_manifest_content)
       puts "✅ Created privacy manifest for #{pod_info[:name]}"
+      
+      # Add privacy manifest to the target's resource build phase
+      target = installer.pods_project.targets.find { |t| t.name == pod_info[:name] }
+      if target
+        # Get or create Resources build phase
+        resources_build_phase = target.resources_build_phase
+        
+        # Create a file reference for the privacy manifest
+        manifest_ref = installer.pods_project.main_group.find_file_by_path(manifest_path)
+        unless manifest_ref
+          # Add file reference to the project
+          group = installer.pods_project.main_group.find_subpath(File.join('Pods', pod_info[:name]), true)
+          manifest_ref = group.new_reference(manifest_path)
+        end
+        
+        # Add to resources build phase if not already added
+        unless resources_build_phase.files_references.include?(manifest_ref)
+          resources_build_phase.add_file_reference(manifest_ref)
+          puts "   📦 Added to #{pod_info[:name]} target resources"
+        end
+      end
     end
   end
+  
+  # Save the project
+  installer.pods_project.save
 end
