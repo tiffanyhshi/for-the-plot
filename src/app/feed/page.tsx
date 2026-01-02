@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useFeed } from "@/lib/hooks/use-feed";
 import { useFriends } from "@/lib/hooks/use-social";
 import { usePullToRefresh } from "@/lib/hooks/use-pull-to-refresh";
-import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
+import { HamburgerMenu, HamburgerMenuRef } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
 import { FriendSuggestionsCarousel } from "@/components/feed/friend-suggestions-carousel";
@@ -18,6 +18,7 @@ export default function FeedPage() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch } = useFeed();
   const { data: friendsData, refetch: refetchFriends } = useFriends();
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const hamburgerMenuRef = useRef<HamburgerMenuRef>(null);
 
   const hasFriends = (friendsData?.length || 0) > 0;
 
@@ -88,7 +89,7 @@ export default function FeedPage() {
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
       {/* Hamburger Menu */}
-      <HamburgerMenu />
+      <HamburgerMenu ref={hamburgerMenuRef} />
 
       {/* Main container */}
       <div
@@ -135,13 +136,13 @@ export default function FeedPage() {
                   start your bingo
                 </Link>
                 {!hasFriends && (
-                  <Link
-                    href="/your-bingo"
+                  <button
+                    onClick={() => hamburgerMenuRef.current?.openAddFriend()}
                     className="inline-flex items-center justify-center gap-2 bg-[#BC94AF] hover:bg-[#A87E9F] text-paper font-black text-base uppercase rounded-[18px] px-6 py-3 border-[3px] border-ink shadow-folk-button transition-all hover:scale-105"
                   >
                     <UserPlus className="w-5 h-5" strokeWidth={3} />
                     add friends
-                  </Link>
+                  </button>
                 )}
               </div>
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useImperativeHandle, forwardRef } from "react";
 import { Menu, X, LogOut, User, UserCircle, Users, Link2, UserPlus, Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,7 +15,11 @@ import { SetUsernameModal } from "./set-username-modal";
 import { NotificationsModal } from "./notifications-modal";
 import { toast } from "sonner";
 
-export function HamburgerMenu() {
+export interface HamburgerMenuRef {
+  openAddFriend: () => void;
+}
+
+export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
   const [isOpen, setIsOpen] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showFriendRequests, setShowFriendRequests] = useState(false);
@@ -73,6 +77,11 @@ export function HamburgerMenu() {
     setShowAddFriend(true);
     setIsOpen(false);
   };
+
+  // Expose method to parent components
+  useImperativeHandle(ref, () => ({
+    openAddFriend: handleAddFriend,
+  }));
 
   if (!user) return null;
 
@@ -277,4 +286,6 @@ export function HamburgerMenu() {
       <SetUsernameModal isOpen={showSetUsername} onClose={() => setShowSetUsername(false)} />
     </>
   );
-}
+});
+
+HamburgerMenu.displayName = "HamburgerMenu";
