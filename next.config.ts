@@ -55,7 +55,7 @@ const getSecurityHeaders = () => {
     `script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: ${[...defaultDomains.scripts, ...additionalScriptSrc].join(" ")}`.trim(),
     `style-src 'self' 'unsafe-inline' ${[...defaultDomains.styles, ...additionalStyleSrc].join(" ")}`.trim(),
     `font-src 'self' ${defaultDomains.fonts.join(" ")}`,
-    `img-src 'self' data: https: blob: ${additionalImgSrc.join(" ")}`.trim(),
+    `img-src 'self' data: https: blob: https://*.googleusercontent.com ${additionalImgSrc.join(" ")}`.trim(),
     `connect-src 'self' ${[...defaultDomains.connect, ...additionalConnectSrc].join(" ")}`.trim(),
     `frame-src 'self' ${defaultDomains.frames.join(" ")}`,
     `worker-src 'self' blob:`, // Allow Web Workers for HEIC conversion
