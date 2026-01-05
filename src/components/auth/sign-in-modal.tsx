@@ -62,9 +62,6 @@ export function SignInModal({
         <div className="space-y-6 py-4">
           <div className="text-center">
             <p className="text-slate-600 dark:text-slate-400 text-sm">{description}</p>
-            {platform === "capacitor" && (
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">Native mobile sign-in</p>
-            )}
           </div>
 
           {error && (
