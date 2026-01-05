@@ -35,6 +35,7 @@ export function BingoGrid({
     if (process.env.NODE_ENV === "development") {
       const isValid = verifyAdjacentConstraint(cellColors);
       if (isValid) {
+        console.log(`✅ Cell color adjacency constraint satisfied (${paletteKey})`);
       } else {
         console.error(`❌ Cell color adjacency constraint violated! (${paletteKey})`);
       }

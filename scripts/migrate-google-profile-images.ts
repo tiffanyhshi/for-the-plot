@@ -2,19 +2,25 @@
 
 /**
  * Migration script: Migrate Google OAuth profile images to R2
- * 
+ *
  * This script:
  * 1. Finds all users with googleusercontent.com profile images
  * 2. Downloads each image from Google
  * 3. Uploads to R2 (full size + thumbnail)
  * 4. Updates the user record with objectKey and new R2 URL
- * 
+ *
  * Usage: pnpm tsx scripts/migrate-google-profile-images.ts
  */
 
 import { PrismaClient } from "@prisma/client";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getR2Client, getR2BucketName, getPublicUrl, generateObjectKey, getThumbnailKey } from "../src/lib/r2";
+import {
+  getR2Client,
+  getR2BucketName,
+  getPublicUrl,
+  generateObjectKey,
+  getThumbnailKey,
+} from "../src/lib/r2";
 import sharp from "sharp";
 
 const prisma = new PrismaClient();
@@ -167,4 +173,3 @@ migrateGoogleImages()
     console.error("\n💥 Migration failed:", error);
     process.exit(1);
   });
-

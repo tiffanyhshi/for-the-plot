@@ -1,5 +1,11 @@
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getR2Client, getR2BucketName, getPublicUrl, generateObjectKey, getThumbnailKey } from "./r2";
+import {
+  getR2Client,
+  getR2BucketName,
+  getPublicUrl,
+  generateObjectKey,
+  getThumbnailKey,
+} from "./r2";
 import sharp from "sharp";
 
 /**
@@ -8,7 +14,7 @@ import sharp from "sharp";
  */
 export async function uploadProfileImageToR2(
   imageUrl: string,
-  userId: string
+  userId: string,
 ): Promise<{ r2Url: string; objectKey: string } | null> {
   try {
     // Download image
@@ -66,4 +72,3 @@ export async function uploadProfileImageToR2(
     return null;
   }
 }
-
