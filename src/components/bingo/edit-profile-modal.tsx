@@ -11,20 +11,23 @@ interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUsername: string;
+  currentName: string | null;
   currentImage: string | null;
   currentIsProfilePublic: boolean;
-  onSave: (username: string, imageUrl: string | null, isProfilePublic: boolean) => Promise<void>;
+  onSave: (username: string, name: string, imageUrl: string | null, isProfilePublic: boolean) => Promise<void>;
 }
 
 export function EditProfileModal({
   isOpen,
   onClose,
   currentUsername,
+  currentName,
   currentImage,
   currentIsProfilePublic,
   onSave,
 }: EditProfileModalProps) {
   const [username, setUsername] = useState(currentUsername);
+  const [name, setName] = useState(currentName || "");
   const [imagePreview, setImagePreview] = useState<string | null>(currentImage);
   const [imageData, setImageData] = useState<string | null>(null);
   const [isProfilePublic, setIsProfilePublic] = useState(currentIsProfilePublic);
@@ -123,9 +126,15 @@ export function EditProfileModal({
       return;
     }
 
+    // Validate name if provided
+    if (name.trim() && name.trim().length > 50) {
+      toast.error("Name must be 50 characters or less");
+      return;
+    }
+
     setIsSaving(true);
     try {
-      await onSave(username, imageData || imagePreview, isProfilePublic);
+      await onSave(username, name.trim(), imageData || imagePreview, isProfilePublic);
       toast.success("Profile updated!");
       onClose();
     } catch (error) {
@@ -179,6 +188,22 @@ export function EditProfileModal({
               onChange={handleImageChange}
               className="hidden"
             />
+          </div>
+
+          {/* Name */}
+          <div>
+            <label className="block text-xs font-black text-ink mb-2 tracking-widest uppercase">
+              Display Name
+            </label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="your name (optional)"
+              className="font-black text-lg border-[3px] border-[#BC94AF] rounded-[18px] py-6 focus:border-[#F4B83F] bg-white"
+            />
+            <p className="text-xs font-bold lowercase text-ink/60 mt-2">
+              your real name or nickname (optional, 50 characters max)
+            </p>
           </div>
 
           {/* Username */}

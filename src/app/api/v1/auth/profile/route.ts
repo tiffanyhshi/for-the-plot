@@ -47,6 +47,7 @@ export async function PATCH(request: NextRequest) {
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
+        name: validation.data.name,
         image: validation.data.image,
         username: validation.data.username,
         isProfilePublic: validation.data.isProfilePublic,

@@ -160,11 +160,11 @@ export default function PublicBingoPage() {
                 </div>
 
                 <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-ink mb-4">
-                  this bingo is private
+                  @{username}&apos;s bingo is private
                 </h1>
 
                 <p className="text-xl md:text-2xl font-bold lowercase text-ink/70 max-w-md mx-auto">
-                  send a friend request. we love a good plot.
+                  want to see their goals? send them a friend request!
                 </p>
 
                 <div className="pt-6">

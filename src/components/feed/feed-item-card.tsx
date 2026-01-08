@@ -87,8 +87,11 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     >
       {/* Header */}
       <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
-        {/* Avatar */}
-        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
+        {/* Avatar - clickable link to their bingo */}
+        <Link
+          href={`/bingo/${item.actor.username}`}
+          className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0 hover:opacity-80 transition-opacity"
+        >
           {item.actor.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -99,7 +102,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
           ) : (
             <User className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
           )}
-        </div>
+        </Link>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
@@ -219,15 +222,22 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
 
             return (
               <div key={comment.id} className="text-sm sm:text-base">
-                <span className="font-black lowercase text-ink">
+                <Link
+                  href={`/bingo/${comment.author.username}`}
+                  className="font-black lowercase text-ink hover:text-[#E54B01] transition-colors"
+                >
                   @{comment.author.username || "user"}
-                </span>{" "}
+                </Link>{" "}
                 <span className="font-bold text-ink/80">
                   {parsedBody.map((part, i) =>
                     part.isMention ? (
-                      <span key={i} className="text-[#E54B01] font-black lowercase">
+                      <Link
+                        key={i}
+                        href={`/bingo/${part.text.slice(1)}`}
+                        className="text-[#E54B01] font-black lowercase hover:underline"
+                      >
                         {part.text}
-                      </span>
+                      </Link>
                     ) : (
                       <span key={i}>{part.text}</span>
                     ),

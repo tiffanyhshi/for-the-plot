@@ -33,6 +33,7 @@ export const updateProfileSchema = z.object({
       "this username is reserved",
     )
     .optional(),
+  name: z.string().max(50, "name is too long (max 50 characters)").optional(),
   image: z.string().nullable().optional(),
   isProfilePublic: z.boolean().optional(),
 });

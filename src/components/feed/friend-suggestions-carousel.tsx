@@ -4,6 +4,7 @@ import { useFriendSuggestions, useSendFriendRequest } from "@/lib/hooks/use-soci
 import { User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+import Link from "next/link";
 
 export function FriendSuggestionsCarousel() {
   const { data: suggestions, isLoading } = useFriendSuggestions();
@@ -46,8 +47,11 @@ export function FriendSuggestionsCarousel() {
                 key={suggestion.id}
                 className="flex-shrink-0 w-[160px] sm:w-[180px] bg-paper border-[3px] border-ink rounded-[16px] p-4 shadow-folk-button"
               >
-                {/* Avatar */}
-                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button mx-auto mb-3">
+                {/* Avatar - clickable link to their bingo */}
+                <Link
+                  href={`/bingo/${suggestion.username}`}
+                  className="block w-16 h-16 sm:w-20 sm:h-20 bg-[#BC94AF] border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button mx-auto mb-3 hover:opacity-80 transition-opacity"
+                >
                   {suggestion.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -58,7 +62,7 @@ export function FriendSuggestionsCarousel() {
                   ) : (
                     <User className="w-8 h-8 sm:w-10 sm:h-10 text-paper" strokeWidth={3} />
                   )}
-                </div>
+                </Link>
 
                 {/* Info */}
                 <div className="text-center mb-3">
