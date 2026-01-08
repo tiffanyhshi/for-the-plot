@@ -25,7 +25,10 @@ import { BingoTabs } from "@/components/bingo/bingo-tabs";
 import { FriendSuggestionsList } from "@/components/bingo/friend-suggestions-list";
 import { FeedTeaser } from "@/components/bingo/feed-teaser";
 import { OnboardingTooltip } from "@/components/bingo/onboarding-tooltip";
+import { PushPermissionModal } from "@/components/bingo/push-permission-modal";
+import { AppStoreBanner } from "@/components/bingo/app-store-banner";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
+import { usePushPermission } from "@/lib/hooks/use-push-permission";
 import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -43,6 +46,12 @@ export default function BingoPage() {
     markFirstGoalCompleted,
     markFirstFriendAdded,
   } = useOnboarding();
+
+  const {
+    shouldShowModal: shouldShowPushModal,
+    showModal: showPushModal,
+    hideModal: hidePushModal,
+  } = usePushPermission();
 
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -94,6 +103,11 @@ export default function BingoPage() {
             setTimeout(() => {
               setShowFirstGoalTooltip(true);
               markFirstGoalCompleted();
+
+              // Show push permission modal after tooltip (if applicable)
+              setTimeout(() => {
+                showPushModal();
+              }, 2500);
             }, 3000); // Show after celebration
           }
         }
@@ -202,12 +216,15 @@ export default function BingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* App Store Banner (web only) */}
+      <AppStoreBanner />
+
       {/* Hamburger Menu */}
       <HamburgerMenu />
 
       {/* Main poster container */}
       <div
-        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-8"} pb-6 md:py-12 max-w-6xl relative z-10`}
+        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-20"} pb-6 md:py-12 max-w-6xl relative z-10`}
       >
         {/* Centered Poster Frame */}
         <div
@@ -407,6 +424,9 @@ export default function BingoPage() {
         onClose={() => setShowCelebration(false)}
         onAddPhotos={handleCelebrationAddPhotos}
       />
+
+      {/* Push Notification Permission Modal */}
+      <PushPermissionModal isOpen={shouldShowPushModal} onClose={hidePushModal} />
 
       {/* Onboarding Tooltips */}
       <OnboardingTooltip

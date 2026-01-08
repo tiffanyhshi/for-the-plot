@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { Notification, NotificationType, Prisma } from "@prisma/client";
+import { apnsService } from "@/lib/services/apns.service";
 
 export interface CreateNotificationData {
   userId: string;
@@ -23,9 +24,90 @@ export class NotificationRepository {
   }
 
   static async create(data: CreateNotificationData): Promise<Notification> {
-    return prisma.notification.create({
+    // Create in-app notification
+    const notification = await prisma.notification.create({
       data,
     });
+
+    // Send push notification (non-blocking)
+    this.sendPushNotification(data).catch((error) => {
+      console.error("[Notification] Failed to send push notification:", error);
+    });
+
+    return notification;
+  }
+
+  /**
+   * Send a push notification based on notification type
+   */
+  private static async sendPushNotification(data: CreateNotificationData): Promise<void> {
+    const metadata = data.metadata as Record<string, string> | null | undefined;
+
+    try {
+      switch (data.type) {
+        case "COMMENT_RECEIVED":
+          if (
+            metadata &&
+            typeof metadata.authorName === "string" &&
+            typeof metadata.commentBody === "string" &&
+            typeof metadata.feedItemId === "string"
+          ) {
+            await apnsService.sendCommentNotification(
+              data.userId,
+              metadata.authorName,
+              metadata.commentBody,
+              metadata.feedItemId,
+            );
+          }
+          break;
+
+        case "REACTION_RECEIVED":
+          if (
+            metadata &&
+            typeof metadata.actorName === "string" &&
+            typeof metadata.feedItemId === "string"
+          ) {
+            await apnsService.sendReactionNotification(
+              data.userId,
+              metadata.actorName,
+              metadata.feedItemId,
+            );
+          }
+          break;
+
+        case "MENTION":
+          if (
+            metadata &&
+            typeof metadata.authorName === "string" &&
+            typeof metadata.commentBody === "string" &&
+            typeof metadata.feedItemId === "string"
+          ) {
+            await apnsService.sendMentionNotification(
+              data.userId,
+              metadata.authorName,
+              metadata.commentBody,
+              metadata.feedItemId,
+            );
+          }
+          break;
+
+        default:
+          // For other notification types, send a generic push
+          const unreadCount = await this.countUnread(data.userId);
+          await apnsService.sendToUser(data.userId, {
+            title: data.title,
+            body: data.message,
+            badge: unreadCount,
+            data: {
+              type: data.type,
+              ...(metadata as Record<string, unknown>),
+            },
+          });
+      }
+    } catch (error) {
+      console.error("[Notification] Error sending push notification:", error);
+      // Don't throw - push notification failure shouldn't block in-app notification
+    }
   }
 
   static async createMany(notifications: CreateNotificationData[]): Promise<void> {

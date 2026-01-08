@@ -23,6 +23,7 @@ model User {
   color          String?  // User's chosen color
   username  String?  @unique
   isProfilePublic Boolean @default(false)
+  pushToken      String?  // APNs/FCM device token for push notifications
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   submissions AlignmentSubmission[]
