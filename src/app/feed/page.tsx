@@ -10,6 +10,7 @@ import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
 import { FriendSuggestionsCarousel } from "@/components/feed/friend-suggestions-carousel";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
+import { AppStoreBanner } from "@/components/bingo/app-store-banner";
 import { Loader2, UserPlus, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -88,12 +89,15 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {/* App Store Banner (web only) */}
+      <AppStoreBanner />
+
       {/* Hamburger Menu */}
       <HamburgerMenu ref={hamburgerMenuRef} />
 
       {/* Main container */}
       <div
-        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-8"} pb-6 md:py-12 max-w-3xl`}
+        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-20"} pb-6 md:py-12 max-w-3xl`}
       >
         {/* Header */}
         <div className="text-center mb-6 md:mb-8">
