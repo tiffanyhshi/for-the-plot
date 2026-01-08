@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth-helpers";
 
 /**
  * GET /api/bingo/public/[username]
@@ -30,9 +29,9 @@ export async function GET(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Get current viewer's session
-    const session = await getServerSession(authOptions);
-    const viewerId = session?.user?.id;
+    // Get current viewer's ID (works for both web and Capacitor sessions)
+    const authResult = await requireAuth(request);
+    const viewerId = authResult.user?.id; // Don't return error if not authenticated
 
     // Users can always view their own profile
     let canView = user.isProfilePublic || viewerId === user.id;
