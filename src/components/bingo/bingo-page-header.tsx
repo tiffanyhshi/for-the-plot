@@ -1,10 +1,11 @@
-import { Sparkles } from "lucide-react";
+import { Sparkles, User } from "lucide-react";
 
 interface BingoPageHeaderProps {
   username?: string;
+  userImage?: string | null;
 }
 
-export function BingoPageHeader({ username }: BingoPageHeaderProps) {
+export function BingoPageHeader({ username, userImage }: BingoPageHeaderProps) {
   return (
     <div className="mb-6 md:mb-8 text-center space-y-4 md:space-y-6 relative z-10">
       <div className="flex items-center justify-center gap-2 sm:gap-4">
@@ -32,9 +33,20 @@ export function BingoPageHeader({ username }: BingoPageHeaderProps) {
       </div>
 
       {username && (
-        <p className="text-xs sm:text-sm md:text-base font-bold lowercase text-ink/70 px-2">
-          @{username}&rsquo;s bingo card
-        </p>
+        <div className="flex items-center justify-center gap-3 px-2">
+          {/* Profile picture */}
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
+            {userImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={userImage} alt={username} className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-4 h-4 sm:w-5 sm:h-5 text-paper" strokeWidth={3} />
+            )}
+          </div>
+          <p className="text-xs sm:text-sm md:text-base font-bold lowercase text-ink/70">
+            @{username}&rsquo;s bingo card
+          </p>
+        </div>
       )}
     </div>
   );

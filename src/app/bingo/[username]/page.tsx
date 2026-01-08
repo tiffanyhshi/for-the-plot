@@ -9,7 +9,7 @@ import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { Button } from "@/components/ui/button";
-import { Lock, Sparkles, ArrowRight } from "lucide-react";
+import { Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -40,7 +40,7 @@ interface PublicUserProfile {
 export default function PublicBingoPage() {
   const params = useParams();
   const username = params.username as string;
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, platform } = useAuth();
 
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -147,10 +147,15 @@ export default function PublicBingoPage() {
     return (
       <>
         <div className="min-h-screen bg-ink relative overflow-hidden">
+          {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
           <HamburgerMenu />
           <DoodleLayer />
 
-          <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+          <div
+            className={`container mx-auto px-4 md:py-12 max-w-6xl relative z-10 ${
+              platform === "capacitor" ? "pt-16 pb-8" : "py-8"
+            }`}
+          >
             <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
               <div className="text-center space-y-6">
                 <div className="flex justify-center mb-8">
@@ -188,14 +193,28 @@ export default function PublicBingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
       <HamburgerMenu />
 
-      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
+      <div
+        className={`container mx-auto px-3 sm:px-4 pb-6 md:py-12 max-w-6xl relative z-10 ${
+          platform === "capacitor" ? "pt-16" : "pt-12"
+        }`}
+      >
+        {/* Back button - outside the card */}
+        <Link
+          href="/feed"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold lowercase text-[#BC94AF] hover:text-[#A87E9F] transition-colors mb-3 sm:mb-4"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
+          back to feed
+        </Link>
+
         <div className="bg-paper rounded-[20px] sm:rounded-[28px] p-4 sm:p-8 md:p-12 lg:p-16 relative border-[3px] sm:border-[4px] border-ink shadow-folk-card">
           <DoodleLayer />
 
           {/* Header with title */}
-          <BingoPageHeader username={username} />
+          <BingoPageHeader username={username} userImage={profile.image} />
 
           {/* Bingo Grid - Read Only */}
           {profile.bingoCard && (
@@ -251,17 +270,6 @@ export default function PublicBingoPage() {
           </div>
         </div>
       </div>
-
-      <p className="text-center text-paper font-bold lowercase text-sm sm:text-base md:text-lg px-4 mt-6 mb-12">
-        this is a read-only view. make your own at{" "}
-        <a
-          href="/your-bingo"
-          className="underline hover:no-underline font-black"
-          style={{ color: "#FBADDD" }}
-        >
-          your-bingo
-        </a>
-      </p>
     </div>
   );
 }
