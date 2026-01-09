@@ -37,7 +37,7 @@ export default function FeedPage() {
     }
   }, [isAuthenticated, authLoading]);
 
-  // Scroll to feed item from notification
+  // Scroll to feed item from notification (only once)
   useEffect(() => {
     if (data && typeof window !== "undefined") {
       const hash = window.location.hash.slice(1); // Remove the '#'
@@ -52,6 +52,8 @@ export default function FeedPage() {
             setTimeout(() => {
               element.classList.remove("highlight-pulse");
             }, 2000);
+            // Clear the hash so we don't scroll again on data updates
+            window.history.replaceState(null, "", window.location.pathname);
           }
         }, 300);
       }
