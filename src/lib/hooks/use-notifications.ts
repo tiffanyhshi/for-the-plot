@@ -13,6 +13,9 @@ export interface Notification {
     actorId?: string;
     actorUsername?: string;
     commentPreview?: string;
+    friendId?: string;
+    friendName?: string;
+    friendUsername?: string;
   };
   createdAt: string;
 }

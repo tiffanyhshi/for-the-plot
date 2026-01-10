@@ -147,7 +147,9 @@ export default function PublicBingoPage() {
     return (
       <>
         <div className="min-h-screen bg-ink relative overflow-hidden">
-          {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
+          {platform === "capacitor" && (
+            <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />
+          )}
           <HamburgerMenu />
           <DoodleLayer />
 

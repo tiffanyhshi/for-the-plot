@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { NotificationRepository } from "@/lib/repositories/notification.repository";
 
 /**
  * POST /api/social/requests/[id]/approve
@@ -19,6 +20,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Find the friend request
     const friendRequest = await prisma.friendRequest.findUnique({
       where: { id },
+      include: {
+        fromUser: {
+          select: {
+            id: true,
+            username: true,
+            name: true,
+          },
+        },
+        toUser: {
+          select: {
+            id: true,
+            username: true,
+            name: true,
+          },
+        },
+      },
     });
 
     if (!friendRequest) {
@@ -73,6 +90,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         where: { id },
       }),
     ]);
+
+    // Send notification to the person who sent the request
+    const acceptorName = friendRequest.toUser.name || friendRequest.toUser.username || "Someone";
+    await NotificationRepository.create({
+      userId: friendRequest.fromUserId,
+      type: "FRIEND_ACCEPTED",
+      title: "friend request accepted!",
+      message: `${acceptorName} accepted your friend request`,
+      metadata: {
+        friendId: friendRequest.toUserId,
+        friendName: acceptorName,
+        friendUsername: friendRequest.toUser.username,
+      },
+    });
 
     // Get updated pending count
     const remainingRequests = await prisma.friendRequest.count({

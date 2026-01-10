@@ -172,6 +172,7 @@ enum NotificationType {
   COMMENT_RECEIVED
   REACTION_RECEIVED
   MENTION
+  FRIEND_ACCEPTED
 }
 
 // ============================================

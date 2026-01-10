@@ -277,7 +277,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             rows={2}
             maxLength={500}
             className="w-full rounded-[12px] border-[2px] border-[#BC94AF] px-3 py-2 text-base font-bold lowercase text-ink placeholder:text-ink/40 focus:outline-none focus:border-[#F4B83F] resize-none"
-            style={{ fontSize: '16px' }}
+            style={{ fontSize: "16px" }}
           />
           <div className="flex items-center justify-between mt-2">
             <span className="text-xs font-bold text-ink/50">

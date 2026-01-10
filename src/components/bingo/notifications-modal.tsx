@@ -28,7 +28,7 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
       markAsRead.mutate(notification.id);
     }
 
-    // Navigate to the feed item with hash
+    // Navigate based on notification type
     if (
       (notification.type === "COMMENT_RECEIVED" ||
         notification.type === "REACTION_RECEIVED" ||
@@ -37,6 +37,9 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
     ) {
       onClose();
       router.push(`/feed#${notification.metadata.feedItemId}`);
+    } else if (notification.type === "FRIEND_ACCEPTED" && notification.metadata?.friendUsername) {
+      onClose();
+      router.push(`/bingo/${notification.metadata.friendUsername}`);
     }
   };
 

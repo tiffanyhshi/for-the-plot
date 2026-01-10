@@ -14,7 +14,12 @@ interface EditProfileModalProps {
   currentName: string | null;
   currentImage: string | null;
   currentIsProfilePublic: boolean;
-  onSave: (username: string, name: string, imageUrl: string | null, isProfilePublic: boolean) => Promise<void>;
+  onSave: (
+    username: string,
+    name: string,
+    imageUrl: string | null,
+    isProfilePublic: boolean,
+  ) => Promise<void>;
 }
 
 export function EditProfileModal({
