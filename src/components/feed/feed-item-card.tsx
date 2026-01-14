@@ -7,8 +7,10 @@ import {
   useAddComment,
   useToggleReaction,
   useFeedItemComments,
+  useToggleFeedItemPrivacy,
 } from "@/lib/hooks/use-feed";
-import { MessageCircle, Heart, User } from "lucide-react";
+import { useAuth } from "@/lib/hooks/use-auth";
+import { MessageCircle, Heart, User, Globe, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -19,15 +21,20 @@ interface FeedItemCardProps {
 }
 
 export function FeedItemCard({ item }: FeedItemCardProps) {
+  const { user } = useAuth();
   const [showAllComments, setShowAllComments] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
   const [commentBody, setCommentBody] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [allComments, setAllComments] = useState<FeedComment[]>([]);
+  const [isPublic, setIsPublic] = useState(item.isPublic !== false); // Default to public
 
   const addCommentMutation = useAddComment();
   const toggleReactionMutation = useToggleReaction();
   const fetchCommentsMutation = useFeedItemComments(item.id);
+  const togglePrivacyMutation = useToggleFeedItemPrivacy();
+
+  const isOwnItem = user?.id === item.actorId;
 
   const handleToggleCongrats = async () => {
     try {
@@ -35,6 +42,17 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     } catch (error) {
       console.error("Error toggling reaction:", error);
       toast.error("Failed to react");
+    }
+  };
+
+  const handleTogglePrivacy = async () => {
+    try {
+      const result = await togglePrivacyMutation.mutateAsync(item.id);
+      setIsPublic(result.isPublic);
+      toast.success(result.isPublic ? "Now public" : "Now private");
+    } catch (error) {
+      console.error("Error toggling privacy:", error);
+      toast.error("Failed to update privacy");
     }
   };
 
@@ -203,6 +221,28 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
           congrats
           {item.congratsCount > 0 && ` (${item.congratsCount})`}
         </button>
+
+        {/* Privacy Toggle (only for own items) */}
+        {isOwnItem && (
+          <button
+            onClick={handleTogglePrivacy}
+            disabled={togglePrivacyMutation.isPending}
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink bg-white text-ink hover:bg-paper transition-colors ml-auto"
+            title={isPublic ? "Make private" : "Make public"}
+          >
+            {isPublic ? (
+              <>
+                <Globe className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
+                <span className="hidden sm:inline">public</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
+                <span className="hidden sm:inline">private</span>
+              </>
+            )}
+          </button>
+        )}
 
         <button
           onClick={() => setShowComposer(!showComposer)}

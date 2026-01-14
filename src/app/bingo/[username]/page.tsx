@@ -8,6 +8,7 @@ import { DoodleLayer } from "@/components/bingo/doodle-layer";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
+import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { Button } from "@/components/ui/button";
 import { Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -271,6 +272,13 @@ export default function PublicBingoPage() {
             </svg>
           </div>
         </div>
+
+        {/* Recent Activity Section */}
+        {profile.bingoCard && (
+          <div className="mt-8">
+            <UserActivitySection username={username} />
+          </div>
+        )}
       </div>
     </div>
   );

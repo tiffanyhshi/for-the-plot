@@ -17,6 +17,7 @@ export interface FormattedFeedItem {
   commentCount: number;
   congratsCount: number;
   viewerHasCongratulated: boolean;
+  isPublic: boolean;
   comments: {
     id: string;
     authorId: string;
@@ -47,8 +48,8 @@ export class FeedService {
     const friendIds = await FeedRepository.getFriendIds(userId);
     const actorIds = [userId, ...friendIds];
 
-    // Fetch feed items
-    const feedItems = await FeedRepository.getFeedItems(actorIds, cursor, limit);
+    // Fetch feed items (filters by isPublic for non-self items)
+    const feedItems = await FeedRepository.getFeedItems(actorIds, cursor, limit, userId);
 
     // Format items
     const formattedItems = this.formatFeedItems(feedItems, userId);
@@ -83,6 +84,7 @@ export class FeedService {
       commentCount: item._count.comments,
       congratsCount: item._count.reactions,
       viewerHasCongratulated: item.reactions.some((r) => r.userId === viewerId),
+      isPublic: item.isPublic,
       comments: item.comments.map((c) => ({
         id: c.id,
         authorId: c.authorId,

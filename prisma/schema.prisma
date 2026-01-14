@@ -336,6 +336,7 @@ model FeedItem {
   metadata    Json?               // canonical payload: { count, cellLabel, ... }
   windowStart DateTime
   windowEnd   DateTime
+  isPublic    Boolean             @default(true) // User can mark updates as private
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @default(now()) @updatedAt
   
@@ -345,6 +346,7 @@ model FeedItem {
   
   @@index([createdAt])
   @@index([actorId, createdAt])
+  @@index([actorId, isPublic, createdAt])
   @@index([type, createdAt])
 }
 
