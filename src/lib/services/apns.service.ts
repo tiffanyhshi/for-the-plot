@@ -7,10 +7,10 @@
 import apn from "@parse/node-apn";
 import { prisma } from "@/lib/db";
 
-// APNs configuration (uses .p8 key file for token-based authentication)
+// APNs configuration (uses .p8 key content for token-based authentication)
 const APNS_KEY_ID = process.env.APNS_KEY_ID; // Key ID from Apple Developer Portal
 const APNS_TEAM_ID = process.env.APNS_TEAM_ID; // Team ID from Apple Developer Portal
-const APNS_KEY_PATH = process.env.APNS_KEY_PATH; // Path to .p8 key file
+const APNS_KEY_CONTENT = process.env.APNS_KEY_CONTENT; // Raw .p8 key content
 const APNS_BUNDLE_ID = process.env.APNS_BUNDLE_ID || "com.fortheplot.bingo"; // iOS Bundle ID
 const APNS_PRODUCTION = process.env.APNS_PRODUCTION === "true"; // true for production, false for sandbox
 
@@ -33,18 +33,21 @@ class APNsService {
    */
   private initializeProvider(): void {
     // Only initialize if all required env vars are present
-    if (!APNS_KEY_ID || !APNS_TEAM_ID || !APNS_KEY_PATH) {
+    if (!APNS_KEY_ID || !APNS_TEAM_ID || !APNS_KEY_CONTENT) {
       console.warn(
-        "[APNs] Missing configuration. Set APNS_KEY_ID, APNS_TEAM_ID, and APNS_KEY_PATH environment variables.",
+        "[APNs] Missing configuration. Set APNS_KEY_ID, APNS_TEAM_ID, and APNS_KEY_CONTENT environment variables.",
       );
       console.warn("[APNs] Push notifications will not be sent.");
       return;
     }
 
     try {
+      // Convert key content to Buffer, handling escaped newlines
+      const keyBuffer = Buffer.from(APNS_KEY_CONTENT.replace(/\\n/g, "\n"), "utf-8");
+
       this.provider = new apn.Provider({
         token: {
-          key: APNS_KEY_PATH,
+          key: keyBuffer,
           keyId: APNS_KEY_ID,
           teamId: APNS_TEAM_ID,
         },
@@ -239,6 +242,58 @@ class APNsService {
       badge: unreadCount,
       data: {
         type: "FRIEND_REQUEST",
+      },
+    });
+  }
+
+  /**
+   * Send a notification when someone accepts your friend request
+   */
+  async sendFriendAcceptedNotification(recipientUserId: string, friendName: string): Promise<void> {
+    const unreadCount = await this.getUnreadCount(recipientUserId);
+
+    await this.sendToUser(recipientUserId, {
+      title: "new friend!",
+      body: `${friendName} accepted your friend request`,
+      badge: unreadCount,
+      data: {
+        type: "FRIEND_ACCEPTED",
+      },
+    });
+  }
+
+  /**
+   * Send a notification when a friend completes a goal
+   */
+  async sendGoalCompletedNotification(
+    recipientUserId: string,
+    friendName: string,
+    goalLabel: string,
+  ): Promise<void> {
+    const unreadCount = await this.getUnreadCount(recipientUserId);
+
+    await this.sendToUser(recipientUserId, {
+      title: `${friendName} completed a goal!`,
+      body: goalLabel,
+      badge: unreadCount,
+      data: {
+        type: "GOAL_COMPLETED",
+      },
+    });
+  }
+
+  /**
+   * Send a notification when a friend updates their board
+   */
+  async sendBoardEditedNotification(recipientUserId: string, friendName: string): Promise<void> {
+    const unreadCount = await this.getUnreadCount(recipientUserId);
+
+    await this.sendToUser(recipientUserId, {
+      title: "board update!",
+      body: `${friendName} updated their goals`,
+      badge: unreadCount,
+      data: {
+        type: "BOARD_EDITED",
       },
     });
   }

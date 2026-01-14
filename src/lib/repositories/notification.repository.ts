@@ -10,11 +10,66 @@ export interface CreateNotificationData {
   metadata?: Prisma.InputJsonValue;
 }
 
+interface NotificationPreferences {
+  goalCompleted?: boolean;
+  friendRequest?: boolean;
+  friendAccepted?: boolean;
+  boardEdited?: boolean;
+  likesAndComments?: boolean;
+  mentions?: boolean;
+}
+
 export interface CreateManyNotificationsData {
   notifications: CreateNotificationData[];
 }
 
 export class NotificationRepository {
+  /**
+   * Check if user wants to receive this type of notification
+   */
+  private static async shouldSendPushNotification(
+    userId: string,
+    type: NotificationType,
+  ): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { pushToken: true, notificationPreferences: true },
+    });
+
+    // No push token = can't send push notifications
+    if (!user?.pushToken) {
+      return false;
+    }
+
+    // If no preferences set, default to all enabled
+    if (!user.notificationPreferences) {
+      return true;
+    }
+
+    const prefs = user.notificationPreferences as NotificationPreferences;
+
+    // Map notification type to preference setting
+    switch (type) {
+      case "GOAL_COMPLETED":
+        return prefs.goalCompleted !== false;
+      case "FRIEND_REQUEST":
+      case "GROUP_INVITE":
+        return prefs.friendRequest !== false;
+      case "FRIEND_ACCEPTED":
+        return prefs.friendAccepted !== false;
+      case "BOARD_EDITED":
+        return prefs.boardEdited !== false;
+      case "COMMENT_RECEIVED":
+      case "REACTION_RECEIVED":
+        return prefs.likesAndComments !== false;
+      case "MENTION":
+        return prefs.mentions !== false;
+      default:
+        // For unknown types, default to enabled
+        return true;
+    }
+  }
+
   static async findByUserId(userId: string, limit: number = 20): Promise<Notification[]> {
     return prisma.notification.findMany({
       where: { userId },
@@ -41,6 +96,12 @@ export class NotificationRepository {
    * Send a push notification based on notification type
    */
   private static async sendPushNotification(data: CreateNotificationData): Promise<void> {
+    // Check if user wants to receive this notification type
+    const shouldSend = await this.shouldSendPushNotification(data.userId, data.type);
+    if (!shouldSend) {
+      return;
+    }
+
     const metadata = data.metadata as Record<string, string> | null | undefined;
 
     try {
@@ -88,6 +149,38 @@ export class NotificationRepository {
               metadata.commentBody,
               metadata.feedItemId,
             );
+          }
+          break;
+
+        case "FRIEND_REQUEST":
+          if (metadata && typeof metadata.requesterName === "string") {
+            await apnsService.sendFriendRequestNotification(data.userId, metadata.requesterName);
+          }
+          break;
+
+        case "FRIEND_ACCEPTED":
+          if (metadata && typeof metadata.friendName === "string") {
+            await apnsService.sendFriendAcceptedNotification(data.userId, metadata.friendName);
+          }
+          break;
+
+        case "GOAL_COMPLETED":
+          if (
+            metadata &&
+            typeof metadata.friendName === "string" &&
+            typeof metadata.goalLabel === "string"
+          ) {
+            await apnsService.sendGoalCompletedNotification(
+              data.userId,
+              metadata.friendName,
+              metadata.goalLabel,
+            );
+          }
+          break;
+
+        case "BOARD_EDITED":
+          if (metadata && typeof metadata.friendName === "string") {
+            await apnsService.sendBoardEditedNotification(data.userId, metadata.friendName);
           }
           break;
 

@@ -24,6 +24,7 @@ model User {
   username  String?  @unique
   isProfilePublic Boolean @default(false)
   pushToken      String?  // APNs/FCM device token for push notifications
+  notificationPreferences Json?  // User's push notification preferences
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   submissions AlignmentSubmission[]
@@ -173,6 +174,10 @@ enum NotificationType {
   COMMENT_RECEIVED
   REACTION_RECEIVED
   MENTION
+  GOAL_COMPLETED
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  BOARD_EDITED
 }
 
 // ============================================
