@@ -5,8 +5,8 @@ const config: CapacitorConfig = {
   appName: "2026 Bingo",
   webDir: "public",
   server: {
-    // url: process.env.CAPACITOR_SERVER_URL || "http://localhost:3000",
-    url: "https://for-the-plot.onrender.com",
+    url: process.env.CAPACITOR_SERVER_URL || "http://localhost:3000",
+    // url: "https://for-the-plot.onrender.com",
     cleartext: process.env.NODE_ENV === "development",
   },
   ios: {

@@ -2,7 +2,7 @@ import { prisma } from "../src/lib/db";
 
 async function createTestNotifications() {
   // Replace with your actual user ID
-  const YOUR_USER_ID = "your-user-id-here"; // Get this from the database or your profile
+  const YOUR_USER_ID = "tiffany2";
 
   console.log("Creating test notifications for user:", YOUR_USER_ID);
 
