@@ -202,14 +202,26 @@ export async function POST(request: NextRequest) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30); // 30 days
 
-    await SessionRepository.createSession({
-      userId: user.id,
-      sessionToken,
-      platform: "capacitor",
-      deviceInfo,
-      ipAddress,
-      expiresAt,
-    });
+    try {
+      const createdSession = await SessionRepository.createSession({
+        userId: user.id,
+        sessionToken,
+        platform: "capacitor",
+        deviceInfo,
+        ipAddress,
+        expiresAt,
+      });
+      console.log(`✅ Session created successfully:`, {
+        sessionId: createdSession.id,
+        userId: createdSession.userId,
+        tokenPreview: sessionToken.substring(0, 30) + "...",
+        expiresAt: createdSession.expiresAt,
+      });
+    } catch (sessionError) {
+      console.error("❌ Failed to create session in database:", sessionError);
+      // Don't fail the login - the user can still use the JWT
+      // But this is a warning sign that something is wrong
+    }
 
     // Set the session cookie for consistency with NextAuth
     const response = NextResponse.json({

@@ -17,6 +17,16 @@ export function Providers({ children }: ProvidersProps) {
           queries: {
             staleTime: 1000 * 60, // 1 minute
             refetchOnWindowFocus: false,
+            // Retry failed requests, but not for auth errors (401)
+            retry: (failureCount, error) => {
+              // Don't retry auth errors - user needs to log in
+              if (error instanceof Error && error.message.includes("401")) {
+                return false;
+              }
+              // Retry up to 3 times for other errors (connection issues, etc.)
+              return failureCount < 3;
+            },
+            retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
           },
         },
       }),

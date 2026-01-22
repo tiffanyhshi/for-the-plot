@@ -37,57 +37,90 @@ export async function getAuthenticatedUser(
       console.log("📱 Capacitor token found, verifying...");
 
       try {
-        // First, check if session exists and is active in database
+        const tokenPreview = capacitorToken.substring(0, 20) + "...";
+        
+        // First, verify the JWT is valid (this checks signature and expiration)
+        let decoded: { userId: string; email?: string; [key: string]: unknown };
+        try {
+          decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
+        } catch (jwtError) {
+          console.error("❌ JWT verification failed:", jwtError instanceof Error ? jwtError.message : jwtError);
+          // JWT is invalid or expired - user needs to re-authenticate
+          return null;
+        }
+
+        if (!decoded.userId) {
+          console.log("❌ JWT missing userId");
+          return null;
+        }
+
+        // Now look up the session in database
+        console.log(`🔍 Looking up session for user ${decoded.userId} with token: ${tokenPreview}`);
         const session = await SessionRepository.findBySessionToken(capacitorToken);
 
-        if (!session || !session.isActive) {
-          console.log("❌ Session not found or inactive in database");
-          return null;
-        }
-
-        // Check if session is expired
-        if (session.expiresAt && session.expiresAt < new Date()) {
-          console.log("❌ Session expired");
-          await SessionRepository.invalidateSession(capacitorToken);
-          return null;
-        }
-
-        // Verify JWT token
-        const decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as {
-          userId: string;
-          [key: string]: unknown;
-        };
-
-        if (decoded.userId && decoded.userId === session.userId) {
-          // Fetch full user data from database
-          const user = await prisma.user.findUnique({
-            where: { id: decoded.userId },
-            select: {
-              id: true,
-              email: true,
-              name: true,
-              username: true,
-              color: true,
-              image: true,
-            },
-          });
-
-          if (user) {
-            console.log("✅ Capacitor user authenticated:", user.id);
-            // Session is automatically updated with lastAccessedAt by findBySessionToken
-            return user;
-          }
-        }
-      } catch (jwtError) {
-        console.error("❌ Invalid Capacitor token:", jwtError);
-        // Invalidate the session if JWT is invalid
-        if (capacitorToken) {
+        // Handle session not found - JWT is valid but session was deleted
+        if (!session) {
+          console.log("⚠️ Session not found but JWT is valid - creating new session");
+          // Create a new session for this valid JWT
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + 30);
+          
           try {
-            await SessionRepository.invalidateSession(capacitorToken);
-          } catch (invalidateError) {
-            console.error("Failed to invalidate invalid session:", invalidateError);
+            await SessionRepository.createSession({
+              userId: decoded.userId,
+              sessionToken: capacitorToken,
+              platform: "capacitor",
+              deviceInfo: { recovered: true, recoveredAt: new Date().toISOString() },
+              expiresAt,
+            });
+            console.log("✅ Session recovered successfully");
+          } catch (createError) {
+            // Session might already exist (race condition) - that's fine
+            console.log("⚠️ Could not create session (may already exist):", createError instanceof Error ? createError.message : createError);
           }
+        } else if (!session.isActive) {
+          console.log(`⚠️ Session inactive but JWT valid - reactivating session ${session.id}`);
+          // Reactivate the session since JWT is still valid
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + 30);
+          await prisma.userSession.update({
+            where: { id: session.id },
+            data: { isActive: true, expiresAt, lastAccessedAt: new Date() },
+          });
+        } else if (session.expiresAt && session.expiresAt < new Date()) {
+          console.log(`⚠️ Session expired but JWT valid - extending session ${session.id}`);
+          // Extend the expired session since JWT is still valid
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + 30);
+          await prisma.userSession.update({
+            where: { id: session.id },
+            data: { expiresAt, lastAccessedAt: new Date() },
+          });
+        } else {
+          console.log(`✅ Session found and active (id: ${session.id}, userId: ${session.userId})`);
         }
+
+        // Fetch full user data from database
+        const user = await prisma.user.findUnique({
+          where: { id: decoded.userId },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            username: true,
+            color: true,
+            image: true,
+          },
+        });
+
+        if (user) {
+          console.log("✅ Capacitor user authenticated:", user.id);
+          return user;
+        } else {
+          console.log("❌ User not found in database for userId:", decoded.userId);
+        }
+      } catch (error) {
+        console.error("❌ Capacitor auth error:", error);
       }
     }
 
