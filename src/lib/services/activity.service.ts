@@ -75,6 +75,8 @@ export class ActivityService {
         count: number;
         cellLabel?: string;
         cellLabels?: string[];
+        cellId?: string;
+        cellIds?: string[];
       }) || { count: 0 };
       const newCount = (metadata.count || 0) + 1;
 
@@ -87,11 +89,20 @@ export class ActivityService {
       }
       const cellLabels = [...existingLabels, cellLabel];
 
+      // Build cellIds array - handle both singular cellId and plural cellIds
+      let existingIds: string[] = [];
+      if (metadata.cellIds && Array.isArray(metadata.cellIds)) {
+        existingIds = metadata.cellIds;
+      } else if (metadata.cellId) {
+        existingIds = [metadata.cellId];
+      }
+      const cellIds = [...existingIds, cellId];
+
       await prisma.feedItem.update({
         where: { id: existingItem.id },
         data: {
           summary: `added ${newCount} ${newCount === 1 ? "goal" : "goals"}`,
-          metadata: { count: newCount, cellLabels },
+          metadata: { count: newCount, cellLabels, cellIds },
           windowEnd: new Date(),
         },
       });
@@ -104,10 +115,10 @@ export class ActivityService {
           entityType: ActivityEntityType.CARD,
           entityId: cardId,
           cardId,
-          cellId,
+          cellId, // Keep for backward compatibility
           type: ActivityEventType.GOAL_ADDED,
           summary: "added 1 goal",
-          metadata: { count: 1, cellLabel, cellId },
+          metadata: { count: 1, cellLabel, cellLabels: [cellLabel], cellIds: [cellId] },
           windowStart: now,
           windowEnd: now,
         },
@@ -163,6 +174,8 @@ export class ActivityService {
         count: number;
         cellLabel?: string;
         cellLabels?: string[];
+        cellId?: string;
+        cellIds?: string[];
       }) || { count: 0 };
       const newCount = (metadata.count || 0) + 1;
 
@@ -175,11 +188,20 @@ export class ActivityService {
       }
       const cellLabels = [...existingLabels, cellLabel];
 
+      // Build cellIds array - handle both singular cellId and plural cellIds
+      let existingIds: string[] = [];
+      if (metadata.cellIds && Array.isArray(metadata.cellIds)) {
+        existingIds = metadata.cellIds;
+      } else if (metadata.cellId) {
+        existingIds = [metadata.cellId];
+      }
+      const cellIds = [...existingIds, cellId];
+
       await prisma.feedItem.update({
         where: { id: existingItem.id },
         data: {
           summary: `edited ${newCount} ${newCount === 1 ? "goal" : "goals"}`,
-          metadata: { count: newCount, cellLabels },
+          metadata: { count: newCount, cellLabels, cellIds },
           windowEnd: new Date(),
         },
       });
@@ -192,10 +214,10 @@ export class ActivityService {
           entityType: ActivityEntityType.CARD,
           entityId: cardId,
           cardId,
-          cellId,
+          cellId, // Keep for backward compatibility
           type: ActivityEventType.GOAL_EDITED,
           summary: "edited 1 goal",
-          metadata: { count: 1, cellLabel, cellId },
+          metadata: { count: 1, cellLabel, cellLabels: [cellLabel], cellIds: [cellId] },
           windowStart: now,
           windowEnd: now,
         },

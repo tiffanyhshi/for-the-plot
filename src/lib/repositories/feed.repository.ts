@@ -1,5 +1,5 @@
 import { prisma } from "../db";
-import { FeedComment, FeedReaction, ReactionType } from "@prisma/client";
+import { FeedComment, FeedReaction, ReactionType, Prisma } from "@prisma/client";
 
 export interface CreateCommentData {
   feedItemId: string;
@@ -30,6 +30,7 @@ export interface FeedItemWithDetails {
   summary: string;
   metadata: unknown;
   createdAt: Date;
+  isPublic: boolean;
   actor: {
     id: string;
     username: string | null;
@@ -57,14 +58,24 @@ export class FeedRepository {
     });
   }
 
-  static async getFeedItems(actorIds: string[], cursor?: string, limit = 25) {
-    const whereClause: { actorId: { in: string[] }; createdAt?: { lt: Date } } = {
-      actorId: { in: actorIds },
-    };
-
-    if (cursor) {
-      whereClause.createdAt = { lt: new Date(cursor) };
-    }
+  static async getFeedItems(
+    actorIds: string[],
+    cursor?: string,
+    limit = 25,
+    currentUserId?: string,
+  ) {
+    const whereClause: Prisma.FeedItemWhereInput = currentUserId
+      ? {
+          OR: [
+            { actorId: currentUserId }, // Show all items from self
+            { actorId: { in: actorIds }, isPublic: true }, // Show only public items from others
+          ],
+          ...(cursor && { createdAt: { lt: new Date(cursor) } }),
+        }
+      : {
+          actorId: { in: actorIds },
+          ...(cursor && { createdAt: { lt: new Date(cursor) } }),
+        };
 
     return prisma.feedItem.findMany({
       where: whereClause,

@@ -74,7 +74,7 @@ export class SessionRepository {
     const maxRetries = 2;
     let lastError: Error | null = null;
     const tokenPreview = sessionToken.substring(0, 30) + "...";
-    
+
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const session = await prisma.userSession.findUnique({
@@ -87,34 +87,44 @@ export class SessionRepository {
           const similarSessions = await prisma.userSession.findMany({
             where: {
               sessionToken: {
-                startsWith: sessionToken.substring(0, 50)
-              }
+                startsWith: sessionToken.substring(0, 50),
+              },
             },
             select: {
               id: true,
               userId: true,
               sessionToken: true,
               isActive: true,
-              user: { select: { email: true, username: true } }
-            }
+              user: { select: { email: true, username: true } },
+            },
           });
-          
+
           if (similarSessions.length > 0) {
-            console.log(`🔍 Session lookup: token ${tokenPreview} NOT FOUND but found ${similarSessions.length} similar:`);
-            similarSessions.forEach(s => {
+            console.log(
+              `🔍 Session lookup: token ${tokenPreview} NOT FOUND but found ${similarSessions.length} similar:`,
+            );
+            similarSessions.forEach((s) => {
               const tokenMatch = s.sessionToken === sessionToken;
-              console.log(`   - User: ${s.user.email} (@${s.user.username}), active: ${s.isActive}, EXACT MATCH: ${tokenMatch}`);
+              console.log(
+                `   - User: ${s.user.email} (@${s.user.username}), active: ${s.isActive}, EXACT MATCH: ${tokenMatch}`,
+              );
               if (!tokenMatch) {
-                console.log(`     Cookie token length: ${sessionToken.length}, DB token length: ${s.sessionToken.length}`);
+                console.log(
+                  `     Cookie token length: ${sessionToken.length}, DB token length: ${s.sessionToken.length}`,
+                );
               }
             });
           } else {
             // No similar sessions - check total count
             const sessionCount = await prisma.userSession.count();
-            console.log(`🔍 Session lookup: token ${tokenPreview} NOT FOUND, no similar tokens (total sessions: ${sessionCount})`);
+            console.log(
+              `🔍 Session lookup: token ${tokenPreview} NOT FOUND, no similar tokens (total sessions: ${sessionCount})`,
+            );
           }
         } else {
-          console.log(`🔍 Session lookup: found session ${session.id}, isActive: ${session.isActive}, userId: ${session.userId}`);
+          console.log(
+            `🔍 Session lookup: found session ${session.id}, isActive: ${session.isActive}, userId: ${session.userId}`,
+          );
         }
 
         if (session && session.isActive) {
@@ -127,8 +137,11 @@ export class SessionRepository {
         return session;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        console.error(`❌ Session lookup attempt ${attempt + 1} failed for token ${tokenPreview}:`, lastError.message);
-        
+        console.error(
+          `❌ Session lookup attempt ${attempt + 1} failed for token ${tokenPreview}:`,
+          lastError.message,
+        );
+
         // Only retry on connection-related errors
         if (attempt < maxRetries && this.isRetryableError(lastError)) {
           // Brief delay before retry
@@ -138,7 +151,7 @@ export class SessionRepository {
         break;
       }
     }
-    
+
     // If all retries failed, throw the error
     if (lastError) {
       throw lastError;
@@ -181,10 +194,10 @@ export class SessionRepository {
     // Extend session by 30 days from now (sliding expiration)
     const newExpiresAt = new Date();
     newExpiresAt.setDate(newExpiresAt.getDate() + 30);
-    
+
     await prisma.userSession.update({
       where: { id: sessionId },
-      data: { 
+      data: {
         lastAccessedAt: new Date(),
         expiresAt: newExpiresAt,
       },

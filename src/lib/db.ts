@@ -7,10 +7,7 @@ const globalForPrisma = globalThis as unknown as {
 // Configure Prisma client with connection pool settings for serverless
 const prismaClientSingleton = () => {
   return new PrismaClient({
-    log:
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
+    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
     // Connection pool configuration for serverless environments
     datasourceUrl: process.env.DATABASE_URL,
   });
