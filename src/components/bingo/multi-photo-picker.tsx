@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { Camera } from "@capacitor/camera";
-import { Capacitor } from "@capacitor/core";
 import { Upload, X, GripVertical, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -26,61 +24,15 @@ export function MultiPhotoPicker({
   selectedPhotos,
   disabled = false,
 }: MultiPhotoPickerProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-
-  const isNative = Capacitor.isNativePlatform();
 
   // Generate unique ID for photos
   const generateId = () => `photo-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-  // Handle native photo selection (iOS/Android)
-  const handleNativeSelect = useCallback(async () => {
-    if (disabled) return;
-
-    const remainingSlots = maxPhotos - selectedPhotos.length;
-    if (remainingSlots <= 0) {
-      toast.error(`Maximum ${maxPhotos} photos allowed`);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const result = await Camera.pickImages({
-        quality: 80,
-        limit: remainingSlots,
-      });
-
-      const newPhotos: SelectedPhoto[] = await Promise.all(
-        result.photos.map(async (photo) => {
-          // Fetch the image and convert to File
-          const response = await fetch(photo.webPath!);
-          const blob = await response.blob();
-          const file = new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" });
-
-          return {
-            id: generateId(),
-            file,
-            previewUrl: photo.webPath!,
-          };
-        }),
-      );
-
-      onPhotosSelected([...selectedPhotos, ...newPhotos]);
-    } catch (error) {
-      // User cancelled or error
-      if ((error as Error).message !== "User cancelled photos app") {
-        console.error("Error picking images:", error);
-        toast.error("Failed to select photos");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [disabled, maxPhotos, selectedPhotos, onPhotosSelected]);
-
-  // Handle web file input
-  const handleWebSelect = useCallback(
+  // Handle file input (works on web AND iOS/Android via native file picker)
+  const handleFileSelect = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       if (disabled) return;
 
@@ -103,7 +55,7 @@ export function MultiPhotoPicker({
 
       onPhotosSelected([...selectedPhotos, ...newPhotos]);
 
-      // Reset input
+      // Reset input so same file can be selected again
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -144,11 +96,7 @@ export function MultiPhotoPicker({
   };
 
   const handleSelectClick = () => {
-    if (isNative) {
-      handleNativeSelect();
-    } else {
-      fileInputRef.current?.click();
-    }
+    fileInputRef.current?.click();
   };
 
   const canAddMore = selectedPhotos.length < maxPhotos;
@@ -239,13 +187,13 @@ export function MultiPhotoPicker({
         </Button>
       )}
 
-      {/* Hidden file input for web */}
+      {/* Hidden file input - works on iOS via native picker */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         multiple
-        onChange={handleWebSelect}
+        onChange={handleFileSelect}
         className="hidden"
       />
 
