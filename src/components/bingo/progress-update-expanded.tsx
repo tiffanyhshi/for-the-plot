@@ -187,7 +187,9 @@ export function ProgressUpdateExpanded({
           {/* Caption */}
           {update.caption && (
             <div className="px-4 py-2 sm:py-3">
-              <p className="text-sm sm:text-base font-bold text-ink lowercase">{update.caption}</p>
+              <p className="text-sm sm:text-base font-bold text-ink lowercase whitespace-pre-line">
+                {update.caption}
+              </p>
             </div>
           )}
 
@@ -414,7 +416,9 @@ export function ProgressUpdateExpanded({
           {/* Caption */}
           {update.caption && (
             <div className="px-4 py-2 sm:py-3">
-              <p className="text-sm sm:text-base font-bold text-ink lowercase">{update.caption}</p>
+              <p className="text-sm sm:text-base font-bold text-ink lowercase whitespace-pre-line">
+                {update.caption}
+              </p>
             </div>
           )}
 

@@ -2,6 +2,7 @@ import { prisma } from "../db";
 import {
   ProgressUpdateVisibility,
   ProgressUpdateReactionType,
+  ProgressUpdateType,
   ActivityEntityType,
   ActivityEventType,
 } from "@prisma/client";
@@ -21,6 +22,7 @@ export interface CreateProgressUpdateParams {
   actorId: string;
   caption?: string | null;
   visibility?: ProgressUpdateVisibility;
+  markAsComplete?: boolean; // If true, type=COMPLETED and summary shows completion
   photos: Array<{
     url: string;
     objectKey?: string | null;
@@ -34,6 +36,7 @@ export interface ProgressUpdateOutput {
   cellId: string;
   actorId: string;
   caption: string | null;
+  type: ProgressUpdateType;
   visibility: ProgressUpdateVisibility;
   summary: string;
   cellLabel: string;
@@ -91,6 +94,7 @@ export class ProgressUpdateService {
       actorId,
       caption,
       visibility = ProgressUpdateVisibility.FRIENDS,
+      markAsComplete = false,
       photos,
     } = params;
 
@@ -103,7 +107,12 @@ export class ProgressUpdateService {
     const cellLabel = cell.label || "untitled goal";
     const cardId = cell.card.id;
     const photoCount = photos.length;
-    const summary = `added ${photoCount} ${photoCount === 1 ? "photo" : "photos"} to goal '${cellLabel}'`;
+
+    // Determine type and summary based on whether this is a completion
+    const type = markAsComplete ? ProgressUpdateType.COMPLETED : ProgressUpdateType.PHOTOS_ADDED;
+    const summary = markAsComplete
+      ? `marked '${cellLabel}' as done`
+      : `added ${photoCount} ${photoCount === 1 ? "photo" : "photos"} to goal '${cellLabel}'`;
 
     // Use transaction for all writes
     const result = await prisma.$transaction(async (tx) => {
@@ -114,6 +123,7 @@ export class ProgressUpdateService {
           actorId,
           caption,
           visibility,
+          type,
           summary,
           cellLabel,
           cardId,
@@ -163,6 +173,9 @@ export class ProgressUpdateService {
 
       // 5. DOUBLE-WRITE: Create legacy FeedItem
       const now = new Date();
+      const feedItemType = markAsComplete
+        ? ActivityEventType.COMPLETED
+        : ActivityEventType.PHOTOS_ADDED;
       const feedItem = await tx.feedItem.create({
         data: {
           actorId,
@@ -170,13 +183,14 @@ export class ProgressUpdateService {
           entityId: cellId,
           cardId,
           cellId,
-          type: ActivityEventType.PHOTOS_ADDED,
+          type: feedItemType,
           summary,
           metadata: {
             count: photoCount,
             cellLabel,
             imageUrls: photos.map((p) => p.thumbnailUrl || p.url),
             progressUpdateId: progressUpdate.id,
+            ...(markAsComplete && { completedAt: now.toISOString() }),
           },
           isPublic: visibility === ProgressUpdateVisibility.EVERYONE,
           windowStart: now,
@@ -198,11 +212,12 @@ export class ProgressUpdateService {
           entityId: cellId,
           cardId,
           cellId,
-          type: ActivityEventType.PHOTOS_ADDED,
+          type: feedItemType,
           metadata: {
             count: photoCount,
             cellLabel,
             progressUpdateId: progressUpdate.id,
+            ...(markAsComplete && { completedAt: now.toISOString() }),
           },
         },
       });
@@ -480,6 +495,7 @@ export class ProgressUpdateService {
       cellId: update.cellId,
       actorId: update.actorId,
       caption: update.caption,
+      type: update.type,
       visibility: update.visibility,
       summary: update.summary,
       cellLabel: update.cellLabel,

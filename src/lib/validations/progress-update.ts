@@ -24,6 +24,7 @@ export const progressUpdatePhotoSchema = z.object({
 export const createProgressUpdateSchema = z.object({
   caption: z.string().max(500).optional(),
   visibility: progressUpdateVisibilitySchema.default("FRIENDS"),
+  markAsComplete: z.boolean().default(false), // If true, type=COMPLETED and summary shows completion
   photos: z
     .array(progressUpdatePhotoSchema)
     .min(1, "At least one photo is required")

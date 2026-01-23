@@ -34,12 +34,18 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
     const body = await request.json();
     const validatedData = createProgressUpdateSchema.parse(body);
 
+    // If marking as complete, update the cell first
+    if (validatedData.markAsComplete && !cellWithCard.completedAt) {
+      await BingoRepository.updateCell(cellId, { completedAt: new Date() });
+    }
+
     // Create progress update
     const progressUpdate = await ProgressUpdateService.createProgressUpdate({
       cellId,
       actorId: user.id,
       caption: validatedData.caption,
       visibility: validatedData.visibility as "PRIVATE" | "FRIENDS" | "EVERYONE",
+      markAsComplete: validatedData.markAsComplete,
       photos: validatedData.photos,
     });
 

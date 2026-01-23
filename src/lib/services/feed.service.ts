@@ -40,6 +40,7 @@ export interface FormattedFeedItem {
     alt: string | null;
     displayOrder: number;
   }>;
+  cellId?: string;
   cellLabel?: string;
   visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
 }
@@ -124,6 +125,7 @@ export class FeedService {
       summary: update.summary,
       metadata: {
         cellLabel: update.cellLabel,
+        cellId: update.cellId,
         count: update.photos.length,
       },
       createdAt: update.createdAt,
@@ -141,6 +143,7 @@ export class FeedService {
       // Progress update specific fields
       caption: update.caption,
       photos: update.photos,
+      cellId: update.cellId,
       cellLabel: update.cellLabel,
       visibility: update.visibility,
     }));

@@ -33,6 +33,7 @@ export interface ProgressUpdate {
   cellId: string;
   actorId: string;
   caption: string | null;
+  type: "PHOTOS_ADDED" | "COMPLETED";
   visibility: "PRIVATE" | "FRIENDS" | "EVERYONE";
   summary: string;
   cellLabel: string;
@@ -54,6 +55,7 @@ export interface ProgressUpdate {
 export interface CreateProgressUpdateInput {
   caption?: string;
   visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
+  markAsComplete?: boolean; // If true, type=COMPLETED and summary shows completion
   photos: Array<{
     url: string;
     objectKey?: string;

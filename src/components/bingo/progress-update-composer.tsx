@@ -88,20 +88,16 @@ export function ProgressUpdateComposer({
         setUploadProgress(Math.round(((i + 1) / selectedPhotos.length) * 100));
       }
 
-      // Create progress update
+      // Create progress update (includes markAsComplete - server handles marking cell complete)
       await createProgressUpdate.mutateAsync({
         cellId,
         data: {
           caption: caption.trim() || undefined,
           visibility,
+          markAsComplete: markAsComplete && !!onMarkAsComplete, // Only mark complete if the option was available
           photos: uploadedPhotos,
         },
       });
-
-      // Mark as complete if checked
-      if (markAsComplete && onMarkAsComplete) {
-        await onMarkAsComplete();
-      }
 
       toast.success(markAsComplete ? "Task completed! 🎉" : "Progress update posted!");
 

@@ -38,6 +38,7 @@ export interface FeedItem {
     alt: string | null;
     displayOrder: number;
   }>;
+  cellId?: string;
   cellLabel?: string;
   visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
 }

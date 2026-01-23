@@ -8,6 +8,7 @@ export { SessionRepository } from "./session.repository";
 export { BingoRepository } from "./bingo.repository";
 export { FeedRepository } from "./feed.repository";
 export { ProgressUpdateRepository } from "./progress-update.repository";
+export { AppOpenRepository } from "./app-open.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";
@@ -39,3 +40,8 @@ export type {
   CommentWithAuthor as ProgressUpdateCommentWithAuthor,
   ProgressUpdateWithDetails,
 } from "./progress-update.repository";
+export type {
+  CreateAppOpenData,
+  UpdateAppOpenData,
+  AppOpenWithDuration,
+} from "./app-open.repository";
