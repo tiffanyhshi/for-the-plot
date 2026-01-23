@@ -362,7 +362,7 @@ export function ProgressUpdateExpanded({
   // Otherwise render as dialog (legacy mode)
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[95vh] bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal p-0 overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] bg-paper border-[4px] border-ink rounded-[24px] shadow-folk-modal p-0 overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-start gap-3 p-4 border-b-[3px] border-ink/10">
           {/* Avatar */}
