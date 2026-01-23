@@ -7,7 +7,6 @@ import {
   useAddComment,
   useToggleReaction,
   useFeedItemComments,
-  useToggleFeedItemPrivacy,
 } from "@/lib/hooks/use-feed";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { MessageCircle, Heart, User, Globe, Lock } from "lucide-react";
@@ -27,14 +26,18 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
   const [commentBody, setCommentBody] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [allComments, setAllComments] = useState<FeedComment[]>([]);
-  const [isPublic, setIsPublic] = useState(item.isPublic !== false); // Default to public
-
   const addCommentMutation = useAddComment();
   const toggleReactionMutation = useToggleReaction();
   const fetchCommentsMutation = useFeedItemComments(item.id);
-  const togglePrivacyMutation = useToggleFeedItemPrivacy();
 
   const isOwnItem = user?.id === item.actorId;
+
+  // Determine current visibility status
+  const getVisibilityDisplay = () => {
+    if (item.visibility === "EVERYONE") return { icon: Globe, label: "public", isPublic: true };
+    if (item.visibility === "PRIVATE") return { icon: Lock, label: "private", isPublic: false };
+    return { icon: User, label: "friends", isPublic: false }; // FRIENDS is default
+  };
 
   const handleToggleCongrats = async () => {
     try {
@@ -42,17 +45,6 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     } catch (error) {
       console.error("Error toggling reaction:", error);
       toast.error("Failed to react");
-    }
-  };
-
-  const handleTogglePrivacy = async () => {
-    try {
-      const result = await togglePrivacyMutation.mutateAsync(item.id);
-      setIsPublic(result.isPublic);
-      toast.success(result.isPublic ? "Now public" : "Now private");
-    } catch (error) {
-      console.error("Error toggling privacy:", error);
-      toast.error("Failed to update privacy");
     }
   };
 
@@ -140,64 +132,51 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             </span>
           </div>
 
-          {/* Goal badges */}
-          {item.metadata && typeof item.metadata === "object" && (
-            <>
-              {/* Single goal badge */}
-              {"cellLabel" in item.metadata && (
-                <div className="mt-2">
-                  <span
-                    className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                    style={{ backgroundColor: "#F4B83F", color: "#121313" }}
-                  >
-                    {String(item.metadata.cellLabel)}
+          {/* Goal badge */}
+          {item.cellLabel && (
+            <div className="mt-2">
+              <span
+                className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
+                style={{ backgroundColor: "#F4B83F", color: "#121313" }}
+              >
+                {item.cellLabel}
+              </span>
+            </div>
+          )}
+
+          {/* Caption for progress updates */}
+          {item.caption && (
+            <div className="mt-3">
+              <p className="text-sm sm:text-base font-bold lowercase text-ink/90">
+                &ldquo;{item.caption}&rdquo;
+              </p>
+            </div>
+          )}
+
+          {/* Photo gallery for progress updates */}
+          {item.photos && item.photos.length > 0 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              {item.photos.slice(0, 4).map((photo) => (
+                <div
+                  key={photo.id}
+                  className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-paper border-[2px] border-ink rounded-lg overflow-hidden shadow-folk-button"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.thumbnailUrl || photo.url}
+                    alt={photo.alt || `Progress photo`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ))}
+              {item.photos.length > 4 && (
+                <div className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-[#C0BFCD] border-[2px] border-ink rounded-lg flex items-center justify-center">
+                  <span className="text-xs sm:text-sm font-black text-ink">
+                    +{item.photos.length - 4}
                   </span>
                 </div>
               )}
-
-              {/* Multiple goal badges */}
-              {"cellLabels" in item.metadata && Array.isArray(item.metadata.cellLabels) && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {item.metadata.cellLabels.map((label, index) => (
-                    <span
-                      key={index}
-                      className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                      style={{ backgroundColor: "#F4B83F", color: "#121313" }}
-                    >
-                      {String(label)}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Photo gallery for PHOTOS_ADDED items */}
-              {"imageUrls" in item.metadata &&
-                Array.isArray(item.metadata.imageUrls) &&
-                item.metadata.imageUrls.length > 0 && (
-                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                    {item.metadata.imageUrls.slice(0, 4).map((url, index) => (
-                      <div
-                        key={index}
-                        className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-paper border-[2px] border-ink rounded-lg overflow-hidden shadow-folk-button"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={String(url)}
-                          alt={`Progress photo ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                    {item.metadata.imageUrls.length > 4 && (
-                      <div className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-[#C0BFCD] border-[2px] border-ink rounded-lg flex items-center justify-center">
-                        <span className="text-xs sm:text-sm font-black text-ink">
-                          +{item.metadata.imageUrls.length - 4}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -222,26 +201,23 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
           {item.congratsCount > 0 && ` (${item.congratsCount})`}
         </button>
 
-        {/* Privacy Toggle (only for own items) */}
-        {isOwnItem && (
-          <button
-            onClick={handleTogglePrivacy}
-            disabled={togglePrivacyMutation.isPending}
-            className="flex items-center gap-1.5 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink bg-white text-ink hover:bg-paper transition-colors ml-auto"
-            title={isPublic ? "Make private" : "Make public"}
+        {/* Privacy indicator (only for own items) - note: toggle functionality removed for now */}
+        {isOwnItem && item.visibility && (
+          <div
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink bg-white text-ink ml-auto"
+            title={`Visible to: ${item.visibility.toLowerCase()}`}
           >
-            {isPublic ? (
-              <>
-                <Globe className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
-                <span className="hidden sm:inline">public</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
-                <span className="hidden sm:inline">private</span>
-              </>
-            )}
-          </button>
+            {(() => {
+              const visDisplay = getVisibilityDisplay();
+              const Icon = visDisplay.icon;
+              return (
+                <>
+                  <Icon className="w-3 h-3 sm:w-4 sm:h-4" strokeWidth={3} />
+                  <span className="hidden sm:inline">{visDisplay.label}</span>
+                </>
+              );
+            })()}
+          </div>
         )}
 
         <button

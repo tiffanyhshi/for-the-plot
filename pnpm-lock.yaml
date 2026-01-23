@@ -22,6 +22,9 @@ importers:
       "@capacitor-community/apple-sign-in":
         specifier: ^7.0.1
         version: 7.0.1(@capacitor/core@7.4.2)
+      "@capacitor/camera":
+        specifier: ^8.0.0
+        version: 8.0.0(@capacitor/core@7.4.2)
       "@capacitor/cli":
         specifier: ^7.4.2
         version: 7.4.2
@@ -515,6 +518,14 @@ packages:
       }
     peerDependencies:
       "@capacitor/core": ">=7.0.0"
+
+  "@capacitor/camera@8.0.0":
+    resolution:
+      {
+        integrity: sha512-Iu8j2oxoIhY2mLuoEckbL7PFgw1XFm1nqmeWdIkILpcT3H9A+BrSDUDlzWqM/EeaDKo6JnhR59tYHwUhOdXaUg==,
+      }
+    peerDependencies:
+      "@capacitor/core": ">=8.0.0"
 
   "@capacitor/cli@7.4.2":
     resolution:
@@ -6470,6 +6481,10 @@ snapshots:
       "@capacitor/core": 7.4.2
       "@types/scriptjs": 0.0.2
       scriptjs: 2.5.9
+
+  "@capacitor/camera@8.0.0(@capacitor/core@7.4.2)":
+    dependencies:
+      "@capacitor/core": 7.4.2
 
   "@capacitor/cli@7.4.2":
     dependencies:

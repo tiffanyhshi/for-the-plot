@@ -9,6 +9,8 @@ import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { UserActivitySection } from "@/components/feed/user-activity-section";
+import { CellViewModal } from "@/components/bingo/cell-view-modal";
+import { BingoCell } from "@/lib/hooks/use-bingo";
 import { Button } from "@/components/ui/button";
 import { Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -48,6 +50,7 @@ export default function PublicBingoPage() {
   const [error, setError] = useState<string | null>(null);
   const [canView, setCanView] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [selectedCell, setSelectedCell] = useState<BingoCell | null>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -243,7 +246,7 @@ export default function PublicBingoPage() {
                   cardId: profile.bingoCard!.id,
                   progressImages: [],
                 }))}
-                onCellClick={() => {}} // No-op for read-only
+                onCellClick={setSelectedCell}
                 paletteKey="option6"
                 showEditIcon={false}
               />
@@ -280,6 +283,15 @@ export default function PublicBingoPage() {
           </div>
         )}
       </div>
+
+      {/* Cell View Modal (Read-only) */}
+      <CellViewModal
+        cell={selectedCell}
+        isOpen={!!selectedCell}
+        onClose={() => setSelectedCell(null)}
+      />
+
+      <SignInModal isOpen={showSignInModal} onClose={() => setShowSignInModal(false)} />
     </div>
   );
 }

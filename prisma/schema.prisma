@@ -42,6 +42,11 @@ model User {
   feedItems      FeedItem[]
   feedComments   FeedComment[]
   feedReactions  FeedReaction[]
+  
+  // Progress Updates
+  progressUpdates         ProgressUpdate[]
+  progressUpdateComments  ProgressUpdateComment[]
+  progressUpdateReactions ProgressUpdateReaction[]
 }
 
 model UserSession {
@@ -248,7 +253,8 @@ model BingoCell {
   
   card           BingoCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
   image          BingoImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
-  progressImages BingoCellImage[] // Multiple progress photos
+  progressImages BingoCellImage[] // Multiple progress photos (legacy)
+  progressUpdates ProgressUpdate[] // New progress updates
   
   @@unique([cardId, index])
   @@index([cardId])
@@ -285,6 +291,108 @@ model BingoImage {
   cells     BingoCell[]
   
   @@index([createdAt])
+}
+
+// ============================================
+// PROGRESS UPDATES MODELS
+// ============================================
+
+enum ProgressUpdateVisibility {
+  PRIVATE   // Only the owner can see
+  FRIENDS   // Only friends can see
+  EVERYONE  // Public to all users
+}
+
+model ProgressUpdate {
+  id          String   @id @default(cuid())
+  
+  // Core fields
+  cellId      String
+  actorId     String   // Denormalized from cell->card->user for feed queries
+  caption     String?  @db.VarChar(500)
+  
+  // Visibility
+  visibility  ProgressUpdateVisibility @default(FRIENDS)
+  
+  // Feed-like fields (denormalized for self-sufficiency)
+  summary     String   // Auto-generated: "added 3 photos to goal 'marathon'"
+  cellLabel   String   // Denormalized for display without joins
+  cardId      String   // Denormalized for filtering
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  cell        BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
+  actor       User      @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  photos      ProgressUpdatePhoto[]
+  comments    ProgressUpdateComment[]
+  reactions   ProgressUpdateReaction[]
+  
+  // Legacy link (for migration, double-write)
+  legacyFeedItemId String? @unique
+  
+  @@index([cellId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([actorId, visibility, createdAt])
+  @@index([cardId, createdAt])
+}
+
+model ProgressUpdatePhoto {
+  id                String   @id @default(cuid())
+  progressUpdateId  String
+  url               String
+  objectKey         String?  // R2 object key for deletion
+  thumbnailUrl      String?
+  alt               String?
+  displayOrder      Int      @default(0)
+  createdAt         DateTime @default(now())
+  
+  progressUpdate    ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
+  
+  // Legacy link (for migration)
+  legacyCellImageId String? @unique
+  
+  @@index([progressUpdateId, displayOrder])
+}
+
+model ProgressUpdateComment {
+  id                String   @id @default(cuid())
+  progressUpdateId  String
+  authorId          String
+  body              String   @db.VarChar(500)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  progressUpdate    ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
+  author            User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  // Legacy link (for migration)
+  legacyFeedCommentId String? @unique
+  
+  @@index([progressUpdateId, createdAt])
+}
+
+enum ProgressUpdateReactionType {
+  CONGRATS
+}
+
+model ProgressUpdateReaction {
+  id                String   @id @default(cuid())
+  progressUpdateId  String
+  userId            String
+  type              ProgressUpdateReactionType @default(CONGRATS)
+  createdAt         DateTime @default(now())
+  
+  progressUpdate    ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Legacy link (for migration)
+  legacyFeedReactionId String? @unique
+  
+  @@unique([progressUpdateId, userId, type])
+  @@index([progressUpdateId])
 }
 
 // ============================================

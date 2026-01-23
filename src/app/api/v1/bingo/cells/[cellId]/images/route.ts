@@ -3,11 +3,15 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { createCellImageSchema } from "@/lib/validations/bingo";
 import { ActivityService } from "@/lib/services/activity.service";
+import { ProgressUpdateService } from "@/lib/services/progress-update.service";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
 
 /**
  * POST /api/v1/bingo/cells/:cellId/images
  * Create a new progress image for a cell
+ *
+ * NOTE: This endpoint now double-writes to ProgressUpdate for migration.
+ * New code should use POST /api/v1/bingo/cells/:cellId/progress-updates instead.
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ cellId: string }> }) {
   try {
@@ -33,17 +37,27 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
     const body = await request.json();
     const validatedData = createCellImageSchema.parse(body);
 
-    // Create image
-    const cellImage = await BingoRepository.createCellImage({
+    // DOUBLE-WRITE: Create ProgressUpdate with single photo
+    // This replaces the old BingoCellImage + FeedItem creation
+    const progressUpdate = await ProgressUpdateService.createProgressUpdate({
       cellId,
-      ...validatedData,
+      actorId: user.id,
+      photos: [
+        {
+          url: validatedData.url,
+          objectKey: validatedData.objectKey,
+          thumbnailUrl: validatedData.thumbnailUrl,
+          alt: validatedData.alt,
+        },
+      ],
     });
 
-    // Emit activity event if cell has a label
+    // Return the first photo from the progress update as the "image" for backwards compat
+    const cellImage = progressUpdate.photos[0];
+
+    // Legacy: Also emit activity event (ProgressUpdateService already does this, but keeping for safety)
     if (cellWithCard.label && cellWithCard.label.trim()) {
-      // Get all images for this cell including the new one
       const allImages = await BingoRepository.findCellImages(cellId);
-      // Use thumbnail URLs for feed (or full size if thumbnail not available)
       const imageUrls = allImages.map((img) => img.thumbnailUrl || img.url);
 
       await ActivityService.emitPhotosEvent({
@@ -52,11 +66,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
         cellId,
         cellLabel: cellWithCard.label,
         photoCount: 1,
-        imageUrls, // Include all image URLs
+        imageUrls,
       });
     }
 
-    return NextResponse.json({ image: cellImage }, { status: 201 });
+    return NextResponse.json({ image: cellImage, progressUpdate }, { status: 201 });
   } catch (error: unknown) {
     console.error("Error creating cell image:", error);
 

@@ -29,4 +29,3 @@ async function getMyUserId() {
 getMyUserId()
   .catch(console.error)
   .finally(() => prisma.$disconnect());
-

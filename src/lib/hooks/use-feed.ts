@@ -29,6 +29,17 @@ export interface FeedItem {
   viewerHasCongratulated: boolean;
   comments: FeedComment[];
   isPublic?: boolean;
+  // Progress Update fields
+  caption?: string | null;
+  photos?: Array<{
+    id: string;
+    url: string;
+    thumbnailUrl: string | null;
+    alt: string | null;
+    displayOrder: number;
+  }>;
+  cellLabel?: string;
+  visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
 }
 
 /**
@@ -60,14 +71,15 @@ export function useFeed() {
 }
 
 /**
- * Add a comment to a feed item
+ * Add a comment to a feed item (now using progress updates)
  */
 export function useAddComment() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ feedItemId, body }: { feedItemId: string; body: string }) => {
-      const response = await fetch(`/api/feed/${feedItemId}/comments`, {
+      // Use progress update comment endpoint
+      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -88,14 +100,15 @@ export function useAddComment() {
 }
 
 /**
- * Toggle a congratulation reaction on a feed item
+ * Toggle a congratulation reaction on a feed item (now using progress updates)
  */
 export function useToggleReaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (feedItemId: string) => {
-      const response = await fetch(`/api/feed/${feedItemId}/reactions/toggle`, {
+      // Use progress update reaction endpoint
+      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/reactions`, {
         method: "POST",
         credentials: "include",
       });
@@ -113,12 +126,13 @@ export function useToggleReaction() {
 }
 
 /**
- * Fetch all comments for a feed item
+ * Fetch all comments for a feed item (now using progress updates)
  */
 export function useFeedItemComments(feedItemId: string) {
   return useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/feed/${feedItemId}/comments/all`, {
+      // Use progress update comments endpoint
+      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/comments`, {
         credentials: "include",
       });
 

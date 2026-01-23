@@ -38,13 +38,16 @@ export async function getAuthenticatedUser(
 
       try {
         const tokenPreview = capacitorToken.substring(0, 20) + "...";
-        
+
         // First, verify the JWT is valid (this checks signature and expiration)
         let decoded: { userId: string; email?: string; [key: string]: unknown };
         try {
           decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
         } catch (jwtError) {
-          console.error("❌ JWT verification failed:", jwtError instanceof Error ? jwtError.message : jwtError);
+          console.error(
+            "❌ JWT verification failed:",
+            jwtError instanceof Error ? jwtError.message : jwtError,
+          );
           // JWT is invalid or expired - user needs to re-authenticate
           return null;
         }
@@ -64,7 +67,7 @@ export async function getAuthenticatedUser(
           // Create a new session for this valid JWT
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
-          
+
           try {
             await SessionRepository.createSession({
               userId: decoded.userId,
@@ -76,7 +79,10 @@ export async function getAuthenticatedUser(
             console.log("✅ Session recovered successfully");
           } catch (createError) {
             // Session might already exist (race condition) - that's fine
-            console.log("⚠️ Could not create session (may already exist):", createError instanceof Error ? createError.message : createError);
+            console.log(
+              "⚠️ Could not create session (may already exist):",
+              createError instanceof Error ? createError.message : createError,
+            );
           }
         } else if (!session.isActive) {
           console.log(`⚠️ Session inactive but JWT valid - reactivating session ${session.id}`);
