@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { verify } from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { SessionRepository } from "@/lib/repositories";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 export interface AuthenticatedUser {
   id: string;
@@ -34,7 +37,7 @@ export async function getAuthenticatedUser(
     // Try Capacitor session token (for mobile)
     const capacitorToken = request.cookies.get("capacitor-session-token")?.value;
     if (capacitorToken) {
-      console.log("📱 Capacitor token found, verifying...");
+      log.debug("Capacitor token found, verifying");
 
       try {
         const tokenPreview = capacitorToken.substring(0, 20) + "...";
@@ -44,26 +47,25 @@ export async function getAuthenticatedUser(
         try {
           decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
         } catch (jwtError) {
-          console.error(
-            "❌ JWT verification failed:",
-            jwtError instanceof Error ? jwtError.message : jwtError,
-          );
+          log.error("JWT verification failed", {
+            error: jwtError instanceof Error ? jwtError.message : String(jwtError),
+          });
           // JWT is invalid or expired - user needs to re-authenticate
           return null;
         }
 
         if (!decoded.userId) {
-          console.log("❌ JWT missing userId");
+          log.warn("JWT missing userId");
           return null;
         }
 
         // Now look up the session in database
-        console.log(`🔍 Looking up session for user ${decoded.userId} with token: ${tokenPreview}`);
+        log.debug("Looking up session", { userId: decoded.userId, tokenPreview });
         const session = await SessionRepository.findBySessionToken(capacitorToken);
 
         // Handle session not found - JWT is valid but session was deleted
         if (!session) {
-          console.log("⚠️ Session not found but JWT is valid - creating new session");
+          log.info("Session not found but JWT is valid - creating new session");
           // Create a new session for this valid JWT
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
@@ -76,16 +78,15 @@ export async function getAuthenticatedUser(
               deviceInfo: { recovered: true, recoveredAt: new Date().toISOString() },
               expiresAt,
             });
-            console.log("✅ Session recovered successfully");
+            log.info("Session recovered successfully");
           } catch (createError) {
             // Session might already exist (race condition) - that's fine
-            console.log(
-              "⚠️ Could not create session (may already exist):",
-              createError instanceof Error ? createError.message : createError,
-            );
+            log.warn("Could not create session (may already exist)", {
+              error: createError instanceof Error ? createError.message : String(createError),
+            });
           }
         } else if (!session.isActive) {
-          console.log(`⚠️ Session inactive but JWT valid - reactivating session ${session.id}`);
+          log.info("Session inactive but JWT valid - reactivating", { sessionId: session.id });
           // Reactivate the session since JWT is still valid
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
@@ -94,7 +95,7 @@ export async function getAuthenticatedUser(
             data: { isActive: true, expiresAt, lastAccessedAt: new Date() },
           });
         } else if (session.expiresAt && session.expiresAt < new Date()) {
-          console.log(`⚠️ Session expired but JWT valid - extending session ${session.id}`);
+          log.info("Session expired but JWT valid - extending", { sessionId: session.id });
           // Extend the expired session since JWT is still valid
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
@@ -103,7 +104,7 @@ export async function getAuthenticatedUser(
             data: { expiresAt, lastAccessedAt: new Date() },
           });
         } else {
-          console.log(`✅ Session found and active (id: ${session.id}, userId: ${session.userId})`);
+          log.debug("Session found and active", { sessionId: session.id, userId: session.userId });
         }
 
         // Fetch full user data from database
@@ -120,20 +121,23 @@ export async function getAuthenticatedUser(
         });
 
         if (user) {
-          console.log("✅ Capacitor user authenticated:", user.id);
+          log.debug("Capacitor user authenticated", { userId: user.id });
           return user;
         } else {
-          console.log("❌ User not found in database for userId:", decoded.userId);
+          log.warn("User not found in database", { userId: decoded.userId });
         }
       } catch (error) {
-        console.error("❌ Capacitor auth error:", error);
+        log.error(
+          "Capacitor auth error",
+          error instanceof Error ? error : { error: String(error) },
+        );
       }
     }
 
     // No valid authentication found - don't log, this is normal for public routes
     return null;
   } catch (error) {
-    console.error("Authentication error:", error);
+    log.error("Authentication error", error instanceof Error ? error : { error: String(error) });
     return null;
   }
 }

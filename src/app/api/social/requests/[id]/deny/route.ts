@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "social/requests/deny" });
 
 /**
  * POST /api/social/requests/[id]/deny
@@ -48,7 +51,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       pendingCount: remainingRequests,
     });
   } catch (error: unknown) {
-    console.error("Error denying friend request:", error);
+    log.error(
+      "Error denying friend request",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

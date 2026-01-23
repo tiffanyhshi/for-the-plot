@@ -12,6 +12,7 @@ import {
   CommentWithAuthor,
 } from "../repositories/progress-update.repository";
 import { BingoRepository } from "../repositories/bingo.repository";
+import { NotificationRepository } from "../repositories/notification.repository";
 
 // ============================================
 // Types
@@ -303,7 +304,7 @@ export class ProgressUpdateService {
     authorId: string,
     body: string,
   ): Promise<CommentWithAuthor> {
-    // Get the progress update for legacy link
+    // Get the progress update for legacy link and author info
     const update = await prisma.progressUpdate.findUnique({
       where: { id: progressUpdateId },
       select: { legacyFeedItemId: true, actorId: true },
@@ -312,6 +313,12 @@ export class ProgressUpdateService {
     if (!update) {
       throw new Error("Progress update not found");
     }
+
+    // Get author info for notification
+    const author = await prisma.user.findUnique({
+      where: { id: authorId },
+      select: { username: true, name: true },
+    });
 
     // Use transaction for double-write
     const result = await prisma.$transaction(async (tx) => {
@@ -354,6 +361,23 @@ export class ProgressUpdateService {
       return comment;
     });
 
+    // Create notification for the progress update author (if not commenting on their own post)
+    if (update.actorId !== authorId) {
+      await NotificationRepository.create({
+        userId: update.actorId,
+        type: "COMMENT_RECEIVED",
+        title: "New comment",
+        message: `@${author?.username || author?.name || "Someone"} commented on your progress`,
+        metadata: {
+          progressUpdateId,
+          commentId: result.id,
+          actorId: authorId,
+          actorUsername: author?.username,
+          commentPreview: body.substring(0, 100),
+        },
+      });
+    }
+
     return result;
   }
 
@@ -369,10 +393,10 @@ export class ProgressUpdateService {
     userId: string,
     type: ProgressUpdateReactionType = ProgressUpdateReactionType.CONGRATS,
   ): Promise<{ added: boolean; reactionCount: number }> {
-    // Get the progress update for legacy link
+    // Get the progress update for legacy link and actor
     const update = await prisma.progressUpdate.findUnique({
       where: { id: progressUpdateId },
-      select: { legacyFeedItemId: true },
+      select: { legacyFeedItemId: true, actorId: true },
     });
 
     if (!update) {
@@ -405,12 +429,25 @@ export class ProgressUpdateService {
         });
       });
 
+      // Delete the notification if it exists
+      if (update.actorId !== userId) {
+        await NotificationRepository.deleteByMetadata(update.actorId, "REACTION_RECEIVED", {
+          progressUpdateId,
+        });
+      }
+
       const count = await prisma.progressUpdateReaction.count({
         where: { progressUpdateId },
       });
 
       return { added: false, reactionCount: count };
     } else {
+      // Get user info for notification
+      const reactor = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { username: true, name: true },
+      });
+
       // Add reaction
       await prisma.$transaction(async (tx) => {
         const reaction = await tx.progressUpdateReaction.create({
@@ -437,6 +474,21 @@ export class ProgressUpdateService {
           });
         }
       });
+
+      // Create notification for the progress update author (if not reacting to their own post)
+      if (update.actorId !== userId) {
+        await NotificationRepository.create({
+          userId: update.actorId,
+          type: "REACTION_RECEIVED",
+          title: "Someone cheered you on!",
+          message: `@${reactor?.username || reactor?.name || "Someone"} sent congrats on your progress`,
+          metadata: {
+            progressUpdateId,
+            actorId: userId,
+            actorUsername: reactor?.username,
+          },
+        });
+      }
 
       const count = await prisma.progressUpdateReaction.count({
         where: { progressUpdateId },

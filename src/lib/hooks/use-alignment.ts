@@ -110,7 +110,6 @@ export function useSubmitAlignment() {
       queryClient.invalidateQueries({ queryKey: ["group"] });
     },
     onError: (error: Error) => {
-      console.error("❌ useSubmitAlignment: Mutation error:", error);
       toast.error(error.message);
     },
   });

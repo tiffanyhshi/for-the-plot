@@ -156,7 +156,6 @@ export function verifyAdjacentConstraint(colors: CellColor[]): boolean {
 
     for (const adjIndex of adjacent) {
       if (colors[adjIndex].bg === currentColor.bg) {
-        console.error(`Adjacent color conflict at indices ${index} and ${adjIndex}`);
         return false;
       }
     }

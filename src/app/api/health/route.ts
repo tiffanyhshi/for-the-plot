@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { StreakRepository } from "../../../lib/repositories/streak.repository";
+import { createRequestLogger } from "@/lib/services/logger.service";
+
+const log = createRequestLogger("/api/health", "GET");
 
 export async function GET() {
   try {
@@ -12,7 +15,7 @@ export async function GET() {
       database: "connected",
     });
   } catch (error) {
-    console.error("Health check failed:", error);
+    log.error("Health check failed", { error });
 
     return NextResponse.json(
       {

@@ -9,6 +9,7 @@ export interface Notification {
   readAt: string | null;
   metadata?: {
     feedItemId?: string;
+    progressUpdateId?: string;
     commentId?: string;
     actorId?: string;
     actorUsername?: string;

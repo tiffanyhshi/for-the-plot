@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "social/friends" });
 
 /**
  * GET /api/social/friends
@@ -129,7 +132,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ friends });
   } catch (error: unknown) {
-    console.error("Error fetching friends:", error);
+    log.error("Error fetching friends", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

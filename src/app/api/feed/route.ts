@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { FeedService } from "@/lib/services/feed.service";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 /**
  * GET /api/feed
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(feed);
   } catch (error: unknown) {
-    console.error("Error fetching feed:", error);
+    const log = createRequestLogger("/api/feed", "GET");
+    log.error("Error fetching feed", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

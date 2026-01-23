@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/auth-helpers";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * GET /api/bingo/public/[username]
@@ -96,7 +99,10 @@ export async function GET(
       bingoCard: bingoCard || null,
     });
   } catch (error: unknown) {
-    console.error("Error fetching public profile:", error);
+    log.error(
+      "Error fetching public profile",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { ProgressUpdateService } from "@/lib/services/progress-update.service";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.progressUpdate;
 
 /**
  * POST /api/v1/progress-updates/:id/reactions
@@ -18,7 +21,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
     return NextResponse.json(result);
   } catch (error: unknown) {
-    console.error("Error toggling reaction:", error);
+    log.error("Error toggling reaction", error instanceof Error ? error : { error: String(error) });
 
     if (error instanceof Error) {
       if (error.message === "Progress update not found") {

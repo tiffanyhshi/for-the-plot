@@ -3,6 +3,9 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { updateProfileSchema } from "@/lib/validations/social";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 /**
  * PATCH /api/v1/auth/profile
@@ -65,7 +68,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error updating profile:", error);
+    log.error("Error updating profile", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

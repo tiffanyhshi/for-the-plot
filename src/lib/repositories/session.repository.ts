@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/db";
 import { JsonValue } from "@prisma/client/runtime/library";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.session;
 
 export interface SessionData {
   userId: string;
@@ -52,12 +55,12 @@ export class SessionRepository {
     });
 
     if (!verifySession) {
-      console.error("❌ Session verification failed - session not found after creation!", {
+      log.error("Session verification failed - session not found after creation", {
         sessionId: session.id,
         userId: data.userId,
       });
     } else {
-      console.log("✅ Session verified in database:", {
+      log.debug("Session verified in database", {
         id: verifySession.id,
         isActive: verifySession.isActive,
         tokenMatch: verifySession.sessionToken === data.sessionToken,
@@ -100,47 +103,52 @@ export class SessionRepository {
           });
 
           if (similarSessions.length > 0) {
-            console.log(
-              `🔍 Session lookup: token ${tokenPreview} NOT FOUND but found ${similarSessions.length} similar:`,
-            );
-            similarSessions.forEach((s) => {
-              const tokenMatch = s.sessionToken === sessionToken;
-              console.log(
-                `   - User: ${s.user.email} (@${s.user.username}), active: ${s.isActive}, EXACT MATCH: ${tokenMatch}`,
-              );
-              if (!tokenMatch) {
-                console.log(
-                  `     Cookie token length: ${sessionToken.length}, DB token length: ${s.sessionToken.length}`,
-                );
-              }
+            log.debug("Session lookup: NOT FOUND but found similar sessions", {
+              tokenPreview,
+              similarCount: similarSessions.length,
+              similar: similarSessions.map((s) => ({
+                email: s.user.email,
+                username: s.user.username,
+                isActive: s.isActive,
+                exactMatch: s.sessionToken === sessionToken,
+                cookieTokenLength: sessionToken.length,
+                dbTokenLength: s.sessionToken.length,
+              })),
             });
           } else {
             // No similar sessions - check total count
             const sessionCount = await prisma.userSession.count();
-            console.log(
-              `🔍 Session lookup: token ${tokenPreview} NOT FOUND, no similar tokens (total sessions: ${sessionCount})`,
-            );
+            log.debug("Session lookup: NOT FOUND, no similar tokens", {
+              tokenPreview,
+              totalSessions: sessionCount,
+            });
           }
         } else {
-          console.log(
-            `🔍 Session lookup: found session ${session.id}, isActive: ${session.isActive}, userId: ${session.userId}`,
-          );
+          log.debug("Session lookup: found", {
+            sessionId: session.id,
+            isActive: session.isActive,
+            userId: session.userId,
+          });
         }
 
         if (session && session.isActive) {
           // Update last accessed time (don't await to avoid blocking auth)
           this.updateLastAccessed(session.id).catch((err) => {
-            console.error("Failed to update lastAccessedAt:", err);
+            log.error(
+              "Failed to update lastAccessedAt",
+              err instanceof Error ? err : { error: String(err) },
+            );
           });
         }
 
         return session;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        console.error(
-          `❌ Session lookup attempt ${attempt + 1} failed for token ${tokenPreview}:`,
-          lastError.message,
-        );
+        log.error("Session lookup attempt failed", {
+          attempt: attempt + 1,
+          tokenPreview,
+          error: lastError.message,
+        });
 
         // Only retry on connection-related errors
         if (attempt < maxRetries && this.isRetryableError(lastError)) {

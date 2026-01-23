@@ -44,13 +44,10 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
   const toggleReactionMutation = useToggleReaction();
   const fetchCommentsMutation = useFeedItemComments(item.id);
 
-  const isOwnItem = user?.id === item.actorId;
-
   const handleToggleCongrats = async () => {
     try {
       await toggleReactionMutation.mutateAsync(item.id);
-    } catch (error) {
-      console.error("Error toggling reaction:", error);
+    } catch {
       toast.error("Failed to react");
     }
   };
@@ -68,8 +65,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       setCommentBody("");
       setShowComposer(false);
       toast.success("Comment added!");
-    } catch (error) {
-      console.error("Error adding comment:", error);
+    } catch {
       toast.error("Failed to add comment");
     } finally {
       setIsSubmitting(false);
@@ -88,8 +84,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       const comments = await fetchCommentsMutation.mutateAsync();
       setAllComments(comments);
       setShowAllComments(true);
-    } catch (error) {
-      console.error("Error fetching comments:", error);
+    } catch {
       toast.error("Failed to load comments");
     }
   };

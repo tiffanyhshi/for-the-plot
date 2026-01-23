@@ -3,6 +3,9 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { updateCellSchema } from "@/lib/validations/bingo";
 import { ActivityService } from "@/lib/services/activity.service";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * PATCH /api/v1/bingo/cells/[cellId]
@@ -126,7 +129,10 @@ export async function PATCH(
       },
     });
   } catch (error: unknown) {
-    console.error("Error updating bingo cell:", error);
+    log.error(
+      "Error updating bingo cell",
+      error instanceof Error ? error : { error: String(error) },
+    );
 
     // Handle Prisma errors specifically
     if (error && typeof error === "object" && "code" in error) {

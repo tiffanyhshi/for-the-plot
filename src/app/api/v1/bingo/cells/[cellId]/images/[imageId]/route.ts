@@ -3,6 +3,9 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { r2Client, R2_BUCKET_NAME } from "@/lib/r2";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * DELETE /api/v1/bingo/cells/:cellId/images/:imageId
@@ -40,9 +43,12 @@ export async function DELETE(
             Key: image.objectKey,
           }),
         );
-        console.log(`Deleted R2 object: ${image.objectKey}`);
+        log.info("Deleted R2 object", { objectKey: image.objectKey });
       } catch (r2Error) {
-        console.error("Failed to delete from R2:", r2Error);
+        log.error(
+          "Failed to delete from R2",
+          r2Error instanceof Error ? r2Error : { error: String(r2Error) },
+        );
         // Continue with database deletion even if R2 delete fails
       }
     }
@@ -52,7 +58,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error("Error deleting cell image:", error);
+    log.error(
+      "Error deleting cell image",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

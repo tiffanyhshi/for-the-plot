@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { NotificationRepository } from "@/lib/repositories/notification.repository";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "social/requests/approve" });
 
 /**
  * POST /api/social/requests/[id]/approve
@@ -118,7 +121,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       pendingCount: remainingRequests,
     });
   } catch (error: unknown) {
-    console.error("Error approving friend request:", error);
+    log.error(
+      "Error approving friend request",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -35,8 +35,8 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
     try {
       await signOut("/bingo");
       setIsOpen(false);
-    } catch (error) {
-      console.error("Error signing out:", error);
+    } catch {
+      // Sign out error handled by service
     }
   };
 
@@ -50,7 +50,6 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
       await updateProfile({ username, name, image: imageUrl, isProfilePublic });
       toast.success("Profile updated!");
     } catch (error) {
-      console.error("Error updating profile:", error);
       throw error;
     }
   };

@@ -17,7 +17,6 @@ class PushNotificationService {
 
     // Only initialize on native platforms
     if (!Capacitor.isNativePlatform()) {
-      console.log("Push notifications not available on web platform");
       return false;
     }
 
@@ -36,36 +35,32 @@ class PushNotificationService {
         this.isInitialized = true;
         return true;
       } else {
-        console.log("Push notification permission denied");
         return false;
       }
-    } catch (error) {
-      console.error("Failed to initialize push notifications:", error);
+    } catch {
       return false;
     }
   }
 
   private setupListeners() {
     // Handle registration
-    PushNotifications.addListener("registration", (token) => {
-      console.log("Push registration success, token: " + token.value);
-      // Here you could send the token to your backend if needed
+    PushNotifications.addListener("registration", (_token) => {
+      // Token received - could send to backend if needed
     });
 
     // Handle registration errors
-    PushNotifications.addListener("registrationError", (error) => {
-      console.error("Error on registration: " + JSON.stringify(error));
+    PushNotifications.addListener("registrationError", (_error) => {
+      // Registration error occurred
     });
 
     // Handle push notifications received
-    PushNotifications.addListener("pushNotificationReceived", (notification) => {
-      console.log("Push received: " + JSON.stringify(notification));
+    PushNotifications.addListener("pushNotificationReceived", (_notification) => {
+      // Push notification received
     });
 
     // Handle notification tapped
-    PushNotifications.addListener("pushNotificationActionPerformed", (notification) => {
-      console.log("Push action performed: " + JSON.stringify(notification));
-      // Here you could navigate to the app or specific screen
+    PushNotifications.addListener("pushNotificationActionPerformed", (_notification) => {
+      // Push notification action performed - could navigate to specific screen
     });
   }
 
@@ -119,10 +114,8 @@ class PushNotificationService {
         ],
       });
 
-      console.log(`Daily reminder scheduled for ${config.time}`);
       return true;
-    } catch (error) {
-      console.error("Failed to schedule daily reminder:", error);
+    } catch {
       return false;
     }
   }
@@ -133,8 +126,8 @@ class PushNotificationService {
       await LocalNotifications.cancel({
         notifications: [{ id: 1 }],
       });
-    } catch (error) {
-      console.error("Failed to cancel daily reminder:", error);
+    } catch {
+      // Failed to cancel daily reminder
     }
   }
 
@@ -142,8 +135,7 @@ class PushNotificationService {
     try {
       const result = await LocalNotifications.getPending();
       return result.notifications;
-    } catch (error) {
-      console.error("Failed to get pending notifications:", error);
+    } catch {
       return [];
     }
   }

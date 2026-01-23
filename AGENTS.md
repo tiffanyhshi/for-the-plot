@@ -1,10 +1,173 @@
 # For The Plot - Agent/AI Development Guide
 
-This document provides patterns, conventions, and guidelines for AI agents working on this codebase.
+This document provides critical guidelines for AI agents working on this codebase.
+
+## ⚠️ Critical: Database Safety
+
+**PRODUCTION AND LOCAL DATABASE ARE THE SAME.**
+
+Before running ANY script or operation that:
+
+- Modifies data
+- Deletes data
+- Runs migrations
+- Backfills data
+
+**YOU MUST ASK THE USER FOR EXPLICIT PERMISSION FIRST.**
+
+Example:
+
+> "This script will delete all notifications older than 30 days. This will affect the production database. Should I proceed?"
+
+## Logging Guidelines
+
+### Always Use the Logger Service
+
+**NEVER use `console.log`, `console.error`, `console.warn`, or `console.info` directly.**
+
+Instead, use the structured logger from `@/lib/services/logger.service`:
+
+```typescript
+// In API routes
+import { createRequestLogger } from "@/lib/services/logger.service";
+
+const log = createRequestLogger("/api/your-route", "POST");
+log.info("Processing request", { userId, data });
+log.error("Failed to process", { error });
+
+// In services
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
+log.info("Creating bingo card", { userId });
+```
+
+### For Client-Side Code
+
+- Remove debug `console.log` statements entirely
+- For error handling, either:
+  - Show user-facing feedback via `toast.error()` from Sonner
+  - Use empty catch blocks for non-critical errors
+  - Keep the catch block minimal without logging
+
+The logger outputs structured JSON to stdout/stderr, which is captured by:
+
+- Vercel's log aggregation
+- Any container runtime (Docker, etc.)
+- Server process managers
+
+## Component Architecture
+
+### Componentize Everything
+
+- Break large components into smaller, focused pieces
+- Each component should do ONE thing well
+- Extract reusable logic into custom hooks
+- Keep components under ~200 lines when possible
+
+```typescript
+// ✅ Good: Focused components
+<FeedItemCard>
+  <FeedItemHeader />
+  <FeedItemContent />
+  <FeedItemActions />
+  <FeedItemComments />
+</FeedItemCard>
+
+// ❌ Bad: One giant component
+<FeedItemCard>
+  {/* 500 lines of JSX */}
+</FeedItemCard>
+```
+
+### Hook Extraction
+
+Extract related state and logic into custom hooks:
+
+```typescript
+// ✅ Good: Encapsulated logic
+function useFeedItem(feedItemId: string) {
+  const [showComments, setShowComments] = useState(false);
+  const mutation = useAddComment();
+  // ... related logic
+  return { showComments, addComment, ... };
+}
+
+// ❌ Bad: All state in component
+function FeedItemCard() {
+  const [showComments, setShowComments] = useState(false);
+  const [allComments, setAllComments] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // ... 20 more useState calls
+}
+```
+
+## Mobile-First Development
+
+### Prioritize Mobile UX Over Desktop
+
+This is primarily a mobile app. Always:
+
+1. **Design for mobile first**, then adapt for larger screens
+2. **Test on mobile devices** (iOS/Android simulators) before desktop
+3. **Touch targets**: Minimum 44x44px tap targets
+4. **Typography**: Use `text-base` (16px) minimum for inputs to prevent iOS zoom
+5. **Spacing**: Use larger padding/margins for touch interfaces
+
+```typescript
+// ✅ Good: Mobile-first responsive
+<button className="px-4 py-3 text-base sm:px-3 sm:py-2 sm:text-sm">
+
+// ❌ Bad: Desktop-first
+<button className="px-2 py-1 text-sm md:px-4 md:py-3 md:text-base">
+```
+
+### Mobile UX Patterns
+
+- Use bottom sheets instead of modals when appropriate
+- Implement pull-to-refresh where users expect it
+- Support swipe gestures for navigation
+- Avoid hover-only interactions
+
+## Capacitor Compatibility
+
+### Ensure Everything is Capacitor-Friendly
+
+This app runs as a native iOS app via Capacitor.
+
+**Always consider:**
+
+1. **No `window.location.reload()`** - Use React Query invalidation instead
+2. **Safe area insets** - Account for notches/home indicators
+3. **Native APIs** - Use Capacitor plugins, not web APIs for:
+   - Push notifications
+   - Camera/photos
+   - File system
+   - Haptics
+4. **Deep links** - Handle URL schemes properly
+5. **App lifecycle** - Handle background/foreground transitions
+
+```typescript
+// ✅ Good: Capacitor-aware
+import { Capacitor } from "@capacitor/core";
+
+if (Capacitor.isNativePlatform()) {
+  // Use native API
+} else {
+  // Use web fallback
+}
+
+// ❌ Bad: Web-only
+window.location.reload();
+```
+
+### Authentication
+
+- Support both web (NextAuth) and native (Capacitor) auth flows
+- Store tokens appropriately per platform
+- Handle session refresh without full page reloads
 
 ## Architecture Overview
-
-### Layered Architecture
 
 ```
 ┌─────────────────────────────────────┐
@@ -25,418 +188,29 @@ This document provides patterns, conventions, and guidelines for AI agents worki
 ### Key Principles
 
 1. **Separation of Concerns**
-   - API routes should be thin - just auth, validation, calling services
-   - Services contain business logic
-   - Repositories handle all database operations
+   - API routes: thin - just auth, validation, calling services
+   - Services: business logic
+   - Repositories: all database operations
    - No Prisma calls outside repositories
 
-2. **DRY (Don't Repeat Yourself)**
-   - Reusable logic goes in services
-   - Common patterns abstracted into utilities
-   - Shared types defined once
-
-3. **Type Safety**
+2. **Type Safety**
    - TypeScript everywhere
    - Zod for runtime validation
    - Proper interfaces for all data structures
 
-## Directory Structure
-
-```
-src/
-├── app/                      # Next.js 15 app router
-│   ├── api/                  # API routes (thin layer)
-│   └── [pages]/              # Page components
-├── components/               # React components
-│   ├── bingo/               # Bingo-specific components
-│   ├── feed/                # Social feed components
-│   └── ui/                  # Reusable UI primitives
-├── lib/
-│   ├── repositories/        # Data access layer (Prisma)
-│   ├── services/            # Business logic
-│   ├── hooks/               # React Query hooks
-│   ├── validations/         # Zod schemas
-│   └── types/               # TypeScript interfaces
-```
-
-## Code Patterns
-
-### 1. API Routes (Thin Layer)
-
-```typescript
-// ✅ GOOD: Thin, delegates to service
-export async function POST(request: NextRequest) {
-  try {
-    const { user, error } = await requireAuth(request);
-    if (error) return error;
-
-    const body = await request.json();
-    const validation = createCommentSchema.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-    }
-
-    const result = await FeedService.addComment(
-      user.id,
-      validation.data
-    );
-
-    return NextResponse.json(result);
-  } catch (error) {
-    return handleApiError(error);
-  }
-}
-
-// ❌ BAD: Business logic in route
-export async function POST(request: NextRequest) {
-  // ... auth ...
-  const feedItem = await prisma.feedItem.findUnique(...);
-  const friendship = await prisma.friendship.findFirst(...);
-  // ... lots of logic ...
-}
-```
-
-### 2. Services (Business Logic)
-
-```typescript
-// ✅ GOOD: Clear business logic
-export class FeedService {
-  static async addComment(userId: string, data: CreateCommentInput): Promise<CommentOutput> {
-    // Verify access
-    const actorId = await this.verifyFeedItemAccess(data.feedItemId, userId);
-
-    // Create comment
-    const comment = await FeedRepository.createComment({
-      ...data,
-      authorId: userId,
-    });
-
-    // Send notification
-    if (actorId !== userId) {
-      await NotificationService.notifyComment(actorId, comment);
-    }
-
-    return this.formatComment(comment);
-  }
-}
-```
-
-### 3. Repositories (Data Access)
-
-```typescript
-// ✅ GOOD: Pure data operations
-export class FeedRepository {
-  static async createComment(
-    data: CreateCommentData
-  ): Promise<CommentWithAuthor> {
-    return prisma.feedComment.create({
-      data,
-      include: { author: { select: authorSelect } },
-    });
-  }
-
-  static async getFeedItems(
-    actorIds: string[],
-    cursor?: string,
-    limit = 25
-  ) {
-    return prisma.feedItem.findMany({
-      where: { actorId: { in: actorIds } },
-      // ... query details ...
-    });
-  }
-}
-
-// ❌ BAD: Business logic in repository
-export class FeedRepository {
-  static async createComment(data: CreateCommentData) {
-    // Check if users are friends (business logic - belongs in service!)
-    const friendship = await prisma.friendship.findFirst(...);
-    if (!friendship) throw new Error("Not friends");
-
-    return prisma.feedComment.create({ data });
-  }
-}
-```
-
-### 4. Validation with Zod
-
-```typescript
-// Define schema
-export const createCommentSchema = z.object({
-  feedItemId: z.string().cuid(),
-  body: z.string().min(1).max(500),
-});
-
-export type CreateCommentInput = z.infer<typeof createCommentSchema>;
-
-// Use in API route
-const validation = createCommentSchema.safeParse(body);
-if (!validation.success) {
-  return NextResponse.json(
-    { error: "Invalid data", details: validation.error.issues },
-    { status: 400 },
-  );
-}
-
-const result = await FeedService.addComment(user.id, validation.data);
-```
-
-### 5. Type Definitions
-
-```typescript
-// ✅ GOOD: Clear, reusable types
-export interface CommentWithAuthor {
-  id: string;
-  feedItemId: string;
-  authorId: string;
-  body: string;
-  createdAt: Date;
-  author: {
-    id: string;
-    username: string | null;
-    name: string | null;
-    image: string | null;
-  };
-}
-
-// Input/Output types separate
-export interface CreateCommentInput {
-  feedItemId: string;
-  body: string;
-}
-
-export interface CommentOutput {
-  id: string;
-  feedItemId: string;
-  authorId: string;
-  author: AuthorProfile;
-  body: string;
-  createdAt: string; // ISO string for API
-}
-```
-
-### 6. Error Handling
-
-```typescript
-// Service layer throws typed errors
-export class ServiceError extends Error {
-  constructor(
-    message: string,
-    public code: "NOT_FOUND" | "UNAUTHORIZED" | "VALIDATION_ERROR" | "INTERNAL_ERROR",
-    public statusCode: number,
-  ) {
-    super(message);
-  }
-}
-
-// API route handles errors consistently
-function handleApiError(error: unknown): Response {
-  if (error instanceof ServiceError) {
-    return NextResponse.json({ error: error.message }, { status: error.statusCode });
-  }
-
-  console.error("Unexpected error:", error);
-  return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-}
-```
-
-## React Patterns
-
-### 1. Custom Hooks
-
-```typescript
-// ✅ GOOD: Encapsulates related logic
-export function useFeedItem(feedItemId: string) {
-  const [showComments, setShowComments] = useState(false);
-  const [allComments, setAllComments] = useState<Comment[]>([]);
-
-  const fetchComments = useMutation({
-    mutationFn: () => fetchAllComments(feedItemId),
-    onSuccess: (data) => {
-      setAllComments(data);
-      setShowComments(true);
-    },
-  });
-
-  return {
-    showComments,
-    allComments,
-    loadAllComments: fetchComments.mutate,
-    isLoading: fetchComments.isPending,
-  };
-}
-```
-
-### 2. Component Composition
-
-```typescript
-// ✅ GOOD: Small, focused components
-export function FeedItemCard({ item }: { item: FeedItem }) {
-  return (
-    <Card>
-      <FeedItemHeader actor={item.actor} createdAt={item.createdAt} />
-      <FeedItemContent summary={item.summary} metadata={item.metadata} />
-      <FeedItemActions item={item} />
-      <FeedItemComments item={item} />
-    </Card>
-  );
-}
-
-// ❌ BAD: One giant component
-export function FeedItemCard({ item }: { item: FeedItem }) {
-  // 500 lines of code...
-}
-```
-
-## Database Patterns
-
-### 1. Prisma Best Practices
-
-```typescript
-// ✅ GOOD: Select only needed fields
-const user = await prisma.user.findUnique({
-  where: { id },
-  select: {
-    id: true,
-    username: true,
-    image: true,
-  },
-});
-
-// ❌ BAD: Fetches everything
-const user = await prisma.user.findUnique({ where: { id } });
-
-// ✅ GOOD: Use transactions for related operations
-await prisma.$transaction([
-  prisma.feedComment.create({ data: commentData }),
-  prisma.notification.create({ data: notificationData }),
-]);
-```
-
-## Testing Patterns
-
-### 1. Test Scripts
-
-Place test scripts in `scripts/` directory:
-
-- `test-notifications.ts` - Generate fake data for testing
-- `backfill-*.ts` - Data migration scripts
-- `clear-*.ts` - Cleanup scripts
-
-### 2. Running Tests
-
-```bash
-# Run a test script
-pnpm tsx scripts/test-notifications.ts
-
-# Database push (dev only)
-npx prisma db push
-
-# Generate Prisma client
-npx prisma generate
-```
-
-## Common Tasks
-
-### Adding a New Feature
-
-1. **Define Types** (`src/lib/types/`)
-
-   ```typescript
-   export interface NewFeature {
-     id: string;
-     // ... fields
-   }
-   ```
-
-2. **Create Zod Schema** (`src/lib/validations/`)
-
-   ```typescript
-   export const createFeatureSchema = z.object({
-     // ... validation rules
-   });
-   ```
-
-3. **Add Repository Methods** (`src/lib/repositories/`)
-
-   ```typescript
-   export class FeatureRepository {
-     static async create(data: CreateFeatureData) {
-       return prisma.feature.create({ data });
-     }
-   }
-   ```
-
-4. **Create Service** (`src/lib/services/`)
-
-   ```typescript
-   export class FeatureService {
-     static async createFeature(userId: string, data: CreateFeatureInput) {
-       // Business logic
-       return FeatureRepository.create(data);
-     }
-   }
-   ```
-
-5. **Add API Route** (`src/app/api/features/route.ts`)
-
-   ```typescript
-   export async function POST(request: NextRequest) {
-     const { user, error } = await requireAuth(request);
-     // ... validation, call service
-   }
-   ```
-
-6. **Create React Hook** (`src/lib/hooks/`)
-
-   ```typescript
-   export function useFeature() {
-     return useMutation({
-       mutationFn: (data) => fetch("/api/features", {...}),
-     });
-   }
-   ```
-
-7. **Build UI Component** (`src/components/`)
-   ```typescript
-   export function FeatureComponent() {
-     const mutation = useFeature();
-     // ... UI
-   }
-   ```
-
 ## Code Style
 
 - **Naming**: camelCase for functions/variables, PascalCase for components/classes
-- **File names**: kebab-case for files (e.g., `feed-item-card.tsx`)
+- **File names**: kebab-case (e.g., `feed-item-card.tsx`)
 - **Lowercase**: All user-facing text is lowercase (except proper nouns)
-- **Formatting**: Use Prettier (configured in project)
 - **Imports**: Group by external, internal, relative
 
-## Performance
+## Summary Checklist
 
-- Use React Query for caching
-- Implement pagination/infinite scroll for lists
-- Select only needed fields in Prisma queries
-- Index frequently queried database columns
-- Lazy load components when appropriate
+Before any change:
 
-## Security
-
-- Always use `requireAuth` in API routes
-- Validate all inputs with Zod
-- Check permissions in service layer
-- Never trust client-side data
-- Use Prisma parameterized queries (prevents SQL injection)
-
-## Debugging
-
-- Use repository pattern to make testing easier
-- Add logging in services (not routes)
-- Use TypeScript strict mode
-- Check linter errors before committing
-
----
-
-**Remember**: When in doubt, favor separation of concerns and explicit code over clever abstractions.
+- [ ] Is it mobile-first?
+- [ ] Is it Capacitor-compatible?
+- [ ] Am I using the logger (not console)?
+- [ ] Is the component small and focused?
+- [ ] Will this modify production data? (ASK FIRST!)

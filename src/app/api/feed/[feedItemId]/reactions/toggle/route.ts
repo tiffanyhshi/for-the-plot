@@ -4,6 +4,7 @@ import { FeedRepository, NotificationRepository } from "@/lib/repositories";
 import { FeedService } from "@/lib/services/feed.service";
 import { ReactionType } from "@prisma/client";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 /**
  * POST /api/feed/:feedItemId/reactions/toggle
@@ -82,7 +83,8 @@ export async function POST(
     const status =
       message === "Feed item not found" ? 404 : message === "Not authorized" ? 403 : 500;
 
-    console.error("Error toggling reaction:", error);
+    const log = createRequestLogger("/api/feed/[feedItemId]/reactions/toggle", "POST");
+    log.error("Error toggling reaction", { error });
     return NextResponse.json({ error: message }, { status });
   }
 }

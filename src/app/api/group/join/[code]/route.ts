@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth-helpers";
 import { GroupRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const baseUrl = process.env.NEXTAUTH_URL || request.nextUrl.origin;
@@ -33,7 +34,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Redirect to dashboard with success
     return NextResponse.redirect(`${baseUrl}?joined=${group.name}`);
   } catch (error: unknown) {
-    console.error("Error auto-joining group:", error);
+    const log = createRequestLogger("/api/group/join/[code]", "GET");
+    log.error("Error auto-joining group", { error });
     return NextResponse.redirect(`${baseUrl}?error=join-failed`);
   }
 }

@@ -16,8 +16,7 @@ export function FriendSuggestionsList() {
       await sendRequestMutation.mutateAsync(username);
       setSentRequests((prev) => new Set(prev).add(userId));
       toast.success(`Friend request sent to @${username}`);
-    } catch (error) {
-      console.error("Error sending friend request:", error);
+    } catch {
       toast.error("Failed to send friend request");
     }
   };

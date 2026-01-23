@@ -70,8 +70,7 @@ export default function PublicBingoPage() {
         const data = await response.json();
         setProfile(data);
         setCanView(data.canView);
-      } catch (err) {
-        console.error("Error fetching profile:", err);
+      } catch {
         setError("Failed to load profile");
       } finally {
         setIsLoading(false);
@@ -103,8 +102,7 @@ export default function PublicBingoPage() {
       }
 
       toast.success("Friend request sent!");
-    } catch (error) {
-      console.error("Error sending friend request:", error);
+    } catch {
       toast.error("Failed to send friend request");
     }
   };

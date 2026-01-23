@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function GET() {
   try {
@@ -34,7 +35,8 @@ export async function GET() {
       yPositiveLabel: dailyAxes.yPositiveLabel,
     });
   } catch (error) {
-    console.error("Error fetching daily axes:", error);
+    const log = createRequestLogger("/api/alignment/axes", "GET");
+    log.error("Error fetching daily axes", { error });
     return NextResponse.json({ error: "Failed to fetch daily axes" }, { status: 500 });
   }
 }

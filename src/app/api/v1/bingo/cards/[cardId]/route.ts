@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { updateCardSchema } from "@/lib/validations/bingo";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * PATCH /api/v1/bingo/cards/[cardId]
@@ -48,7 +51,10 @@ export async function PATCH(
       },
     });
   } catch (error: unknown) {
-    console.error("Error updating bingo card:", error);
+    log.error(
+      "Error updating bingo card",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

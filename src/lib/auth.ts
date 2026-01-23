@@ -3,6 +3,9 @@ import GoogleProvider from "next-auth/providers/google";
 import AppleProvider from "next-auth/providers/apple";
 import { prisma } from "./db";
 import { uploadProfileImageToR2 } from "./auth-utils";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -59,7 +62,10 @@ export const authOptions: NextAuthOptions = {
           }
           return true;
         } catch (error) {
-          console.error("Database error during sign in:", error);
+          log.error(
+            "Database error during sign in",
+            error instanceof Error ? error : { error: String(error) },
+          );
           return true; // Allow sign in even if DB fails
         }
       }
@@ -89,7 +95,10 @@ export const authOptions: NextAuthOptions = {
             session.user.isProfilePublic = dbUser.isProfilePublic;
           }
         } catch (error) {
-          console.error("Database error during session:", error);
+          log.error(
+            "Database error during session",
+            error instanceof Error ? error : { error: String(error) },
+          );
         }
       }
       return session;

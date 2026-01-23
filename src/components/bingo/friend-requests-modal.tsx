@@ -24,8 +24,7 @@ export function FriendRequestsModal({ isOpen, onClose }: FriendRequestsModalProp
     try {
       await approveMutation.mutateAsync(requestId);
       toast.success(`You're now friends with @${username}!`);
-    } catch (error) {
-      console.error("Error approving request:", error);
+    } catch {
       toast.error("Failed to approve request");
     }
   };
@@ -34,8 +33,7 @@ export function FriendRequestsModal({ isOpen, onClose }: FriendRequestsModalProp
     try {
       await denyMutation.mutateAsync(requestId);
       toast.success("Request denied");
-    } catch (error) {
-      console.error("Error denying request:", error);
+    } catch {
       toast.error("Failed to deny request");
     }
   };

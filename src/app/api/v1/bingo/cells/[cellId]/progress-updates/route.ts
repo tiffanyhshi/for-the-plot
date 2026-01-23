@@ -5,6 +5,9 @@ import { ProgressUpdateService } from "@/lib/services/progress-update.service";
 import { createProgressUpdateSchema } from "@/lib/validations/progress-update";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
 import { ZodError } from "zod";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.progressUpdate;
 
 /**
  * POST /api/v1/bingo/cells/:cellId/progress-updates
@@ -51,7 +54,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
 
     return NextResponse.json({ progressUpdate }, { status: 201 });
   } catch (error: unknown) {
-    console.error("Error creating progress update:", error);
+    log.error(
+      "Error creating progress update",
+      error instanceof Error ? error : { error: String(error) },
+    );
 
     if (error instanceof ZodError) {
       return NextResponse.json({ error: "Invalid input", details: error.issues }, { status: 400 });
@@ -100,7 +106,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cel
       hasMore,
     });
   } catch (error: unknown) {
-    console.error("Error fetching progress updates:", error);
+    log.error(
+      "Error fetching progress updates",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

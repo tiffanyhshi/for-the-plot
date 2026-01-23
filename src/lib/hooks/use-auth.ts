@@ -47,8 +47,7 @@ export const useAuth = (): UseAuthReturn => {
         }
 
         setIsLoading(false);
-      } catch (error) {
-        console.error("Auth initialization error:", error);
+      } catch {
         setCapacitorUser(null);
         setIsLoading(false);
       }
@@ -120,7 +119,6 @@ export const useAuth = (): UseAuthReturn => {
         window.location.href = redirectUrl;
       }
     } catch (err) {
-      console.error("❌ useAuth: Sign out error:", err);
       setError(err instanceof Error ? err.message : "Sign out failed");
     } finally {
       setIsLoading(false);
@@ -160,7 +158,6 @@ export const useAuth = (): UseAuthReturn => {
         await updateSession();
       }
     } catch (err) {
-      console.error("❌ useAuth: Update profile error:", err);
       throw err;
     }
   };

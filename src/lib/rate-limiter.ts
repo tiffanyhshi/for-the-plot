@@ -3,6 +3,10 @@
  * For production, consider using Redis or Upstash
  */
 
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ module: "rate-limiter" });
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -46,9 +50,12 @@ class RateLimiter {
 
     // If limit exceeded - LOG IT
     if (entry.count >= limit) {
-      console.warn(
-        `[RATE LIMIT] Blocked: ${key}, count: ${entry.count}/${limit}, resets in ${Math.ceil((entry.resetAt - now) / 1000)}s`,
-      );
+      log.warn("Rate limit blocked", {
+        key,
+        count: entry.count,
+        limit,
+        resetsInSeconds: Math.ceil((entry.resetAt - now) / 1000),
+      });
       return { allowed: false, remaining: 0, resetAt: entry.resetAt };
     }
 
@@ -59,9 +66,12 @@ class RateLimiter {
     // Log if getting close to limit (80% threshold)
     const percentUsed = (entry.count / limit) * 100;
     if (percentUsed >= 80) {
-      console.info(
-        `[RATE LIMIT] Warning: ${key} at ${percentUsed.toFixed(0)}% (${entry.count}/${limit})`,
-      );
+      log.info("Rate limit warning - approaching limit", {
+        key,
+        percentUsed: Math.round(percentUsed),
+        count: entry.count,
+        limit,
+      });
     }
 
     return { allowed: true, remaining: limit - entry.count, resetAt: entry.resetAt };

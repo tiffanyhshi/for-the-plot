@@ -41,8 +41,8 @@ export function SignInModal({
         }
       }
       // Error handling is managed by the useAuth hook
-    } catch (err) {
-      console.error("Sign in failed:", err);
+    } catch {
+      // Error handling managed by useAuth hook
     } finally {
       setIsSigningIn(false);
       setSigningInProvider(null);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { FeedService } from "@/lib/services/feed.service";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 /**
  * GET /api/feed/:feedItemId/comments/all
@@ -31,7 +32,8 @@ export async function GET(
           ? 403
           : 500;
 
-    console.error("Error fetching comments:", error);
+    const log = createRequestLogger("/api/feed/[feedItemId]/comments/all", "GET");
+    log.error("Error fetching comments", { error });
     return NextResponse.json({ error: message }, { status });
   }
 }

@@ -83,8 +83,7 @@ export function CellDetailModal({
         const message = error instanceof Error ? error.message : "failed to save";
         toast.error(message);
       }
-    } catch (error) {
-      console.error("Error saving cell:", error);
+    } catch {
       toast.error("Failed to save");
     } finally {
       setIsSaving(false);

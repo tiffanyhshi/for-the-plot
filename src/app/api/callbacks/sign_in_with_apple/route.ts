@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createRequestLogger } from "@/lib/services/logger.service";
+
+const log = createRequestLogger("/api/callbacks/sign_in_with_apple", "CALLBACK");
 
 export async function GET(request: NextRequest) {
   try {
-    console.log("Apple Sign-In callback received (GET):", {
+    log.info("Apple Sign-In callback received (GET)", {
       url: request.url,
       searchParams: Object.fromEntries(request.nextUrl.searchParams),
-      headers: Object.fromEntries(request.headers),
     });
 
     return NextResponse.json(
@@ -16,7 +18,7 @@ export async function GET(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error("Apple Sign-In callback error (GET):", error);
+    log.error("Apple Sign-In callback error (GET)", { error });
     return NextResponse.json(
       {
         success: false,
@@ -30,10 +32,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text();
-    console.log("Apple Sign-In callback received (POST):", {
+    log.info("Apple Sign-In callback received (POST)", {
       url: request.url,
-      body: body,
-      headers: Object.fromEntries(request.headers),
+      bodyLength: body.length,
     });
 
     return NextResponse.json(
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error("Apple Sign-In callback error (POST):", error);
+    log.error("Apple Sign-In callback error (POST)", { error });
     return NextResponse.json(
       {
         success: false,

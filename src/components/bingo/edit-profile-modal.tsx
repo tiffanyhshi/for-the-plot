@@ -106,8 +106,7 @@ export function EditProfileModal({
       const compressedDataUrl = await compressImage(file);
       setImagePreview(compressedDataUrl);
       setImageData(compressedDataUrl);
-    } catch (error) {
-      console.error("Error processing image:", error);
+    } catch {
       toast.error("Failed to process image");
     }
   };

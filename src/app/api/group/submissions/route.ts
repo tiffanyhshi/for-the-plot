@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { GroupRepository, AlignmentRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,7 +44,8 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error: unknown) {
-    console.error("Error fetching group submissions:", error);
+    const log = createRequestLogger("/api/group/submissions", "GET");
+    log.error("Error fetching group submissions", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

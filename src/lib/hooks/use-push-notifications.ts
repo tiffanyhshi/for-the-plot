@@ -34,8 +34,7 @@ export const usePushNotifications = () => {
           await pushNotificationService.scheduleDailyReminder(config);
         }
       }
-    } catch (error) {
-      console.error("Failed to initialize notifications:", error);
+    } catch {
       setIsInitialized(false);
       setHasPermission(false);
     } finally {

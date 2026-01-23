@@ -81,8 +81,8 @@ export function useAppOpenTracking() {
         const data = await response.json();
         stateRef.current.appOpenId = data.appOpen.id;
       }
-    } catch (error) {
-      console.error("Failed to record app open:", error);
+    } catch {
+      // Failed to record app open - silently handled
     }
   }, [session?.user?.id]);
 
@@ -103,8 +103,8 @@ export function useAppOpenTracking() {
       if (status === "CLOSED") {
         stateRef.current.appOpenId = null;
       }
-    } catch (error) {
-      console.error("Failed to update app status:", error);
+    } catch {
+      // Failed to update app status - silently handled
     }
   }, []);
 
@@ -141,13 +141,16 @@ export function useAppOpenTracking() {
     window.addEventListener("beforeunload", handleBeforeUnload);
     window.addEventListener("pagehide", handlePageHide);
 
+    // Capture stateRef.current for cleanup
+    const currentStateRef = stateRef.current;
+
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("pagehide", handlePageHide);
 
       // Clean up on unmount
-      if (stateRef.current.appOpenId) {
+      if (currentStateRef.appOpenId) {
         updateAppStatus("CLOSED");
       }
     };

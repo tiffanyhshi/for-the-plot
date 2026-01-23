@@ -3,6 +3,9 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { ProgressUpdateService } from "@/lib/services/progress-update.service";
 import { addCommentSchema } from "@/lib/validations/progress-update";
 import { ZodError } from "zod";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.progressUpdate;
 
 /**
  * POST /api/v1/progress-updates/:id/comments
@@ -29,7 +32,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
     return NextResponse.json({ comment }, { status: 201 });
   } catch (error: unknown) {
-    console.error("Error adding comment:", error);
+    log.error("Error adding comment", error instanceof Error ? error : { error: String(error) });
 
     if (error instanceof ZodError) {
       return NextResponse.json({ error: "Invalid input", details: error.issues }, { status: 400 });
@@ -62,7 +65,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
     return NextResponse.json({ comments });
   } catch (error: unknown) {
-    console.error("Error fetching comments:", error);
+    log.error("Error fetching comments", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

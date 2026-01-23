@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.feed;
 
 /**
  * POST /api/v1/feed/[feedItemId]/toggle-privacy
@@ -39,7 +42,7 @@ export async function POST(
 
     return NextResponse.json({ isPublic: updated.isPublic });
   } catch (error) {
-    console.error("[Toggle Privacy] Error:", error);
+    log.error("Error toggling privacy", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

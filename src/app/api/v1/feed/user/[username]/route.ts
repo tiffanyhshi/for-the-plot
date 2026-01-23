@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/auth-helpers";
 import { Prisma } from "@prisma/client";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.feed;
 
 /**
  * GET /api/v1/feed/user/[username]
@@ -129,7 +132,10 @@ export async function GET(
       hasMore: !!nextCursor,
     });
   } catch (error) {
-    console.error("[Feed User GET] Error:", error);
+    log.error(
+      "Error fetching user feed",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to fetch user feed" }, { status: 500 });
   }
 }

@@ -30,13 +30,19 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
 
     // Navigate based on notification type
     if (
-      (notification.type === "COMMENT_RECEIVED" ||
-        notification.type === "REACTION_RECEIVED" ||
-        notification.type === "MENTION") &&
-      notification.metadata?.feedItemId
+      notification.type === "COMMENT_RECEIVED" ||
+      notification.type === "REACTION_RECEIVED" ||
+      notification.type === "MENTION"
     ) {
-      onClose();
-      router.push(`/feed#${notification.metadata.feedItemId}`);
+      // Prefer progressUpdateId over feedItemId for newer notifications
+      if (notification.metadata?.progressUpdateId) {
+        onClose();
+        router.push(`/feed#progress-${notification.metadata.progressUpdateId}`);
+      } else if (notification.metadata?.feedItemId) {
+        // Legacy fallback
+        onClose();
+        router.push(`/feed#${notification.metadata.feedItemId}`);
+      }
     } else if (notification.type === "FRIEND_ACCEPTED" && notification.metadata?.friendUsername) {
       onClose();
       router.push(`/bingo/${notification.metadata.friendUsername}`);

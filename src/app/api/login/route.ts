@@ -5,6 +5,9 @@ import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { SessionRepository } from "@/lib/repositories";
 import { uploadProfileImageToR2 } from "@/lib/auth-utils";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -41,7 +44,7 @@ export async function POST(request: NextRequest) {
           });
           payload = ticket.getPayload();
         } catch (webError) {
-          console.error("[Auth] Google token verification failed:", {
+          log.error("Google token verification failed", {
             provider: "google",
             iosError: iosError instanceof Error ? iosError.message : "Unknown",
             webError: webError instanceof Error ? webError.message : "Unknown",
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (!payload || !payload.email) {
-        console.error("[Auth] Google token missing email");
+        log.error("Google token missing email");
         return NextResponse.json({ error: "Invalid Google token payload" }, { status: 401 });
       }
 
@@ -82,7 +85,7 @@ export async function POST(request: NextRequest) {
         }
 
         if (!applePayload || !applePayload.email) {
-          console.error("[Auth] Apple token missing email");
+          log.error("Apple token missing email");
           return NextResponse.json({ error: "Invalid Apple token" }, { status: 401 });
         }
 
@@ -94,7 +97,7 @@ export async function POST(request: NextRequest) {
         }
         picture = null; // Apple doesn't provide profile pictures
       } catch (error) {
-        console.error("[Auth] Apple token verification failed:", {
+        log.error("Apple token verification failed", {
           provider: "apple",
           error: error instanceof Error ? error.message : "Unknown",
         });
@@ -211,14 +214,17 @@ export async function POST(request: NextRequest) {
         ipAddress,
         expiresAt,
       });
-      console.log(`✅ Session created successfully:`, {
+      log.info("Session created successfully", {
         sessionId: createdSession.id,
         userId: createdSession.userId,
         tokenPreview: sessionToken.substring(0, 30) + "...",
-        expiresAt: createdSession.expiresAt,
+        expiresAt: createdSession.expiresAt?.toISOString(),
       });
     } catch (sessionError) {
-      console.error("❌ Failed to create session in database:", sessionError);
+      log.error(
+        "Failed to create session in database",
+        sessionError instanceof Error ? sessionError : { error: String(sessionError) },
+      );
       // Don't fail the login - the user can still use the JWT
       // But this is a warning sign that something is wrong
     }
@@ -249,10 +255,11 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("[Auth] Login error:", {
-      error: error instanceof Error ? error.message : "Unknown",
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+    log.error(
+      "Login error",
+      { error: error instanceof Error ? error.message : "Unknown" },
+      error instanceof Error ? error : undefined,
+    );
     return NextResponse.json({ error: "Authentication failed" }, { status: 500 });
   }
 }

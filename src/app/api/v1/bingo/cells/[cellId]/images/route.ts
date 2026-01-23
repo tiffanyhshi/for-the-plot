@@ -5,6 +5,9 @@ import { createCellImageSchema } from "@/lib/validations/bingo";
 import { ActivityService } from "@/lib/services/activity.service";
 import { ProgressUpdateService } from "@/lib/services/progress-update.service";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * POST /api/v1/bingo/cells/:cellId/images
@@ -72,7 +75,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ce
 
     return NextResponse.json({ image: cellImage, progressUpdate }, { status: 201 });
   } catch (error: unknown) {
-    console.error("Error creating cell image:", error);
+    log.error(
+      "Error creating cell image",
+      error instanceof Error ? error : { error: String(error) },
+    );
 
     if (error instanceof Error && error.name === "ZodError") {
       return NextResponse.json({ error: "Invalid input", details: error }, { status: 400 });
@@ -120,7 +126,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cel
 
     return NextResponse.json({ images });
   } catch (error: unknown) {
-    console.error("Error fetching cell images:", error);
+    log.error(
+      "Error fetching cell images",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

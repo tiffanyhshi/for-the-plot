@@ -114,8 +114,7 @@ export function ProgressUpdateComposer({
       setMarkAsComplete(false);
       onSuccess?.();
       onClose();
-    } catch (error) {
-      console.error("Error creating progress update:", error);
+    } catch {
       toast.error("Failed to post update. Please try again.");
     } finally {
       setIsSubmitting(false);

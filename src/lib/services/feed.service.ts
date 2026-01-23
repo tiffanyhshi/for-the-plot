@@ -114,7 +114,7 @@ export class FeedService {
    */
   static formatProgressUpdatesAsFeedItems(
     updates: ProgressUpdateOutput[],
-    viewerId: string,
+    _viewerId: string,
   ): FormattedFeedItem[] {
     return updates.map((update) => ({
       id: update.id,

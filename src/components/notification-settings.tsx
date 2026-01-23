@@ -32,8 +32,7 @@ export function NotificationSettings() {
       await testNotification();
       // Show a brief confirmation (you could add a toast here)
       setTimeout(() => setIsTestingNotification(false), 2000);
-    } catch (error) {
-      console.error("Failed to send test notification:", error);
+    } catch {
       setIsTestingNotification(false);
     }
   };

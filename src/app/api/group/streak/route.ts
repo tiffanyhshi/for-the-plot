@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { GroupRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("Error fetching group streak:", error);
+    const log = createRequestLogger("/api/group/streak", "GET");
+    log.error("Error fetching group streak", { error });
     return NextResponse.json({ error: "Failed to fetch group streak" }, { status: 500 });
   }
 }

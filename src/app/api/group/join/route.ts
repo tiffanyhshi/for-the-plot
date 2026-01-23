@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { GroupRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,7 +35,8 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error joining group:", error);
+    const log = createRequestLogger("/api/group/join", "POST");
+    log.error("Error joining group", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
