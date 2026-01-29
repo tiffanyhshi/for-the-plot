@@ -17,20 +17,24 @@ export interface AuthenticatedUser {
   image: string | null;
 }
 
-export async function getAuthenticatedUser(
-  request: NextRequest,
-): Promise<AuthenticatedUser | null> {
+export type AuthResult =
+  | { user: AuthenticatedUser; userNotFound?: never }
+  | { user: null; userNotFound?: boolean };
+
+export async function getAuthenticatedUser(request: NextRequest): Promise<AuthResult> {
   try {
     // Try NextAuth session first (for web)
     const session = await getServerSession(authOptions);
     if (session?.user?.email) {
       return {
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.name,
-        username: session.user.username,
-        color: session.user.color,
-        image: session.user.image,
+        user: {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name,
+          username: session.user.username,
+          color: session.user.color,
+          image: session.user.image,
+        },
       };
     }
 
@@ -51,20 +55,20 @@ export async function getAuthenticatedUser(
             error: jwtError instanceof Error ? jwtError.message : String(jwtError),
           });
           // JWT is invalid or expired - user needs to re-authenticate
-          return null;
+          return { user: null };
         }
 
         if (!decoded.userId) {
           log.warn("JWT missing userId");
-          return null;
+          return { user: null };
         }
 
         // Now look up the session in database
         log.debug("Looking up session", { userId: decoded.userId, tokenPreview });
-        const session = await SessionRepository.findBySessionToken(capacitorToken);
+        const dbSession = await SessionRepository.findBySessionToken(capacitorToken);
 
         // Handle session not found - JWT is valid but session was deleted
-        if (!session) {
+        if (!dbSession) {
           log.info("Session not found but JWT is valid - creating new session");
           // Create a new session for this valid JWT
           const expiresAt = new Date();
@@ -85,26 +89,29 @@ export async function getAuthenticatedUser(
               error: createError instanceof Error ? createError.message : String(createError),
             });
           }
-        } else if (!session.isActive) {
-          log.info("Session inactive but JWT valid - reactivating", { sessionId: session.id });
+        } else if (!dbSession.isActive) {
+          log.info("Session inactive but JWT valid - reactivating", { sessionId: dbSession.id });
           // Reactivate the session since JWT is still valid
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
           await prisma.userSession.update({
-            where: { id: session.id },
+            where: { id: dbSession.id },
             data: { isActive: true, expiresAt, lastAccessedAt: new Date() },
           });
-        } else if (session.expiresAt && session.expiresAt < new Date()) {
-          log.info("Session expired but JWT valid - extending", { sessionId: session.id });
+        } else if (dbSession.expiresAt && dbSession.expiresAt < new Date()) {
+          log.info("Session expired but JWT valid - extending", { sessionId: dbSession.id });
           // Extend the expired session since JWT is still valid
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + 30);
           await prisma.userSession.update({
-            where: { id: session.id },
+            where: { id: dbSession.id },
             data: { expiresAt, lastAccessedAt: new Date() },
           });
         } else {
-          log.debug("Session found and active", { sessionId: session.id, userId: session.userId });
+          log.debug("Session found and active", {
+            sessionId: dbSession.id,
+            userId: dbSession.userId,
+          });
         }
 
         // Fetch full user data from database
@@ -122,9 +129,14 @@ export async function getAuthenticatedUser(
 
         if (user) {
           log.debug("Capacitor user authenticated", { userId: user.id });
-          return user;
+          return { user };
         } else {
-          log.warn("User not found in database", { userId: decoded.userId });
+          // User has valid JWT but doesn't exist in database - this is a critical error
+          // Return special flag so callers can clear the session
+          log.warn("User not found in database - session should be cleared", {
+            userId: decoded.userId,
+          });
+          return { user: null, userNotFound: true };
         }
       } catch (error) {
         log.error(
@@ -135,19 +147,43 @@ export async function getAuthenticatedUser(
     }
 
     // No valid authentication found - don't log, this is normal for public routes
-    return null;
+    return { user: null };
   } catch (error) {
     log.error("Authentication error", error instanceof Error ? error : { error: String(error) });
-    return null;
+    return { user: null };
   }
 }
 
 export async function requireAuth(
   request: NextRequest,
 ): Promise<{ user: AuthenticatedUser; error?: never } | { user?: never; error: Response }> {
-  const user = await getAuthenticatedUser(request);
+  const result = await getAuthenticatedUser(request);
 
-  if (!user) {
+  if (!result.user) {
+    // Check if user was not found in database - clear their session
+    if (result.userNotFound) {
+      log.info("Clearing invalid session - user not found in database");
+      const response = new Response(
+        JSON.stringify({
+          error: "Session invalid",
+          code: "USER_NOT_FOUND",
+          message: "Your session is no longer valid. Please sign in again.",
+        }),
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+
+      // Clear the capacitor session cookie
+      response.headers.set(
+        "Set-Cookie",
+        "capacitor-session-token=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure",
+      );
+
+      return { error: response };
+    }
+
     return {
       error: new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -156,5 +192,5 @@ export async function requireAuth(
     };
   }
 
-  return { user };
+  return { user: result.user };
 }

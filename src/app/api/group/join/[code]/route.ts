@@ -8,12 +8,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   try {
     const resolvedParams = await params;
-    const user = await getAuthenticatedUser(request);
+    const authResult = await getAuthenticatedUser(request);
 
-    if (!user) {
+    if (!authResult.user) {
       // Redirect to join page which will show sign-in modal and handle auto-join after sign in
       return NextResponse.redirect(`${baseUrl}/join/${resolvedParams.code}?requiresAuth=true`);
     }
+
+    const user = authResult.user;
 
     // Try to join the group
     const group = await GroupRepository.findByCode(resolvedParams.code);

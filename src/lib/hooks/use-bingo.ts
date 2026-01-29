@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { handleApiResponse } from "@/lib/utils";
 
 // Types
 export interface BingoImage {
@@ -46,10 +47,7 @@ async function fetchActiveCard(): Promise<BingoCard> {
   const response = await fetch("/api/v1/bingo/cards/active", {
     credentials: "include",
   });
-  if (!response.ok) {
-    throw new Error("Failed to fetch active card");
-  }
-  const data = await response.json();
+  const data = await handleApiResponse<{ card: BingoCard }>(response);
   return data.card;
 }
 
