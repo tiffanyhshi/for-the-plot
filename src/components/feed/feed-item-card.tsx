@@ -121,6 +121,15 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
   const commentsToShow = showAllComments ? allComments : item.comments;
   const hasMoreComments = item.commentCount > 2 && !showAllComments;
 
+  // Extract cellLabels from metadata for GOAL_ADDED/GOAL_EDITED items
+  const metadata = item.metadata as {
+    cellLabels?: string[];
+    cellIds?: string[];
+  } | null;
+  const cellLabels = metadata?.cellLabels || [];
+  const cellIds = metadata?.cellIds || [];
+  const isGoalEvent = item.type === "GOAL_ADDED" || item.type === "GOAL_EDITED";
+
   return (
     <div
       id={item.id}
@@ -163,8 +172,8 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             </span>
           </div>
 
-          {/* Goal badge - click to open progress updates modal */}
-          {item.cellLabel && (
+          {/* Goal badges - show single badge for progress updates, multiple for goal events */}
+          {item.cellLabel && !isGoalEvent && (
             <div className="mt-2">
               <button
                 onClick={() => setShowProgressUpdatesModal(true)}
@@ -173,6 +182,21 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
               >
                 {item.cellLabel}
               </button>
+            </div>
+          )}
+
+          {/* Multiple goal badges for GOAL_ADDED/GOAL_EDITED events */}
+          {isGoalEvent && cellLabels.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {cellLabels.map((label, index) => (
+                <span
+                  key={cellIds[index] || index}
+                  className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
+                  style={{ backgroundColor: "#F4B83F", color: "#121313" }}
+                >
+                  {label}
+                </span>
+              ))}
             </div>
           )}
 

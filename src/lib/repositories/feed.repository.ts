@@ -1,5 +1,5 @@
 import { prisma } from "../db";
-import { FeedComment, FeedReaction, ReactionType, Prisma } from "@prisma/client";
+import { FeedComment, FeedReaction, ReactionType, Prisma, ActivityEventType } from "@prisma/client";
 
 export interface CreateCommentData {
   feedItemId: string;
@@ -133,6 +133,71 @@ export class FeedRepository {
     });
 
     return [...friendshipsA.map((f) => f.userBId), ...friendshipsB.map((f) => f.userAId)];
+  }
+
+  /**
+   * Get GOAL_ADDED and GOAL_EDITED feed items for the social feed
+   */
+  static async getGoalFeedItems(
+    actorIds: string[],
+    cursor?: string,
+    limit = 25,
+    currentUserId?: string,
+  ) {
+    const whereClause: Prisma.FeedItemWhereInput = {
+      actorId: { in: actorIds },
+      type: { in: [ActivityEventType.GOAL_ADDED, ActivityEventType.GOAL_EDITED] },
+      ...(currentUserId && {
+        OR: [
+          { actorId: currentUserId }, // Show all items from self
+          { isPublic: true }, // Show only public items from others
+        ],
+      }),
+      ...(cursor && { createdAt: { lt: new Date(cursor) } }),
+    };
+
+    return prisma.feedItem.findMany({
+      where: whereClause,
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: {
+        actor: {
+          select: {
+            id: true,
+            username: true,
+            name: true,
+            image: true,
+          },
+        },
+        comments: {
+          orderBy: { createdAt: "asc" },
+          take: 2,
+          include: {
+            author: {
+              select: {
+                id: true,
+                username: true,
+                name: true,
+                image: true,
+              },
+            },
+          },
+        },
+        reactions: {
+          select: {
+            id: true,
+            userId: true,
+            type: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+            reactions: true,
+          },
+        },
+      },
+    });
   }
 
   // Comment operations

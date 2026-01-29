@@ -47,7 +47,7 @@ export interface FormattedFeedItem {
 
 export class FeedService {
   /**
-   * Get formatted feed items for a user (now using progress updates)
+   * Get formatted feed items for a user (combines progress updates + goal added/edited events)
    */
   static async getUserFeed(
     userId: string,
@@ -57,22 +57,37 @@ export class FeedService {
     items: FormattedFeedItem[];
     nextCursor: string | null;
   }> {
-    // Fetch progress updates for feed
-    const progressUpdates = await ProgressUpdateService.getProgressUpdatesForFeed(userId, {
-      cursor,
-      limit,
-    });
+    // Fetch friend IDs first
+    const friendIds = await FeedRepository.getFriendIds(userId);
+    const relevantActorIds = [userId, ...friendIds];
 
-    // Format items
-    const formattedItems = this.formatProgressUpdatesAsFeedItems(progressUpdates, userId);
+    // Fetch both sources in parallel with extra items to account for merging
+    const [progressUpdates, goalFeedItems] = await Promise.all([
+      ProgressUpdateService.getProgressUpdatesForFeed(userId, {
+        cursor,
+        limit: limit + 10, // Fetch extra to have enough after merging
+      }),
+      FeedRepository.getGoalFeedItems(relevantActorIds, cursor, limit + 10, userId),
+    ]);
 
-    // Calculate next cursor
-    const nextCursor =
-      progressUpdates.length === limit
-        ? progressUpdates[progressUpdates.length - 1].createdAt
-        : null;
+    // Format progress updates
+    const formattedProgressUpdates = this.formatProgressUpdatesAsFeedItems(progressUpdates, userId);
 
-    return { items: formattedItems, nextCursor };
+    // Format goal feed items (GOAL_ADDED, GOAL_EDITED)
+    const formattedGoalItems = this.formatFeedItems(goalFeedItems, userId);
+
+    // Merge and sort by createdAt descending
+    const allItems = [...formattedProgressUpdates, ...formattedGoalItems].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+
+    // Take only the requested limit
+    const items = allItems.slice(0, limit);
+
+    // Calculate next cursor based on the oldest item in the result
+    const nextCursor = items.length === limit ? items[items.length - 1].createdAt : null;
+
+    return { items, nextCursor };
   }
 
   /**
@@ -86,6 +101,19 @@ export class FeedService {
    * Format a single feed item (legacy)
    */
   static formatFeedItem(item: FeedItemWithDetails, viewerId: string): FormattedFeedItem {
+    // Extract cellLabel and cellId from metadata for goal events
+    const metadata = item.metadata as {
+      count?: number;
+      cellLabel?: string;
+      cellLabels?: string[];
+      cellId?: string;
+      cellIds?: string[];
+    } | null;
+
+    // For single-goal events, use the single label; for multi-goal, use the first label
+    const cellLabels = metadata?.cellLabels || (metadata?.cellLabel ? [metadata.cellLabel] : []);
+    const cellIds = metadata?.cellIds || (metadata?.cellId ? [metadata.cellId] : []);
+
     return {
       id: item.id,
       actorId: item.actorId,
@@ -106,6 +134,9 @@ export class FeedService {
         body: c.body,
         createdAt: c.createdAt.toISOString(),
       })),
+      // Extract cellLabel and cellId from metadata for goal events (show first if multiple)
+      cellLabel: cellLabels.length === 1 ? cellLabels[0] : undefined,
+      cellId: cellIds.length === 1 ? cellIds[0] : undefined,
     };
   }
 
