@@ -42,11 +42,11 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
   const [expandedUpdate, setExpandedUpdate] = useState<ProgressUpdate | null>(null);
   const addCommentMutation = useAddComment();
   const toggleReactionMutation = useToggleReaction();
-  const fetchCommentsMutation = useFeedItemComments(item.id);
+  const fetchCommentsMutation = useFeedItemComments(item.id, item.type);
 
   const handleToggleCongrats = async () => {
     try {
-      await toggleReactionMutation.mutateAsync(item.id);
+      await toggleReactionMutation.mutateAsync({ feedItemId: item.id, type: item.type });
     } catch {
       toast.error("Failed to react");
     }
@@ -61,6 +61,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       await addCommentMutation.mutateAsync({
         feedItemId: item.id,
         body: commentBody.trim(),
+        type: item.type,
       });
       setCommentBody("");
       setShowComposer(false);
@@ -190,7 +191,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             <div className="mt-2 flex flex-wrap gap-2">
               {cellLabels.map((label, index) => (
                 <span
-                  key={cellIds[index] || index}
+                  key={`${item.id}-${cellIds[index] || "cell"}-${label}`}
                   className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
                   style={{ backgroundColor: "#F4B83F", color: "#121313" }}
                 >

@@ -43,9 +43,13 @@ class PushNotificationService {
   }
 
   private setupListeners() {
-    // Handle registration
-    PushNotifications.addListener("registration", (_token) => {
-      // Token received - could send to backend if needed
+    // Handle registration - send token to backend
+    PushNotifications.addListener("registration", async (token) => {
+      try {
+        await this.registerTokenWithBackend(token.value);
+      } catch {
+        // Failed to register token with backend - will retry on next app launch
+      }
     });
 
     // Handle registration errors
@@ -53,15 +57,59 @@ class PushNotificationService {
       // Registration error occurred
     });
 
-    // Handle push notifications received
+    // Handle push notifications received while app is in foreground
     PushNotifications.addListener("pushNotificationReceived", (_notification) => {
-      // Push notification received
+      // Push notification received - app is in foreground
+      // Could show an in-app notification banner here
     });
 
-    // Handle notification tapped
-    PushNotifications.addListener("pushNotificationActionPerformed", (_notification) => {
-      // Push notification action performed - could navigate to specific screen
+    // Handle notification tapped - navigate to relevant screen
+    PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
+      const data = action.notification.data;
+
+      // Navigate based on notification type
+      if (data?.feedItemId) {
+        // Navigate to the feed item
+        window.location.href = `/feed#${data.feedItemId}`;
+      } else if (data?.progressUpdateId) {
+        // Navigate to feed with the progress update
+        window.location.href = `/feed#${data.progressUpdateId}`;
+      }
     });
+  }
+
+  /**
+   * Register the device token with the backend
+   */
+  private async registerTokenWithBackend(token: string): Promise<void> {
+    const response = await fetch("/api/push/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ token }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to register push token");
+    }
+  }
+
+  /**
+   * Unregister the device token from the backend (call on logout)
+   */
+  async unregisterToken(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return;
+
+    try {
+      await fetch("/api/push/register", {
+        method: "DELETE",
+        credentials: "include",
+      });
+    } catch {
+      // Failed to unregister token
+    }
   }
 
   async scheduleDailyReminder(config: DailyReminderConfig): Promise<boolean> {

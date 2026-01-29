@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { Notification, NotificationType, Prisma } from "@prisma/client";
+import { apnsService } from "../services/apns.service";
 
 export interface CreateNotificationData {
   userId: string;
@@ -23,9 +24,22 @@ export class NotificationRepository {
   }
 
   static async create(data: CreateNotificationData): Promise<Notification> {
-    return prisma.notification.create({
+    const notification = await prisma.notification.create({
       data,
     });
+
+    // Send push notification (fire and forget - don't block on this)
+    apnsService
+      .sendToUser(data.userId, data.title, data.message, {
+        type: data.type,
+        notificationId: notification.id,
+        ...(typeof data.metadata === "object" && data.metadata !== null ? data.metadata : {}),
+      })
+      .catch(() => {
+        // Push notification failed - not critical, user will see it in-app
+      });
+
+    return notification;
   }
 
   static async createMany(notifications: CreateNotificationData[]): Promise<void> {
@@ -33,6 +47,18 @@ export class NotificationRepository {
 
     await prisma.notification.createMany({
       data: notifications,
+    });
+
+    // Send push notifications for each (fire and forget)
+    notifications.forEach((data) => {
+      apnsService
+        .sendToUser(data.userId, data.title, data.message, {
+          type: data.type,
+          ...(typeof data.metadata === "object" && data.metadata !== null ? data.metadata : {}),
+        })
+        .catch(() => {
+          // Push notification failed - not critical
+        });
     });
   }
 

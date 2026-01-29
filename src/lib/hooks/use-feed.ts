@@ -72,15 +72,29 @@ export function useFeed() {
 }
 
 /**
- * Add a comment to a feed item (now using progress updates)
+ * Add a comment to a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
 export function useAddComment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ feedItemId, body }: { feedItemId: string; body: string }) => {
-      // Use progress update comment endpoint
-      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/comments`, {
+    mutationFn: async ({
+      feedItemId,
+      body,
+      type,
+    }: {
+      feedItemId: string;
+      body: string;
+      type: string;
+    }) => {
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/comments`
+        : `/api/feed/${feedItemId}/comments`;
+
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -96,20 +110,27 @@ export function useAddComment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
   });
 }
 
 /**
- * Toggle a congratulation reaction on a feed item (now using progress updates)
+ * Toggle a congratulation reaction on a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
 export function useToggleReaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (feedItemId: string) => {
-      // Use progress update reaction endpoint
-      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/reactions`, {
+    mutationFn: async ({ feedItemId, type }: { feedItemId: string; type: string }) => {
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/reactions`
+        : `/api/feed/${feedItemId}/reactions/toggle`;
+
+      const response = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
       });
@@ -122,18 +143,25 @@ export function useToggleReaction() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
   });
 }
 
 /**
- * Fetch all comments for a feed item (now using progress updates)
+ * Fetch all comments for a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
-export function useFeedItemComments(feedItemId: string) {
+export function useFeedItemComments(feedItemId: string, type: string) {
   return useMutation({
     mutationFn: async () => {
-      // Use progress update comments endpoint
-      const response = await fetch(`/api/v1/progress-updates/${feedItemId}/comments`, {
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/comments`
+        : `/api/feed/${feedItemId}/comments/all`;
+
+      const response = await fetch(endpoint, {
         credentials: "include",
       });
 
