@@ -286,6 +286,15 @@ class APNSService {
         result.error || "Unknown error",
         result.errorCode,
       );
+
+      // If token is invalid, clear it from the user to prevent repeated failures
+      if (result.errorCode === "BadDeviceToken" || result.errorCode === "Unregistered") {
+        log.info("Clearing invalid push token for user", { userId });
+        await prisma.user.update({
+          where: { id: userId },
+          data: { pushToken: null },
+        });
+      }
     }
 
     return {

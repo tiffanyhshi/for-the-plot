@@ -136,8 +136,12 @@ export class PushNotificationService {
   private static handleNotificationTap(action: ActionPerformed): void {
     const data = action.notification.data;
 
+    // Track that notification was opened (fire and forget)
+    if (data?.notificationId) {
+      this.trackNotificationOpen(data.notificationId as string);
+    }
+
     if (!data) {
-      console.log("[Push] No data in notification, opening feed");
       // Default to feed page
       if (typeof window !== "undefined") {
         window.location.href = "/feed";
@@ -172,10 +176,24 @@ export class PushNotificationService {
         targetUrl = "/feed";
     }
 
-    console.log("[Push] Navigating to:", targetUrl);
-
     if (typeof window !== "undefined") {
       window.location.href = targetUrl;
+    }
+  }
+
+  /**
+   * Track that a notification was opened
+   */
+  private static async trackNotificationOpen(notificationId: string): Promise<void> {
+    try {
+      await fetch("/api/v1/push/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ notificationId, action: "opened" }),
+      });
+    } catch {
+      // Non-critical, don't block navigation
     }
   }
 
