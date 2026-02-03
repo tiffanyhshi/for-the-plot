@@ -9,6 +9,7 @@ export { BingoRepository } from "./bingo.repository";
 export { FeedRepository } from "./feed.repository";
 export { ProgressUpdateRepository } from "./progress-update.repository";
 export { AppOpenRepository } from "./app-open.repository";
+export { PushNotificationRepository } from "./push-notification.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";

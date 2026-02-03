@@ -1,4 +1,6 @@
 import { createRequestLogger } from "./logger.service";
+import { PushNotificationRepository } from "@/lib/repositories/push-notification.repository";
+import { PushNotificationType, Prisma } from "@prisma/client";
 
 const log = createRequestLogger("apns-service", "PUSH");
 
@@ -17,6 +19,13 @@ interface APNSPayload {
 interface APNSResponse {
   success: boolean;
   error?: string;
+  notificationId?: string; // ID of the tracked notification record
+}
+
+export interface SendNotificationOptions {
+  type?: PushNotificationType;
+  sourceType?: string;
+  sourceId?: string;
 }
 
 /**
@@ -138,14 +147,14 @@ class APNSService {
   }
 
   /**
-   * Send a push notification to a device
+   * Send a push notification to a device (internal - no tracking)
    */
-  async send(
+  private async sendRaw(
     deviceToken: string,
     title: string,
     body: string,
     data?: Record<string, unknown>,
-  ): Promise<APNSResponse> {
+  ): Promise<{ success: boolean; error?: string; apnsId?: string; errorCode?: string }> {
     if (!this.isConfigured()) {
       log.warn("APNS not configured - skipping push notification");
       return { success: false, error: "APNS not configured" };
@@ -178,18 +187,29 @@ class APNSService {
         body: JSON.stringify(payload),
       });
 
+      const apnsId = response.headers.get("apns-id") || undefined;
+
       if (response.ok) {
         log.info("Push notification sent successfully", {
           deviceToken: deviceToken.substring(0, 8) + "...",
+          apnsId,
         });
-        return { success: true };
+        return { success: true, apnsId };
       } else {
         const errorBody = await response.text();
+        let errorCode: string | undefined;
+        try {
+          const errorJson = JSON.parse(errorBody);
+          errorCode = errorJson.reason;
+        } catch {
+          // Not JSON
+        }
         log.error("Failed to send push notification", {
           status: response.status,
           error: errorBody,
+          errorCode,
         });
-        return { success: false, error: errorBody };
+        return { success: false, error: errorBody, errorCode };
       }
     } catch (error) {
       log.error("Error sending push notification", { error });
@@ -201,13 +221,28 @@ class APNSService {
   }
 
   /**
-   * Send a push notification to a user by their ID
+   * Send a push notification to a device (with tracking)
+   */
+  async send(
+    deviceToken: string,
+    title: string,
+    body: string,
+    data?: Record<string, unknown>,
+  ): Promise<APNSResponse> {
+    // For backwards compatibility, just send without tracking
+    const result = await this.sendRaw(deviceToken, title, body, data);
+    return { success: result.success, error: result.error };
+  }
+
+  /**
+   * Send a push notification to a user by their ID (with full tracking)
    */
   async sendToUser(
     userId: string,
     title: string,
     body: string,
     data?: Record<string, unknown>,
+    options: SendNotificationOptions = {},
   ): Promise<APNSResponse> {
     // Import prisma dynamically to avoid circular dependencies
     const { prisma } = await import("../db");
@@ -221,7 +256,43 @@ class APNSService {
       return { success: false, error: "User has no push token" };
     }
 
-    return this.send(user.pushToken, title, body, data);
+    // Create notification record for tracking
+    const notification = await PushNotificationRepository.create({
+      userId,
+      type: options.type || "SYSTEM",
+      title,
+      body,
+      deviceToken: user.pushToken,
+      payload: data as Prisma.InputJsonValue,
+      sourceType: options.sourceType,
+      sourceId: options.sourceId,
+    });
+
+    // Include notification ID in payload so we can track opens
+    const payloadWithTracking = {
+      ...data,
+      notificationId: notification.id,
+    };
+
+    // Send the notification
+    const result = await this.sendRaw(user.pushToken, title, body, payloadWithTracking);
+
+    // Update notification record with result
+    if (result.success) {
+      await PushNotificationRepository.markSent(notification.id, result.apnsId);
+    } else {
+      await PushNotificationRepository.markFailed(
+        notification.id,
+        result.error || "Unknown error",
+        result.errorCode,
+      );
+    }
+
+    return {
+      success: result.success,
+      error: result.error,
+      notificationId: notification.id,
+    };
   }
 }
 

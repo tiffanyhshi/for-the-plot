@@ -24,6 +24,7 @@ model User {
   username  String?  @unique
   isProfilePublic Boolean @default(false)
   pushToken      String?  // APNS device token for push notifications
+  notificationPreferences Json?  // User's push notification preferences
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   submissions AlignmentSubmission[]
@@ -49,6 +50,9 @@ model User {
   progressUpdates         ProgressUpdate[]
   progressUpdateComments  ProgressUpdateComment[]
   progressUpdateReactions ProgressUpdateReaction[]
+  
+  // Push Notifications
+  pushNotifications PushNotification[]
 }
 
 model UserSession {
@@ -104,6 +108,74 @@ enum AppOpenStatus {
   ACTIVE       // App is in foreground
   BACKGROUNDED // App was backgrounded (mobile)
   CLOSED       // App was closed
+}
+
+// ============================================
+// PUSH NOTIFICATION TRACKING
+// ============================================
+
+enum PushNotificationStatus {
+  PENDING      // Queued but not sent yet
+  SENT         // Successfully sent to APNS
+  DELIVERED    // Confirmed delivered (if available)
+  FAILED       // Failed to send
+  INVALID_TOKEN // Device token is invalid/expired
+}
+
+enum PushNotificationType {
+  FRIEND_REQUEST      // Someone sent a friend request
+  FRIEND_ACCEPTED     // Friend request was accepted
+  COMMENT_RECEIVED    // Someone commented on your post
+  REACTION_RECEIVED   // Someone reacted to your post
+  MENTION             // Someone mentioned you
+  GOAL_REMINDER       // Reminder to work on goals
+  STREAK_REMINDER     // Reminder to maintain streak
+  MARKETING           // Marketing/promotional
+  SYSTEM              // System notifications
+}
+
+model PushNotification {
+  id              String   @id @default(cuid())
+  userId          String
+  
+  // Notification content
+  type            PushNotificationType
+  title           String
+  body            String
+  payload         Json?    // Additional data sent with notification
+  
+  // Device info (denormalized for historical tracking)
+  deviceToken     String   // The token used at send time
+  
+  // Delivery tracking
+  status          PushNotificationStatus @default(PENDING)
+  apnsId          String?  // APNS-assigned ID from response header
+  errorMessage    String?  // Error details if failed
+  errorCode       String?  // APNS error code (BadDeviceToken, etc.)
+  
+  // Engagement tracking
+  sentAt          DateTime?            // When actually sent to APNS
+  deliveredAt     DateTime?            // When delivered (if tracked)
+  openedAt        DateTime?            // When user tapped the notification
+  dismissedAt     DateTime?            // When user dismissed without opening
+  
+  // Context - what triggered this notification
+  sourceType      String?  // e.g., "FeedItem", "FriendRequest", "ProgressUpdate"
+  sourceId        String?  // ID of the source entity
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+  @@index([sentAt])
+  @@index([openedAt])
+  @@index([sourceType, sourceId])
 }
 
 model AlignmentSubmission {
