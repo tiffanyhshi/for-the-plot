@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { authFetch } from "@/lib/utils";
 
 // ============================================
 // Types
@@ -81,9 +82,7 @@ async function fetchProgressUpdates(
   if (cursor) params.set("cursor", cursor);
   params.set("limit", String(limit));
 
-  const response = await fetch(`/api/v1/bingo/cells/${cellId}/progress-updates?${params}`, {
-    credentials: "include",
-  });
+  const response = await authFetch(`/api/v1/bingo/cells/${cellId}/progress-updates?${params}`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch progress updates");
@@ -96,10 +95,9 @@ async function createProgressUpdate(
   cellId: string,
   data: CreateProgressUpdateInput,
 ): Promise<{ progressUpdate: ProgressUpdate }> {
-  const response = await fetch(`/api/v1/bingo/cells/${cellId}/progress-updates`, {
+  const response = await authFetch(`/api/v1/bingo/cells/${cellId}/progress-updates`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(data),
   });
 
@@ -114,9 +112,8 @@ async function createProgressUpdate(
 }
 
 async function deleteProgressUpdate(progressUpdateId: string): Promise<void> {
-  const response = await fetch(`/api/v1/progress-updates/${progressUpdateId}`, {
+  const response = await authFetch(`/api/v1/progress-updates/${progressUpdateId}`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   if (!response.ok) {
@@ -131,10 +128,9 @@ async function addComment(
   progressUpdateId: string,
   body: string,
 ): Promise<{ comment: ProgressUpdateComment }> {
-  const response = await fetch(`/api/v1/progress-updates/${progressUpdateId}/comments`, {
+  const response = await authFetch(`/api/v1/progress-updates/${progressUpdateId}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ body }),
   });
 
@@ -149,9 +145,7 @@ async function addComment(
 async function fetchComments(
   progressUpdateId: string,
 ): Promise<{ comments: ProgressUpdateComment[] }> {
-  const response = await fetch(`/api/v1/progress-updates/${progressUpdateId}/comments`, {
-    credentials: "include",
-  });
+  const response = await authFetch(`/api/v1/progress-updates/${progressUpdateId}/comments`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch comments");
@@ -163,9 +157,8 @@ async function fetchComments(
 async function toggleReaction(
   progressUpdateId: string,
 ): Promise<{ added: boolean; reactionCount: number }> {
-  const response = await fetch(`/api/v1/progress-updates/${progressUpdateId}/reactions`, {
+  const response = await authFetch(`/api/v1/progress-updates/${progressUpdateId}/reactions`, {
     method: "POST",
-    credentials: "include",
   });
 
   if (!response.ok) {

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { authFetch } from "@/lib/utils";
 
 export interface FeedItemAuthor {
   id: string;
@@ -56,9 +57,7 @@ export function useFeed() {
         url.searchParams.set("cursor", pageParam);
       }
 
-      const response = await fetch(url.toString(), {
-        credentials: "include",
-      });
+      const response = await authFetch(url.toString());
       if (!response.ok) {
         throw new Error("Failed to fetch feed");
       }
@@ -94,10 +93,9 @@ export function useAddComment() {
         ? `/api/v1/progress-updates/${feedItemId}/comments`
         : `/api/feed/${feedItemId}/comments`;
 
-      const response = await fetch(endpoint, {
+      const response = await authFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ body }),
       });
 
@@ -130,9 +128,8 @@ export function useToggleReaction() {
         ? `/api/v1/progress-updates/${feedItemId}/reactions`
         : `/api/feed/${feedItemId}/reactions/toggle`;
 
-      const response = await fetch(endpoint, {
+      const response = await authFetch(endpoint, {
         method: "POST",
-        credentials: "include",
       });
 
       if (!response.ok) {
@@ -161,9 +158,7 @@ export function useFeedItemComments(feedItemId: string, type: string) {
         ? `/api/v1/progress-updates/${feedItemId}/comments`
         : `/api/feed/${feedItemId}/comments/all`;
 
-      const response = await fetch(endpoint, {
-        credentials: "include",
-      });
+      const response = await authFetch(endpoint);
 
       if (!response.ok) {
         const error = await response.json();
@@ -189,9 +184,7 @@ export function useUserFeed(username: string) {
         url.searchParams.set("cursor", pageParam);
       }
 
-      const response = await fetch(url.toString(), {
-        credentials: "include",
-      });
+      const response = await authFetch(url.toString());
       if (!response.ok) {
         throw new Error("Failed to fetch user feed");
       }
@@ -213,9 +206,8 @@ export function useToggleFeedItemPrivacy() {
 
   return useMutation({
     mutationFn: async (feedItemId: string) => {
-      const response = await fetch(`/api/v1/feed/${feedItemId}/toggle-privacy`, {
+      const response = await authFetch(`/api/v1/feed/${feedItemId}/toggle-privacy`, {
         method: "POST",
-        credentials: "include",
       });
 
       if (!response.ok) {

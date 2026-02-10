@@ -57,10 +57,22 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
     log.info("AUTH_CHECK: No NextAuth session, checking Capacitor token");
 
     // Try Capacitor session token (for mobile)
-    const capacitorToken = request.cookies.get("capacitor-session-token")?.value;
+    // Check both cookie and header - header is fallback for iOS WebView cookie issues
+    const capacitorTokenFromCookie = request.cookies.get("capacitor-session-token")?.value;
+    const capacitorTokenFromHeader = request.headers.get("X-Capacitor-Session-Token");
+    const capacitorToken = capacitorTokenFromCookie || capacitorTokenFromHeader;
+
+    log.info("AUTH_CHECK: Token sources", {
+      path: requestPath,
+      hasTokenInCookie: !!capacitorTokenFromCookie,
+      hasTokenInHeader: !!capacitorTokenFromHeader,
+      usingSource: capacitorTokenFromCookie ? "cookie" : capacitorTokenFromHeader ? "header" : "none",
+    });
 
     if (!capacitorToken) {
-      log.info("AUTH_CHECK: No capacitor token found", { path: requestPath });
+      log.info("AUTH_CHECK: No capacitor token found (checked cookie and header)", {
+        path: requestPath,
+      });
       return { user: null };
     }
 

@@ -167,6 +167,49 @@ window.location.reload();
 - Store tokens appropriately per platform
 - Handle session refresh without full page reloads
 
+### ⚠️ CRITICAL: Always Use `authFetch` for Authenticated API Calls
+
+**httpOnly cookies do NOT work reliably in Capacitor/iOS WebViews.** To ensure authentication works on mobile, you MUST use the `authFetch` helper for ALL authenticated API calls.
+
+```typescript
+// ✅ CORRECT: Use authFetch for authenticated endpoints
+import { authFetch } from "@/lib/utils";
+
+const response = await authFetch("/api/v1/bingo/cards/active");
+const response = await authFetch("/api/feed", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+});
+
+// ❌ WRONG: Never use raw fetch with credentials for authenticated endpoints
+const response = await fetch("/api/v1/bingo/cards/active", {
+  credentials: "include",
+});
+```
+
+**Why?**
+- On web: Uses cookies via `credentials: "include"`
+- On Capacitor/iOS: Sends session token from localStorage as `X-Capacitor-Session-Token` header
+- The server checks both cookie and header, using whichever is available
+
+**For `keepalive` requests (e.g., beforeunload):**
+```typescript
+import { getAuthHeaders } from "@/lib/utils";
+
+await fetch(url, {
+  method: "PATCH",
+  headers: {
+    "Content-Type": "application/json",
+    ...getAuthHeaders(),
+  },
+  credentials: "include",
+  keepalive: true,
+});
+```
+
+**All hooks in `/lib/hooks/` should use `authFetch` for authenticated endpoints.**
+
 ## Architecture Overview
 
 ```
@@ -213,4 +256,5 @@ Before any change:
 - [ ] Is it Capacitor-compatible?
 - [ ] Am I using the logger (not console)?
 - [ ] Is the component small and focused?
+- [ ] Am I using `authFetch` for authenticated API calls?
 - [ ] Will this modify production data? (ASK FIRST!)

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { authService, AuthUser, AuthResult, AuthProvider } from "../services/auth.service";
+import { authFetch } from "@/lib/utils";
 
 export interface UseAuthReturn {
   user: AuthUser | null;
@@ -132,12 +133,11 @@ export const useAuth = (): UseAuthReturn => {
     isProfilePublic?: boolean;
   }): Promise<void> => {
     try {
-      const response = await fetch("/api/v1/auth/profile", {
+      const response = await authFetch("/api/v1/auth/profile", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include", // Include cookies for NextAuth session
         body: JSON.stringify(updates),
       });
 

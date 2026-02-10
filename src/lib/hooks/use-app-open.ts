@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
+import { authFetch, getAuthHeaders } from "@/lib/utils";
 
 interface AppOpenState {
   appOpenId: string | null;
@@ -67,10 +68,9 @@ export function useAppOpenTracking() {
       const platform = detectPlatform();
       stateRef.current.platform = platform;
 
-      const response = await fetch("/api/v1/app-opens", {
+      const response = await authFetch("/api/v1/app-opens", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({
           platform,
           deviceInfo: getDeviceInfo(),
@@ -91,12 +91,16 @@ export function useAppOpenTracking() {
     if (!stateRef.current.appOpenId) return;
 
     try {
+      // Use raw fetch with keepalive for beforeunload reliability
+      // authFetch doesn't support keepalive, so we manually add auth headers
       await fetch(`/api/v1/app-opens/${stateRef.current.appOpenId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
         credentials: "include",
         body: JSON.stringify({ status }),
-        // Use keepalive for beforeunload reliability
         keepalive: true,
       });
 
