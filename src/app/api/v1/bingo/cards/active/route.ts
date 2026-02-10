@@ -53,10 +53,11 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    log.error(
-      "Error fetching/creating active bingo card",
-      error instanceof Error ? error : { error: String(error) },
-    );
+    log.error("OOPS_SCREEN: Error fetching active bingo card - user will see error screen", {
+      page: "/your-bingo",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

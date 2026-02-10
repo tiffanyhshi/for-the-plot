@@ -99,10 +99,13 @@ export async function GET(
       bingoCard: bingoCard || null,
     });
   } catch (error: unknown) {
-    log.error(
-      "Error fetching public profile",
-      error instanceof Error ? error : { error: String(error) },
-    );
+    const { username } = await params;
+    log.error("OOPS_SCREEN: Error fetching public profile - user will see error screen", {
+      page: `/bingo/${username}`,
+      targetUsername: username,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
