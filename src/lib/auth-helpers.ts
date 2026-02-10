@@ -62,11 +62,24 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
     const capacitorTokenFromHeader = request.headers.get("X-Capacitor-Session-Token");
     const capacitorToken = capacitorTokenFromCookie || capacitorTokenFromHeader;
 
+    // Client debug info - helps diagnose what's happening on client side
+    const debugIsNative = request.headers.get("X-Debug-Is-Native");
+    const debugHasToken = request.headers.get("X-Debug-Has-Token");
+    const debugHasUser = request.headers.get("X-Debug-Has-User");
+
     log.info("AUTH_CHECK: Token sources", {
       path: requestPath,
       hasTokenInCookie: !!capacitorTokenFromCookie,
       hasTokenInHeader: !!capacitorTokenFromHeader,
       usingSource: capacitorTokenFromCookie ? "cookie" : capacitorTokenFromHeader ? "header" : "none",
+      // Client-side debug info (if using authFetch)
+      clientDebug: debugIsNative
+        ? {
+            isNative: debugIsNative,
+            hasTokenInStorage: debugHasToken,
+            hasUserInStorage: debugHasUser,
+          }
+        : "no debug headers (old client code?)",
     });
 
     if (!capacitorToken) {
