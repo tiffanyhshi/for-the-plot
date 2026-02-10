@@ -18,16 +18,8 @@ export function getAuthHeaders(): Record<string, string> {
     return headers;
   }
 
-  // Debug info - always send these so server can log what's happening
-  const isNativePlatform = Capacitor.isNativePlatform();
-  const hasStoredToken = !!localStorage.getItem("capacitor-session-token");
-  const hasStoredUser = !!localStorage.getItem("capacitor-user");
-
-  headers["X-Debug-Is-Native"] = String(isNativePlatform);
-  headers["X-Debug-Has-Token"] = String(hasStoredToken);
-  headers["X-Debug-Has-User"] = String(hasStoredUser);
-
-  if (isNativePlatform) {
+  // Send token via header for Capacitor (iOS WebView doesn't reliably send cookies)
+  if (Capacitor.isNativePlatform()) {
     const token = localStorage.getItem("capacitor-session-token");
     if (token) {
       headers["X-Capacitor-Session-Token"] = token;

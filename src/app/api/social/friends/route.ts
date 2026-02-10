@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireAuth, addTokenRefreshHeader, type AuthenticatedUser } from "@/lib/auth-helpers";
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/services/logger.service";
 
@@ -9,14 +9,8 @@ const log = logger.child({ route: "social/friends" });
  * GET /api/social/friends
  * Get all friends for the current user
  */
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (_request, user) => {
   try {
-    const { user, error, newToken } = await requireAuth(request) as { user: AuthenticatedUser; newToken?: string; error?: Response };
-
-    if (error) {
-      return error;
-    }
-
     // Fetch friendships where user is either userA or userB
     const friendshipsA = await prisma.friendship.findMany({
       where: { userAId: user.id },
@@ -130,10 +124,9 @@ export async function GET(request: NextRequest) {
       }),
     ];
 
-    const response = NextResponse.json({ friends });
-    return addTokenRefreshHeader(response, newToken);
+    return NextResponse.json({ friends });
   } catch (error: unknown) {
     log.error("Error fetching friends", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});

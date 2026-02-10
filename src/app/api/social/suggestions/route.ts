@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-helpers";
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/services/logger.service";
 
@@ -9,14 +9,8 @@ const log = logger.child({ route: "social/suggestions" });
  * GET /api/social/suggestions
  * Get friend suggestions based on mutual friends
  */
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (_request, user) => {
   try {
-    const { user, error } = await requireAuth(request);
-
-    if (error) {
-      return error;
-    }
-
     // Get user's current friends
     const friendships = await prisma.friendship.findMany({
       where: {
@@ -141,4 +135,4 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});

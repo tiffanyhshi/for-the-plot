@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireAuth, addTokenRefreshHeader, type AuthenticatedUser } from "@/lib/auth-helpers";
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { serviceLoggers } from "@/lib/services/logger.service";
 
@@ -9,18 +9,12 @@ const log = serviceLoggers.bingo;
  * GET /api/v1/bingo/cards/active
  * Returns the user's most recent bingo card, or creates one if none exists
  */
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (_request, user) => {
   try {
-    const { user, error, newToken } = await requireAuth(request) as { user: AuthenticatedUser; newToken?: string; error?: Response };
-
-    if (error) {
-      return error;
-    }
-
     // Get or create active card using repository
     const card = await BingoRepository.getOrCreateActiveCard(user.id);
 
-    const response = NextResponse.json({
+    return NextResponse.json({
       card: {
         id: card.id,
         title: card.title,
@@ -52,14 +46,11 @@ export async function GET(request: NextRequest) {
         })),
       },
     });
-    
-    return addTokenRefreshHeader(response, newToken);
   } catch (error: unknown) {
-    log.error("OOPS_SCREEN: Error fetching active bingo card - user will see error screen", {
-      page: "/your-bingo",
+    log.error("Error fetching active bingo card", {
+      userId: user.id,
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
     });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});
