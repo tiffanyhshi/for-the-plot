@@ -38,20 +38,31 @@ export function getAuthHeaders(): Record<string, string> {
 }
 
 /**
- * Creates fetch options with auth headers included
+ * Creates fetch options with auth headers included.
+ * Also handles auto-refresh of expired tokens via X-Refreshed-Token header.
  */
-export function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
+export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const authHeaders = getAuthHeaders();
   const headers = {
     ...authHeaders,
     ...(options.headers || {}),
   };
 
-  return fetch(url, {
+  const response = await fetch(url, {
     ...options,
     headers,
     credentials: "include",
   });
+
+  // Check for refreshed token in response header
+  if (typeof window !== "undefined") {
+    const refreshedToken = response.headers.get("X-Refreshed-Token");
+    if (refreshedToken) {
+      localStorage.setItem("capacitor-session-token", refreshedToken);
+    }
+  }
+
+  return response;
 }
 
 /**

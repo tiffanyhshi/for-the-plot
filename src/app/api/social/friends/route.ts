@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-helpers";
+import { requireAuth, addTokenRefreshHeader, type AuthenticatedUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/services/logger.service";
 
@@ -11,7 +11,7 @@ const log = logger.child({ route: "social/friends" });
  */
 export async function GET(request: NextRequest) {
   try {
-    const { user, error } = await requireAuth(request);
+    const { user, error, newToken } = await requireAuth(request) as { user: AuthenticatedUser; newToken?: string; error?: Response };
 
     if (error) {
       return error;
@@ -130,7 +130,8 @@ export async function GET(request: NextRequest) {
       }),
     ];
 
-    return NextResponse.json({ friends });
+    const response = NextResponse.json({ friends });
+    return addTokenRefreshHeader(response, newToken);
   } catch (error: unknown) {
     log.error("Error fetching friends", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

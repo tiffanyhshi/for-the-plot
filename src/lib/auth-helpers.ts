@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { verify } from "jsonwebtoken";
+import { verify, sign } from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { SessionRepository } from "@/lib/repositories";
 import { serviceLoggers } from "@/lib/services/logger.service";
@@ -18,8 +18,8 @@ export interface AuthenticatedUser {
 }
 
 export type AuthResult =
-  | { user: AuthenticatedUser; userNotFound?: never }
-  | { user: null; userNotFound?: boolean };
+  | { user: AuthenticatedUser; newToken?: string; userNotFound?: never }
+  | { user: null; newToken?: never; userNotFound?: boolean };
 
 export async function getAuthenticatedUser(request: NextRequest): Promise<AuthResult> {
   const requestPath = request.nextUrl.pathname;
@@ -98,29 +98,56 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
     });
 
     try {
-      // First, verify the JWT is valid (this checks signature and expiration)
+      // Verify the JWT signature (allow expired tokens - we'll refresh them)
       log.info("AUTH_CHECK: Verifying JWT");
-      let decoded: { userId: string; email?: string; [key: string]: unknown };
-        try {
-          decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
-          log.info("AUTH_CHECK: JWT verified successfully", {
-            userId: decoded.userId,
-            hasEmail: !!decoded.email,
+      let decoded: { userId: string; email?: string; name?: string; color?: string; exp?: number; [key: string]: unknown };
+      let needsTokenRefresh = false;
+      
+      try {
+        // First try normal verification
+        decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
+        log.info("AUTH_CHECK: JWT verified successfully", {
+          userId: decoded.userId,
+          hasEmail: !!decoded.email,
+        });
+      } catch (jwtError) {
+        const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
+        const isExpired = errorMsg.includes("expired");
+        
+        if (isExpired) {
+          // Token is expired - verify signature only, we'll auto-refresh
+          log.info("AUTH_CHECK: JWT expired - verifying signature only", {
+            path: requestPath,
           });
-        } catch (jwtError) {
-          const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
-          const isExpired = errorMsg.includes("expired");
+          
+          try {
+            decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!, {
+              ignoreExpiration: true,
+            }) as typeof decoded;
+            needsTokenRefresh = true;
+            log.info("AUTH_CHECK: Expired JWT accepted - will issue refresh token", {
+              userId: decoded.userId,
+              expiredAt: decoded.exp ? new Date(decoded.exp * 1000).toISOString() : "unknown",
+            });
+          } catch (refreshError) {
+            // Signature is invalid
+            log.error("AUTH_CHECK: JWT signature invalid", {
+              path: requestPath,
+              error: refreshError instanceof Error ? refreshError.message : String(refreshError),
+            });
+            return { user: null, userNotFound: true };
+          }
+        } else {
+          // Some other JWT error (invalid signature, malformed, etc.)
           log.error("AUTH_CHECK: JWT verification FAILED", {
             path: requestPath,
             error: errorMsg,
-            isExpired,
             tokenPreview,
             tokenLength,
           });
-          // Return userNotFound to trigger session clear on client
-          // This handles both expired tokens and invalid tokens
           return { user: null, userNotFound: true };
         }
+      }
 
       if (!decoded.userId) {
         log.error("AUTH_CHECK: JWT missing userId", { path: requestPath, tokenPreview });
@@ -196,8 +223,29 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
         log.info("AUTH_CHECK: User found - auth successful", {
           userId: user.id,
           username: user.username,
+          needsTokenRefresh,
         });
-        return { user };
+        
+        // Generate new token if the old one was expired
+        let newToken: string | undefined;
+        if (needsTokenRefresh) {
+          newToken = sign(
+            {
+              userId: user.id,
+              email: user.email,
+              name: user.name,
+              color: user.color,
+              iat: Math.floor(Date.now() / 1000),
+              exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 days
+            },
+            process.env.NEXTAUTH_SECRET!,
+          );
+          log.info("AUTH_CHECK: Generated refreshed token for user", {
+            userId: user.id,
+          });
+        }
+        
+        return { user, newToken };
       } else {
         log.error("AUTH_CHECK: User NOT FOUND in database despite valid JWT", {
           path: requestPath,
@@ -227,7 +275,7 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
 
 export async function requireAuth(
   request: NextRequest,
-): Promise<{ user: AuthenticatedUser; error?: never } | { user?: never; error: Response }> {
+): Promise<{ user: AuthenticatedUser; newToken?: string; error?: never } | { user?: never; error: Response }> {
   const requestPath = request.nextUrl.pathname;
   const hasCapacitorToken = !!request.cookies.get("capacitor-session-token")?.value;
 
@@ -289,7 +337,19 @@ export async function requireAuth(
   log.info("REQUIRE_AUTH: Success", {
     path: requestPath,
     userId: result.user.id,
+    tokenRefreshed: !!result.newToken,
   });
 
-  return { user: result.user };
+  return { user: result.user, newToken: result.newToken };
+}
+
+/**
+ * Helper to add token refresh header to a NextResponse.
+ * Call this when returning responses from API routes that use requireAuth.
+ */
+export function addTokenRefreshHeader(response: Response, newToken?: string): Response {
+  if (newToken) {
+    response.headers.set("X-Refreshed-Token", newToken);
+  }
+  return response;
 }

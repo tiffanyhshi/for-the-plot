@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-helpers";
+import { requireAuth, addTokenRefreshHeader, type AuthenticatedUser } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { serviceLoggers } from "@/lib/services/logger.service";
 
@@ -11,7 +11,7 @@ const log = serviceLoggers.bingo;
  */
 export async function GET(request: NextRequest) {
   try {
-    const { user, error } = await requireAuth(request);
+    const { user, error, newToken } = await requireAuth(request) as { user: AuthenticatedUser; newToken?: string; error?: Response };
 
     if (error) {
       return error;
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     // Get or create active card using repository
     const card = await BingoRepository.getOrCreateActiveCard(user.id);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       card: {
         id: card.id,
         title: card.title,
@@ -52,6 +52,8 @@ export async function GET(request: NextRequest) {
         })),
       },
     });
+    
+    return addTokenRefreshHeader(response, newToken);
   } catch (error: unknown) {
     log.error("OOPS_SCREEN: Error fetching active bingo card - user will see error screen", {
       page: "/your-bingo",
