@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { authFetch, getAuthHeaders } from "@/lib/utils";
+import { authFetch, getAuthHeaders } from "@/lib/auth-fetch";
 
 interface AppOpenState {
   appOpenId: string | null;

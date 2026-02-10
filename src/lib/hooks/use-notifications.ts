@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { authFetch } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface Notification {
   id: string;

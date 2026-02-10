@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { authFetch } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface FeedItemAuthor {
   id: string;

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { authService, AuthUser, AuthResult, AuthProvider } from "../services/auth.service";
-import { authFetch } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface UseAuthReturn {
   user: AuthUser | null;

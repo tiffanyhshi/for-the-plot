@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { authFetch } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Types
 interface TodaysSubmission {

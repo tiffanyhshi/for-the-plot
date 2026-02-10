@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { handleApiResponse, authFetch } from "@/lib/utils";
+import { handleApiResponse } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Types
 export interface BingoImage {
