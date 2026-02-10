@@ -65,8 +65,8 @@ export class SessionInvalidError extends Error {
 }
 
 /**
- * Handles API response and checks for USER_NOT_FOUND error.
- * If detected, clears the local session and throws SessionInvalidError.
+ * Handles API response and checks for session invalid errors.
+ * If SESSION_INVALID or USER_NOT_FOUND, clears local session and throws SessionInvalidError.
  */
 export async function handleApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -78,8 +78,9 @@ export async function handleApiResponse<T>(response: Response): Promise<T> {
       // Response body isn't JSON
     }
 
-    // Check for USER_NOT_FOUND error - user needs to re-authenticate
-    if (errorData.code === "USER_NOT_FOUND") {
+    // Check for session invalid errors - user needs to re-authenticate
+    // SESSION_INVALID: expired token, invalid token, or user deleted
+    if (errorData.code === "USER_NOT_FOUND" || errorData.code === "SESSION_INVALID") {
       // Clear capacitor session from localStorage
       if (typeof window !== "undefined") {
         localStorage.removeItem("capacitor-user");

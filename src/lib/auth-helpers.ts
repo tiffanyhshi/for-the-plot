@@ -101,22 +101,26 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
       // First, verify the JWT is valid (this checks signature and expiration)
       log.info("AUTH_CHECK: Verifying JWT");
       let decoded: { userId: string; email?: string; [key: string]: unknown };
-      try {
-        decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
-        log.info("AUTH_CHECK: JWT verified successfully", {
-          userId: decoded.userId,
-          hasEmail: !!decoded.email,
-        });
-      } catch (jwtError) {
-        const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
-        log.error("AUTH_CHECK: JWT verification FAILED", {
-          path: requestPath,
-          error: errorMsg,
-          tokenPreview,
-          tokenLength,
-        });
-        return { user: null };
-      }
+        try {
+          decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
+          log.info("AUTH_CHECK: JWT verified successfully", {
+            userId: decoded.userId,
+            hasEmail: !!decoded.email,
+          });
+        } catch (jwtError) {
+          const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
+          const isExpired = errorMsg.includes("expired");
+          log.error("AUTH_CHECK: JWT verification FAILED", {
+            path: requestPath,
+            error: errorMsg,
+            isExpired,
+            tokenPreview,
+            tokenLength,
+          });
+          // Return userNotFound to trigger session clear on client
+          // This handles both expired tokens and invalid tokens
+          return { user: null, userNotFound: true };
+        }
 
       if (!decoded.userId) {
         log.error("AUTH_CHECK: JWT missing userId", { path: requestPath, tokenPreview });
@@ -249,14 +253,16 @@ export async function requireAuth(
       });
     }
 
-    // Check if user was not found in database - clear their session
+    // Clear session for: expired token, invalid token, or user deleted
     if (result.userNotFound) {
-      log.info("REQUIRE_AUTH: Clearing session cookie for deleted user");
+      log.info("REQUIRE_AUTH: Clearing session - forcing re-login", {
+        path: requestPath,
+      });
       const response = new Response(
         JSON.stringify({
           error: "Session invalid",
-          code: "USER_NOT_FOUND",
-          message: "Your session is no longer valid. Please sign in again.",
+          code: "SESSION_INVALID",
+          message: "Your session has expired. Please sign in again.",
         }),
         {
           status: 401,
