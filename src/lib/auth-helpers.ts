@@ -22,10 +22,26 @@ export type AuthResult =
   | { user: null; userNotFound?: boolean };
 
 export async function getAuthenticatedUser(request: NextRequest): Promise<AuthResult> {
+  const requestPath = request.nextUrl.pathname;
+
+  // Log entry point for EVERY auth check
+  log.info("AUTH_CHECK_START", {
+    path: requestPath,
+    method: request.method,
+    hasCookies: request.cookies.size > 0,
+    cookieNames: Array.from(request.cookies.getAll().map((c) => c.name)),
+  });
+
   try {
     // Try NextAuth session first (for web)
+    log.info("AUTH_CHECK: Checking NextAuth session");
     const session = await getServerSession(authOptions);
+
     if (session?.user?.email) {
+      log.info("AUTH_CHECK: NextAuth session found", {
+        userId: session.user.id,
+        email: session.user.email,
+      });
       return {
         user: {
           id: session.user.id,
@@ -38,126 +54,144 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
       };
     }
 
+    log.info("AUTH_CHECK: No NextAuth session, checking Capacitor token");
+
     // Try Capacitor session token (for mobile)
     const capacitorToken = request.cookies.get("capacitor-session-token")?.value;
-    const requestPath = request.nextUrl.pathname;
 
-    if (capacitorToken) {
-      log.debug("Capacitor token found, verifying");
-
-      try {
-        const tokenPreview = capacitorToken.substring(0, 20) + "...";
-
-        // First, verify the JWT is valid (this checks signature and expiration)
-        let decoded: { userId: string; email?: string; [key: string]: unknown };
-        try {
-          decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
-        } catch (jwtError) {
-          const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
-          log.error("JWT verification failed", {
-            path: requestPath,
-            error: errorMsg,
-            tokenPreview,
-          });
-          // JWT is invalid or expired - user needs to re-authenticate
-          return { user: null };
-        }
-
-        if (!decoded.userId) {
-          log.error("JWT missing userId", { path: requestPath, tokenPreview });
-          return { user: null };
-        }
-
-        // Now look up the session in database
-        log.debug("Looking up session", { userId: decoded.userId, tokenPreview });
-        const dbSession = await SessionRepository.findBySessionToken(capacitorToken);
-
-        // Handle session not found - JWT is valid but session was deleted
-        if (!dbSession) {
-          log.info("Session not found but JWT is valid - creating new session");
-          // Create a new session for this valid JWT
-          const expiresAt = new Date();
-          expiresAt.setDate(expiresAt.getDate() + 30);
-
-          try {
-            await SessionRepository.createSession({
-              userId: decoded.userId,
-              sessionToken: capacitorToken,
-              platform: "capacitor",
-              deviceInfo: { recovered: true, recoveredAt: new Date().toISOString() },
-              expiresAt,
-            });
-            log.info("Session recovered successfully");
-          } catch (createError) {
-            // Session might already exist (race condition) - that's fine
-            log.warn("Could not create session (may already exist)", {
-              error: createError instanceof Error ? createError.message : String(createError),
-            });
-          }
-        } else if (!dbSession.isActive) {
-          log.info("Session inactive but JWT valid - reactivating", { sessionId: dbSession.id });
-          // Reactivate the session since JWT is still valid
-          const expiresAt = new Date();
-          expiresAt.setDate(expiresAt.getDate() + 30);
-          await prisma.userSession.update({
-            where: { id: dbSession.id },
-            data: { isActive: true, expiresAt, lastAccessedAt: new Date() },
-          });
-        } else if (dbSession.expiresAt && dbSession.expiresAt < new Date()) {
-          log.info("Session expired but JWT valid - extending", { sessionId: dbSession.id });
-          // Extend the expired session since JWT is still valid
-          const expiresAt = new Date();
-          expiresAt.setDate(expiresAt.getDate() + 30);
-          await prisma.userSession.update({
-            where: { id: dbSession.id },
-            data: { expiresAt, lastAccessedAt: new Date() },
-          });
-        } else {
-          log.debug("Session found and active", {
-            sessionId: dbSession.id,
-            userId: dbSession.userId,
-          });
-        }
-
-        // Fetch full user data from database
-        const user = await prisma.user.findUnique({
-          where: { id: decoded.userId },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            username: true,
-            color: true,
-            image: true,
-          },
-        });
-
-        if (user) {
-          log.debug("Capacitor user authenticated", { userId: user.id });
-          return { user };
-        } else {
-          // User has valid JWT but doesn't exist in database - this is a critical error
-          log.error("User not found in database despite valid JWT", {
-            path: requestPath,
-            userId: decoded.userId,
-          });
-          return { user: null, userNotFound: true };
-        }
-      } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        const errorStack = error instanceof Error ? error.stack : undefined;
-        log.error("Capacitor auth error", {
-          path: requestPath,
-          error: errorMsg,
-          stack: errorStack,
-        });
-      }
+    if (!capacitorToken) {
+      log.info("AUTH_CHECK: No capacitor token found", { path: requestPath });
+      return { user: null };
     }
 
-    // No capacitor token - this is normal, user will see sign-in modal (not oops screen)
-    return { user: null };
+    const tokenPreview = capacitorToken.substring(0, 20) + "...";
+    const tokenLength = capacitorToken.length;
+    log.info("AUTH_CHECK: Capacitor token found", {
+      path: requestPath,
+      tokenPreview,
+      tokenLength,
+    });
+
+    try {
+      // First, verify the JWT is valid (this checks signature and expiration)
+      log.info("AUTH_CHECK: Verifying JWT");
+      let decoded: { userId: string; email?: string; [key: string]: unknown };
+      try {
+        decoded = verify(capacitorToken, process.env.NEXTAUTH_SECRET!) as typeof decoded;
+        log.info("AUTH_CHECK: JWT verified successfully", {
+          userId: decoded.userId,
+          hasEmail: !!decoded.email,
+        });
+      } catch (jwtError) {
+        const errorMsg = jwtError instanceof Error ? jwtError.message : String(jwtError);
+        log.error("AUTH_CHECK: JWT verification FAILED", {
+          path: requestPath,
+          error: errorMsg,
+          tokenPreview,
+          tokenLength,
+        });
+        return { user: null };
+      }
+
+      if (!decoded.userId) {
+        log.error("AUTH_CHECK: JWT missing userId", { path: requestPath, tokenPreview });
+        return { user: null };
+      }
+
+      // Now look up the session in database
+      log.info("AUTH_CHECK: Looking up session in database", { userId: decoded.userId });
+      const dbSession = await SessionRepository.findBySessionToken(capacitorToken);
+
+      // Handle session not found - JWT is valid but session was deleted
+      if (!dbSession) {
+        log.info("AUTH_CHECK: Session not found in DB - creating new session", {
+          userId: decoded.userId,
+        });
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 30);
+
+        try {
+          await SessionRepository.createSession({
+            userId: decoded.userId,
+            sessionToken: capacitorToken,
+            platform: "capacitor",
+            deviceInfo: { recovered: true, recoveredAt: new Date().toISOString() },
+            expiresAt,
+          });
+          log.info("AUTH_CHECK: Session created successfully");
+        } catch (createError) {
+          log.warn("AUTH_CHECK: Could not create session", {
+            error: createError instanceof Error ? createError.message : String(createError),
+          });
+        }
+      } else if (!dbSession.isActive) {
+        log.info("AUTH_CHECK: Session inactive - reactivating", { sessionId: dbSession.id });
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 30);
+        await prisma.userSession.update({
+          where: { id: dbSession.id },
+          data: { isActive: true, expiresAt, lastAccessedAt: new Date() },
+        });
+        log.info("AUTH_CHECK: Session reactivated");
+      } else if (dbSession.expiresAt && dbSession.expiresAt < new Date()) {
+        log.info("AUTH_CHECK: Session expired - extending", { sessionId: dbSession.id });
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 30);
+        await prisma.userSession.update({
+          where: { id: dbSession.id },
+          data: { expiresAt, lastAccessedAt: new Date() },
+        });
+        log.info("AUTH_CHECK: Session extended");
+      } else {
+        log.info("AUTH_CHECK: Session found and active", {
+          sessionId: dbSession.id,
+          userId: dbSession.userId,
+        });
+      }
+
+      // Fetch full user data from database
+      log.info("AUTH_CHECK: Fetching user from database", { userId: decoded.userId });
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.userId },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          username: true,
+          color: true,
+          image: true,
+        },
+      });
+
+      if (user) {
+        log.info("AUTH_CHECK: User found - auth successful", {
+          userId: user.id,
+          username: user.username,
+        });
+        return { user };
+      } else {
+        log.error("AUTH_CHECK: User NOT FOUND in database despite valid JWT", {
+          path: requestPath,
+          userId: decoded.userId,
+        });
+        return { user: null, userNotFound: true };
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      log.error("AUTH_CHECK: Capacitor auth error", {
+        path: requestPath,
+        error: errorMsg,
+        stack: errorStack,
+      });
+      return { user: null };
+    }
   } catch (error) {
-    log.error("Authentication error", error instanceof Error ? error : { error: String(error) });
+    log.error("AUTH_CHECK: Top-level authentication error", {
+      path: requestPath,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return { user: null };
   }
 }
@@ -165,24 +199,34 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
 export async function requireAuth(
   request: NextRequest,
 ): Promise<{ user: AuthenticatedUser; error?: never } | { user?: never; error: Response }> {
-  const result = await getAuthenticatedUser(request);
   const requestPath = request.nextUrl.pathname;
   const hasCapacitorToken = !!request.cookies.get("capacitor-session-token")?.value;
 
+  log.info("REQUIRE_AUTH: Starting", {
+    path: requestPath,
+    hasCapacitorToken,
+  });
+
+  const result = await getAuthenticatedUser(request);
+
   if (!result.user) {
+    log.error("REQUIRE_AUTH: Auth failed - returning 401", {
+      path: requestPath,
+      hasCapacitorToken,
+      userNotFound: !!result.userNotFound,
+    });
+
     // CATCH-ALL: Log whenever we're returning 401 to someone with a token
-    // This means they'll likely see the oops screen
     if (hasCapacitorToken) {
-      log.error("OOPS_SCREEN: Returning 401 to user with token - will likely see error screen", {
+      log.error("OOPS_SCREEN: User with token got 401 - will likely see error screen", {
         path: requestPath,
         reason: result.userNotFound ? "USER_NOT_FOUND" : "AUTH_FAILED",
-        userNotFound: !!result.userNotFound,
-        // Check the logs above this one for the specific error details
       });
     }
 
     // Check if user was not found in database - clear their session
     if (result.userNotFound) {
+      log.info("REQUIRE_AUTH: Clearing session cookie for deleted user");
       const response = new Response(
         JSON.stringify({
           error: "Session invalid",
@@ -195,7 +239,6 @@ export async function requireAuth(
         },
       );
 
-      // Clear the capacitor session cookie
       response.headers.set(
         "Set-Cookie",
         "capacitor-session-token=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure",
@@ -211,6 +254,11 @@ export async function requireAuth(
       }),
     };
   }
+
+  log.info("REQUIRE_AUTH: Success", {
+    path: requestPath,
+    userId: result.user.id,
+  });
 
   return { user: result.user };
 }
