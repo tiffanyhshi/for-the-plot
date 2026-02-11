@@ -91,8 +91,7 @@ export function useAppOpenTracking() {
     if (!stateRef.current.appOpenId) return;
 
     try {
-      // Use raw fetch with keepalive for beforeunload reliability
-      // authFetch doesn't support keepalive, so we manually add auth headers
+      // eslint-disable-next-line no-restricted-syntax -- keepalive requires raw fetch, auth headers added manually
       await fetch(`/api/v1/app-opens/${stateRef.current.appOpenId}`, {
         method: "PATCH",
         headers: {
