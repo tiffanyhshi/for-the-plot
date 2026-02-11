@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { authFetch } from "@/lib/auth-fetch";
 
 interface PublicBingoCard {
   id: string;
@@ -89,7 +90,7 @@ export default function PublicBingoPage() {
     }
 
     try {
-      const response = await fetch("/api/social/request", {
+      const response = await authFetch("/api/social/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),

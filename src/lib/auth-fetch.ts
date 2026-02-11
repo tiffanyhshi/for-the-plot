@@ -1,5 +1,3 @@
-"use client";
-
 import { Capacitor } from "@capacitor/core";
 
 /**

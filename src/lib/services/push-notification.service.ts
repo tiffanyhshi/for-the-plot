@@ -7,6 +7,7 @@
 
 import { PushNotifications, Token, ActionPerformed } from "@capacitor/push-notifications";
 import { Capacitor } from "@capacitor/core";
+import { authFetch } from "@/lib/auth-fetch";
 
 export class PushNotificationService {
   private static isRegistered = false;
@@ -110,22 +111,18 @@ export class PushNotificationService {
    */
   private static async registerTokenWithBackend(token: string): Promise<void> {
     try {
-      const response = await fetch("/api/v1/push/register", {
+      const response = await authFetch("/api/v1/push/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ token }),
-        credentials: "include",
       });
 
       if (!response.ok) {
         throw new Error(`Failed to register token: ${response.statusText}`);
       }
-
-      console.log("[Push] Token registered with backend successfully");
     } catch (error) {
-      console.error("[Push] Error registering token with backend:", error);
       throw error;
     }
   }
@@ -186,10 +183,9 @@ export class PushNotificationService {
    */
   private static async trackNotificationOpen(notificationId: string): Promise<void> {
     try {
-      await fetch("/api/v1/push/track", {
+      await authFetch("/api/v1/push/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ notificationId, action: "opened" }),
       });
     } catch {
@@ -207,19 +203,16 @@ export class PushNotificationService {
 
     try {
       // Unregister from backend first
-      await fetch("/api/v1/push/unregister", {
+      await authFetch("/api/v1/push/unregister", {
         method: "POST",
-        credentials: "include",
       });
 
       // Remove all listeners
       await PushNotifications.removeAllListeners();
 
       this.isRegistered = false;
-
-      console.log("[Push] Unregistered successfully");
-    } catch (error) {
-      console.error("[Push] Error unregistering:", error);
+    } catch {
+      // Non-critical
     }
   }
 

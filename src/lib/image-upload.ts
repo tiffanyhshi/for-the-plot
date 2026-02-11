@@ -2,6 +2,8 @@
  * Client-side image upload utilities for R2
  */
 
+import { authFetch } from "@/lib/auth-fetch";
+
 interface PresignedUrlResponse {
   fullSize: {
     uploadUrl: string;
@@ -46,9 +48,8 @@ async function uploadViaServer(
   formData.append("file", file);
   formData.append("context", context);
 
-  const response = await fetch("/api/v1/uploads/image", {
+  const response = await authFetch("/api/v1/uploads/image", {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -145,10 +146,9 @@ export async function getPresignedUrls(
   fileType: string,
   context: "profile" | "progress",
 ): Promise<PresignedUrlResponse> {
-  const response = await fetch("/api/v1/uploads/presigned-url", {
+  const response = await authFetch("/api/v1/uploads/presigned-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ fileName, fileType, context }),
   });
 

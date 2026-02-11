@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface NotificationPreferences {
   goalCompleted: boolean;
@@ -44,15 +45,15 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
   const loadPreferences = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch("/api/v1/notifications/preferences");
+      const response = await authFetch("/api/v1/notifications/preferences");
       if (response.ok) {
         const data = await response.json();
         if (data.preferences) {
           setPreferences({ ...DEFAULT_PREFERENCES, ...data.preferences });
         }
       }
-    } catch (error) {
-      console.error("Error loading notification preferences:", error);
+    } catch {
+      // Non-critical - use defaults
     } finally {
       setIsLoading(false);
     }
@@ -68,7 +69,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch("/api/v1/notifications/preferences", {
+      const response = await authFetch("/api/v1/notifications/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ preferences }),
@@ -80,8 +81,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
       } else {
         toast.error("Failed to save settings");
       }
-    } catch (error) {
-      console.error("Error saving notification preferences:", error);
+    } catch {
       toast.error("Failed to save settings");
     } finally {
       setIsSaving(false);
