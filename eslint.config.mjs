@@ -12,16 +12,26 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    // For CLIENT-SIDE files that make API calls, warn about raw fetch
-    // This helps catch missing authFetch() usage for authenticated endpoints
-    files: ["src/lib/hooks/**/*.ts", "src/components/**/*.tsx", "src/app/**/*.tsx"],
+    // Ban raw fetch() in client-side code - must use authFetch()
+    files: [
+      "src/lib/hooks/**/*.ts",
+      "src/lib/services/**/*.ts",
+      "src/components/**/*.tsx",
+      "src/app/**/*.tsx",
+    ],
+    ignores: [
+      // These files legitimately need raw fetch for external URLs:
+      "src/lib/auth-fetch.ts", // This IS the authFetch implementation
+      "src/lib/image-upload.ts", // Uploads directly to R2 presigned URLs
+      "src/lib/services/apns.service.ts", // Server-side: calls Apple Push servers
+      "src/lib/auth-utils.ts", // Server-side: downloads external profile images
+    ],
     rules: {
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           selector: "CallExpression[callee.name='fetch']",
-          message:
-            "Prefer authFetch() from @/lib/auth-fetch for /api calls. Raw fetch() won't include auth headers on iOS. Use eslint-disable-next-line if this is intentional (public endpoints, external URLs, keepalive).",
+          message: "Use authFetch() from @/lib/auth-fetch instead of fetch(). This ensures auth headers are sent on iOS.",
         },
       ],
     },

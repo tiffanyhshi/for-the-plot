@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { GoogleAuth } from "@codetrix-studio/capacitor-google-auth";
 import { SignInWithApple } from "@capacitor-community/apple-sign-in";
 import { signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface AuthUser {
   id: string;
@@ -113,11 +114,9 @@ class AuthService {
       }
 
       // Send the auth data to our custom login endpoint
-      const response = await fetch("/api/login", {
+      const response = await authFetch("/api/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(authData),
       });
 
@@ -179,10 +178,7 @@ class AuthService {
       localStorage.removeItem("capacitor-session-token");
 
       // Call logout endpoint to clear server-side session
-      const response = await fetch("/api/logout", {
-        method: "POST",
-        credentials: "include",
-      });
+      await authFetch("/api/logout", { method: "POST" });
     } catch {
       // Still clear local storage even if Google sign out fails
       localStorage.removeItem("capacitor-user");

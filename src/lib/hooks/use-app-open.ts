@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { authFetch, getAuthHeaders } from "@/lib/auth-fetch";
+import { authFetch } from "@/lib/auth-fetch";
 
 interface AppOpenState {
   appOpenId: string | null;
@@ -91,14 +91,9 @@ export function useAppOpenTracking() {
     if (!stateRef.current.appOpenId) return;
 
     try {
-      // eslint-disable-next-line no-restricted-syntax -- keepalive requires raw fetch, auth headers added manually
-      await fetch(`/api/v1/app-opens/${stateRef.current.appOpenId}`, {
+      await authFetch(`/api/v1/app-opens/${stateRef.current.appOpenId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
-        credentials: "include",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
         keepalive: true,
       });
