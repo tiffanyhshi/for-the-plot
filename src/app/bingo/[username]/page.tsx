@@ -57,8 +57,8 @@ export default function PublicBingoPage() {
     const fetchProfile = async () => {
       try {
         setIsLoading(true);
-        // eslint-disable-next-line no-restricted-syntax -- public endpoint, no auth needed
-        const response = await fetch(`/api/bingo/public/${username}`);
+        // Need auth to check friendship status for private profiles
+        const response = await authFetch(`/api/bingo/public/${username}`);
 
         if (!response.ok) {
           if (response.status === 404) {
