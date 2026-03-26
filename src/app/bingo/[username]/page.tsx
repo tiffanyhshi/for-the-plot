@@ -8,6 +8,7 @@ import { DoodleLayer } from "@/components/bingo/doodle-layer";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
+import { ProfileFriendsSection } from "@/components/bingo/profile-friends-section";
 import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { CellViewModal } from "@/components/bingo/cell-view-modal";
 import { BingoCell } from "@/lib/hooks/use-bingo";
@@ -275,6 +276,9 @@ export default function PublicBingoPage() {
             </svg>
           </div>
         </div>
+
+        {/* Friends Section - Below the card */}
+        <ProfileFriendsSection username={username} />
 
         {/* Recent Activity Section */}
         {profile.bingoCard && (

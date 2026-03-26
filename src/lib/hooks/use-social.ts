@@ -170,3 +170,34 @@ export function useFriendSuggestions() {
     },
   });
 }
+
+export interface UserFriendsData {
+  friendsCount: number;
+  friends: Array<{
+    id: string;
+    username: string | null;
+    name: string | null;
+    image: string | null;
+    isMutual: boolean;
+  }>;
+  mutualFriendsCount: number;
+}
+
+/**
+ * Fetch a user's friends list (for public profile view)
+ */
+export function useUserFriends(username: string | undefined) {
+  return useQuery({
+    queryKey: ["social", "user-friends", username],
+    queryFn: async () => {
+      if (!username) throw new Error("Username required");
+
+      const response = await authFetch(`/api/social/user-friends/${username}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch user friends");
+      }
+      return (await response.json()) as UserFriendsData;
+    },
+    enabled: !!username,
+  });
+}
