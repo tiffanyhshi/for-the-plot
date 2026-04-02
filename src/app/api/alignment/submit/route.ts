@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { AlignmentRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -47,7 +48,8 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error submitting alignment:", error);
+    const log = createRequestLogger("/api/alignment/submit", "POST");
+    log.error("Error submitting alignment", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

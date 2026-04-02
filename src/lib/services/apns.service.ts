@@ -1,331 +1,308 @@
-/**
- * APNs Push Notification Service (Server-Side)
- *
- * Handles sending push notifications to iOS devices via Apple Push Notification service (APNs)
- */
+import { createRequestLogger } from "./logger.service";
+import { PushNotificationRepository } from "@/lib/repositories/push-notification.repository";
+import { PushNotificationType, Prisma } from "@prisma/client";
 
-import apn from "@parse/node-apn";
-import { prisma } from "@/lib/db";
+const log = createRequestLogger("apns-service", "PUSH");
 
-// APNs configuration (uses .p8 key content for token-based authentication)
-const APNS_KEY_ID = process.env.APNS_KEY_ID; // Key ID from Apple Developer Portal
-const APNS_TEAM_ID = process.env.APNS_TEAM_ID; // Team ID from Apple Developer Portal
-const APNS_KEY_CONTENT = process.env.APNS_KEY_CONTENT; // Raw .p8 key content
-const APNS_BUNDLE_ID = process.env.APNS_BUNDLE_ID || "com.fortheplot.bingo"; // iOS Bundle ID
-const APNS_PRODUCTION = process.env.APNS_PRODUCTION === "true"; // true for production, false for sandbox
-
-interface PushNotificationPayload {
-  title: string;
-  body: string;
+interface APNSPayload {
+  aps: {
+    alert: {
+      title: string;
+      body: string;
+    };
+    sound?: string;
+    badge?: number;
+  };
   data?: Record<string, unknown>;
-  badge?: number;
 }
 
-class APNsService {
-  private provider: apn.Provider | null = null;
+interface APNSResponse {
+  success: boolean;
+  error?: string;
+  notificationId?: string; // ID of the tracked notification record
+}
+
+export interface SendNotificationOptions {
+  type?: PushNotificationType;
+  sourceType?: string;
+  sourceId?: string;
+}
+
+/**
+ * APNS Service - Sends push notifications to iOS devices
+ * Uses HTTP/2 to communicate with Apple Push Notification service
+ */
+class APNSService {
+  private teamId: string;
+  private keyId: string;
+  private privateKey: string;
+  private bundleId: string;
+  private isProduction: boolean;
+  private jwtToken: string | null = null;
+  private jwtTokenExpiry: number = 0;
 
   constructor() {
-    this.initializeProvider();
+    this.teamId = process.env.APNS_TEAM_ID || "";
+    this.keyId = process.env.APNS_KEY_ID || "";
+    this.privateKey = (process.env.APNS_KEY_CONTENT || "").replace(/\\n/g, "\n");
+    this.bundleId = process.env.APNS_BUNDLE_ID || "com.tiffanyshi.fortheplot";
+    this.isProduction = process.env.APNS_PRODUCTION === "true";
+  }
+
+  private get host(): string {
+    return this.isProduction ? "api.push.apple.com" : "api.sandbox.push.apple.com";
+  }
+
+  private isConfigured(): boolean {
+    return !!(this.teamId && this.keyId && this.privateKey && this.bundleId);
   }
 
   /**
-   * Initialize APNs provider with configuration
+   * Generate a JWT token for APNS authentication
    */
-  private initializeProvider(): void {
-    // Only initialize if all required env vars are present
-    if (!APNS_KEY_ID || !APNS_TEAM_ID || !APNS_KEY_CONTENT) {
-      console.warn(
-        "[APNs] Missing configuration. Set APNS_KEY_ID, APNS_TEAM_ID, and APNS_KEY_CONTENT environment variables.",
-      );
-      console.warn("[APNs] Push notifications will not be sent.");
-      return;
+  private async generateJWT(): Promise<string> {
+    // Check if we have a valid cached token (tokens are valid for 1 hour, we refresh at 55 min)
+    const now = Math.floor(Date.now() / 1000);
+    if (this.jwtToken && this.jwtTokenExpiry > now) {
+      return this.jwtToken;
+    }
+
+    // Import crypto for JWT signing
+    const crypto = await import("crypto");
+
+    // JWT Header
+    const header = {
+      alg: "ES256",
+      kid: this.keyId,
+    };
+
+    // JWT Payload
+    const payload = {
+      iss: this.teamId,
+      iat: now,
+    };
+
+    // Base64url encode
+    const base64url = (data: object | Buffer): string => {
+      const str =
+        typeof data === "object" && !(data instanceof Buffer)
+          ? JSON.stringify(data)
+          : data.toString("base64");
+      return Buffer.from(str)
+        .toString("base64")
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    };
+
+    const headerEncoded = base64url(header);
+    const payloadEncoded = base64url(payload);
+    const signatureInput = `${headerEncoded}.${payloadEncoded}`;
+
+    // Sign with ES256
+    const sign = crypto.createSign("SHA256");
+    sign.update(signatureInput);
+    const signature = sign.sign(this.privateKey);
+
+    // Convert DER signature to raw r||s format for JWT
+    const derToRaw = (der: Buffer): Buffer => {
+      // DER format: 0x30 [total-len] 0x02 [r-len] [r] 0x02 [s-len] [s]
+      let offset = 2; // Skip 0x30 and total length
+
+      // Read r
+      offset++; // Skip 0x02
+      const rLen = der[offset++];
+      let r = der.subarray(offset, offset + rLen);
+      offset += rLen;
+
+      // Read s
+      offset++; // Skip 0x02
+      const sLen = der[offset++];
+      let s = der.subarray(offset, offset + sLen);
+
+      // Remove leading zeros if present (DER adds them for sign)
+      if (r.length === 33 && r[0] === 0) r = r.subarray(1);
+      if (s.length === 33 && s[0] === 0) s = s.subarray(1);
+
+      // Pad to 32 bytes if needed
+      const rPadded = Buffer.alloc(32);
+      const sPadded = Buffer.alloc(32);
+      r.copy(rPadded, 32 - r.length);
+      s.copy(sPadded, 32 - s.length);
+
+      return Buffer.concat([rPadded, sPadded]);
+    };
+
+    const rawSignature = derToRaw(signature);
+    const signatureEncoded = rawSignature
+      .toString("base64")
+      .replace(/=/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+
+    this.jwtToken = `${signatureInput}.${signatureEncoded}`;
+    this.jwtTokenExpiry = now + 55 * 60; // 55 minutes
+
+    return this.jwtToken;
+  }
+
+  /**
+   * Send a push notification to a device (internal - no tracking)
+   */
+  private async sendRaw(
+    deviceToken: string,
+    title: string,
+    body: string,
+    data?: Record<string, unknown>,
+  ): Promise<{ success: boolean; error?: string; apnsId?: string; errorCode?: string }> {
+    if (!this.isConfigured()) {
+      log.warn("APNS not configured - skipping push notification");
+      return { success: false, error: "APNS not configured" };
+    }
+
+    if (!deviceToken) {
+      return { success: false, error: "No device token provided" };
     }
 
     try {
-      // Convert key content to Buffer, handling escaped newlines
-      const keyBuffer = Buffer.from(APNS_KEY_CONTENT.replace(/\\n/g, "\n"), "utf-8");
+      const jwt = await this.generateJWT();
 
-      this.provider = new apn.Provider({
-        token: {
-          key: keyBuffer,
-          keyId: APNS_KEY_ID,
-          teamId: APNS_TEAM_ID,
+      const payload: APNSPayload = {
+        aps: {
+          alert: { title, body },
+          sound: "default",
         },
-        production: APNS_PRODUCTION,
-      });
-
-      console.log(`[APNs] Initialized (${APNS_PRODUCTION ? "production" : "sandbox"})`);
-    } catch (error) {
-      console.error("[APNs] Failed to initialize provider:", error);
-    }
-  }
-
-  /**
-   * Send a push notification to a specific user
-   */
-  async sendToUser(userId: string, payload: PushNotificationPayload): Promise<boolean> {
-    if (!this.provider) {
-      console.warn("[APNs] Provider not initialized, skipping push notification");
-      return false;
-    }
-
-    try {
-      // Fetch user's push token
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { pushToken: true },
-      });
-
-      if (!user?.pushToken) {
-        console.log(`[APNs] No push token for user ${userId}, skipping notification`);
-        return false;
-      }
-
-      return await this.sendToToken(user.pushToken, payload);
-    } catch (error) {
-      console.error(`[APNs] Error sending notification to user ${userId}:`, error);
-      return false;
-    }
-  }
-
-  /**
-   * Send a push notification to a specific device token
-   */
-  async sendToToken(token: string, payload: PushNotificationPayload): Promise<boolean> {
-    if (!this.provider) {
-      console.warn("[APNs] Provider not initialized, skipping push notification");
-      return false;
-    }
-
-    try {
-      const notification = new apn.Notification();
-
-      // Set alert content
-      notification.alert = {
-        title: payload.title,
-        body: payload.body,
+        data,
       };
 
-      // Set badge (unread count)
-      if (payload.badge !== undefined) {
-        notification.badge = payload.badge;
-      }
-
-      // Set custom data
-      if (payload.data) {
-        notification.payload = payload.data;
-      }
-
-      // Set sound
-      notification.sound = "default";
-
-      // Set topic (Bundle ID)
-      notification.topic = APNS_BUNDLE_ID!;
-
-      // Send notification
-      const result = await this.provider.send(notification, token);
-
-      // Check for failures
-      if (result.failed.length > 0) {
-        const failure = result.failed[0];
-        console.error("[APNs] Send failed:", failure.response);
-
-        // If token is invalid, remove it from database
-        if (failure.status === 410 || failure.response?.reason === "BadDeviceToken") {
-          console.log(`[APNs] Removing invalid token: ${token}`);
-          await this.removeInvalidToken(token);
-        }
-
-        return false;
-      }
-
-      console.log(`[APNs] Notification sent successfully to ${token.substring(0, 10)}...`);
-      return true;
-    } catch (error) {
-      console.error("[APNs] Error sending notification:", error);
-      return false;
-    }
-  }
-
-  /**
-   * Remove an invalid token from the database
-   */
-  private async removeInvalidToken(token: string): Promise<void> {
-    try {
-      await prisma.user.updateMany({
-        where: { pushToken: token },
-        data: { pushToken: null },
-      });
-      console.log(`[APNs] Removed invalid token from database`);
-    } catch (error) {
-      console.error("[APNs] Error removing invalid token:", error);
-    }
-  }
-
-  /**
-   * Send a notification for a comment
-   */
-  async sendCommentNotification(
-    recipientUserId: string,
-    authorName: string,
-    commentBody: string,
-    feedItemId: string,
-  ): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: `${authorName} commented`,
-      body: commentBody,
-      badge: unreadCount,
-      data: {
-        type: "COMMENT_RECEIVED",
-        feedItemId,
-      },
-    });
-  }
-
-  /**
-   * Send a notification for a reaction
-   */
-  async sendReactionNotification(
-    recipientUserId: string,
-    actorName: string,
-    feedItemId: string,
-  ): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: "someone loved your post!",
-      body: `${actorName} reacted to your update`,
-      badge: unreadCount,
-      data: {
-        type: "REACTION_RECEIVED",
-        feedItemId,
-      },
-    });
-  }
-
-  /**
-   * Send a notification for a mention
-   */
-  async sendMentionNotification(
-    recipientUserId: string,
-    authorName: string,
-    commentBody: string,
-    feedItemId: string,
-  ): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: `${authorName} mentioned you`,
-      body: commentBody,
-      badge: unreadCount,
-      data: {
-        type: "MENTION",
-        feedItemId,
-      },
-    });
-  }
-
-  /**
-   * Send a notification for a friend request
-   */
-  async sendFriendRequestNotification(
-    recipientUserId: string,
-    requesterName: string,
-  ): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: "new friend request!",
-      body: `${requesterName} wants to be friends`,
-      badge: unreadCount,
-      data: {
-        type: "FRIEND_REQUEST",
-      },
-    });
-  }
-
-  /**
-   * Send a notification when someone accepts your friend request
-   */
-  async sendFriendAcceptedNotification(recipientUserId: string, friendName: string): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: "new friend!",
-      body: `${friendName} accepted your friend request`,
-      badge: unreadCount,
-      data: {
-        type: "FRIEND_ACCEPTED",
-      },
-    });
-  }
-
-  /**
-   * Send a notification when a friend completes a goal
-   */
-  async sendGoalCompletedNotification(
-    recipientUserId: string,
-    friendName: string,
-    goalLabel: string,
-  ): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: `${friendName} completed a goal!`,
-      body: goalLabel,
-      badge: unreadCount,
-      data: {
-        type: "GOAL_COMPLETED",
-      },
-    });
-  }
-
-  /**
-   * Send a notification when a friend updates their board
-   */
-  async sendBoardEditedNotification(recipientUserId: string, friendName: string): Promise<void> {
-    const unreadCount = await this.getUnreadCount(recipientUserId);
-
-    await this.sendToUser(recipientUserId, {
-      title: "board update!",
-      body: `${friendName} updated their goals`,
-      badge: unreadCount,
-      data: {
-        type: "BOARD_EDITED",
-      },
-    });
-  }
-
-  /**
-   * Get the unread notification count for a user (for badge)
-   */
-  private async getUnreadCount(userId: string): Promise<number> {
-    try {
-      const count = await prisma.notification.count({
-        where: {
-          userId,
-          readAt: null,
+      const response = await fetch(`https://${this.host}/3/device/${deviceToken}`, {
+        method: "POST",
+        headers: {
+          authorization: `bearer ${jwt}`,
+          "apns-topic": this.bundleId,
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "content-type": "application/json",
         },
+        body: JSON.stringify(payload),
       });
-      return count;
+
+      const apnsId = response.headers.get("apns-id") || undefined;
+
+      if (response.ok) {
+        log.info("Push notification sent successfully", {
+          deviceToken: deviceToken.substring(0, 8) + "...",
+          apnsId,
+        });
+        return { success: true, apnsId };
+      } else {
+        const errorBody = await response.text();
+        let errorCode: string | undefined;
+        try {
+          const errorJson = JSON.parse(errorBody);
+          errorCode = errorJson.reason;
+        } catch {
+          // Not JSON
+        }
+        log.error("Failed to send push notification", {
+          status: response.status,
+          error: errorBody,
+          errorCode,
+        });
+        return { success: false, error: errorBody, errorCode };
+      }
     } catch (error) {
-      console.error("[APNs] Error getting unread count:", error);
-      return 0;
+      log.error("Error sending push notification", { error });
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
     }
   }
 
   /**
-   * Shutdown the provider (for graceful shutdown)
+   * Send a push notification to a device (with tracking)
    */
-  async shutdown(): Promise<void> {
-    if (this.provider) {
-      await this.provider.shutdown();
-      console.log("[APNs] Provider shut down");
+  async send(
+    deviceToken: string,
+    title: string,
+    body: string,
+    data?: Record<string, unknown>,
+  ): Promise<APNSResponse> {
+    // For backwards compatibility, just send without tracking
+    const result = await this.sendRaw(deviceToken, title, body, data);
+    return { success: result.success, error: result.error };
+  }
+
+  /**
+   * Send a push notification to a user by their ID (with full tracking)
+   */
+  async sendToUser(
+    userId: string,
+    title: string,
+    body: string,
+    data?: Record<string, unknown>,
+    options: SendNotificationOptions = {},
+  ): Promise<APNSResponse> {
+    // Import prisma dynamically to avoid circular dependencies
+    const { prisma } = await import("../db");
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { pushToken: true },
+    });
+
+    if (!user?.pushToken) {
+      return { success: false, error: "User has no push token" };
     }
+
+    // Create notification record for tracking
+    const notification = await PushNotificationRepository.create({
+      userId,
+      type: options.type || "SYSTEM",
+      title,
+      body,
+      deviceToken: user.pushToken,
+      payload: data as Prisma.InputJsonValue,
+      sourceType: options.sourceType,
+      sourceId: options.sourceId,
+    });
+
+    // Include notification ID in payload so we can track opens
+    const payloadWithTracking = {
+      ...data,
+      notificationId: notification.id,
+    };
+
+    // Send the notification
+    const result = await this.sendRaw(user.pushToken, title, body, payloadWithTracking);
+
+    // Update notification record with result
+    if (result.success) {
+      await PushNotificationRepository.markSent(notification.id, result.apnsId);
+    } else {
+      await PushNotificationRepository.markFailed(
+        notification.id,
+        result.error || "Unknown error",
+        result.errorCode,
+      );
+
+      // If token is invalid, clear it from the user to prevent repeated failures
+      if (result.errorCode === "BadDeviceToken" || result.errorCode === "Unregistered") {
+        log.info("Clearing invalid push token for user", { userId });
+        await prisma.user.update({
+          where: { id: userId },
+          data: { pushToken: null },
+        });
+      }
+    }
+
+    return {
+      success: result.success,
+      error: result.error,
+      notificationId: notification.id,
+    };
   }
 }
 
-// Export singleton instance
-export const apnsService = new APNsService();
+export const apnsService = new APNSService();

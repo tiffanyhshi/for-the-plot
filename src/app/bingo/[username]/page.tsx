@@ -8,10 +8,15 @@ import { DoodleLayer } from "@/components/bingo/doodle-layer";
 import { HamburgerMenu } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
+import { ProfileFriendsSection } from "@/components/bingo/profile-friends-section";
+import { UserActivitySection } from "@/components/feed/user-activity-section";
+import { CellViewModal } from "@/components/bingo/cell-view-modal";
+import { BingoCell } from "@/lib/hooks/use-bingo";
 import { Button } from "@/components/ui/button";
-import { Lock, Sparkles, ArrowRight } from "lucide-react";
+import { Lock, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { authFetch } from "@/lib/auth-fetch";
 
 interface PublicBingoCard {
   id: string;
@@ -40,19 +45,21 @@ interface PublicUserProfile {
 export default function PublicBingoPage() {
   const params = useParams();
   const username = params.username as string;
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, platform } = useAuth();
 
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [canView, setCanView] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [selectedCell, setSelectedCell] = useState<BingoCell | null>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch(`/api/bingo/public/${username}`);
+        // Need auth to check friendship status for private profiles
+        const response = await authFetch(`/api/bingo/public/${username}`);
 
         if (!response.ok) {
           if (response.status === 404) {
@@ -66,8 +73,7 @@ export default function PublicBingoPage() {
         const data = await response.json();
         setProfile(data);
         setCanView(data.canView);
-      } catch (err) {
-        console.error("Error fetching profile:", err);
+      } catch {
         setError("Failed to load profile");
       } finally {
         setIsLoading(false);
@@ -86,7 +92,7 @@ export default function PublicBingoPage() {
     }
 
     try {
-      const response = await fetch("/api/social/request", {
+      const response = await authFetch("/api/social/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),
@@ -99,8 +105,7 @@ export default function PublicBingoPage() {
       }
 
       toast.success("Friend request sent!");
-    } catch (error) {
-      console.error("Error sending friend request:", error);
+    } catch {
       toast.error("Failed to send friend request");
     }
   };
@@ -147,10 +152,17 @@ export default function PublicBingoPage() {
     return (
       <>
         <div className="min-h-screen bg-ink relative overflow-hidden">
+          {platform === "capacitor" && (
+            <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />
+          )}
           <HamburgerMenu />
           <DoodleLayer />
 
-          <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl relative z-10">
+          <div
+            className={`container mx-auto px-4 md:py-12 max-w-6xl relative z-10 ${
+              platform === "capacitor" ? "pt-16 pb-8" : "py-8"
+            }`}
+          >
             <div className="bg-paper rounded-[28px] p-8 md:p-12 lg:p-16 relative border-[4px] border-ink shadow-folk-card">
               <div className="text-center space-y-6">
                 <div className="flex justify-center mb-8">
@@ -160,11 +172,11 @@ export default function PublicBingoPage() {
                 </div>
 
                 <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-ink mb-4">
-                  this bingo is private
+                  @{username}&apos;s bingo is private
                 </h1>
 
                 <p className="text-xl md:text-2xl font-bold lowercase text-ink/70 max-w-md mx-auto">
-                  send a friend request. we love a good plot.
+                  want to see their goals? send them a friend request!
                 </p>
 
                 <div className="pt-6">
@@ -188,14 +200,28 @@ export default function PublicBingoPage() {
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
+      {platform === "capacitor" && <div className="fixed top-0 left-0 right-0 h-12 bg-ink z-50" />}
       <HamburgerMenu />
 
-      <div className="container mx-auto px-3 sm:px-4 py-6 md:py-12 max-w-6xl relative z-10">
+      <div
+        className={`container mx-auto px-3 sm:px-4 pb-6 md:py-12 max-w-6xl relative z-10 ${
+          platform === "capacitor" ? "pt-16" : "pt-12"
+        }`}
+      >
+        {/* Back button - outside the card */}
+        <Link
+          href="/feed"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold lowercase text-[#BC94AF] hover:text-[#A87E9F] transition-colors mb-3 sm:mb-4"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
+          back to feed
+        </Link>
+
         <div className="bg-paper rounded-[20px] sm:rounded-[28px] p-4 sm:p-8 md:p-12 lg:p-16 relative border-[3px] sm:border-[4px] border-ink shadow-folk-card">
           <DoodleLayer />
 
           {/* Header with title */}
-          <BingoPageHeader username={username} />
+          <BingoPageHeader username={username} userImage={profile.image} />
 
           {/* Bingo Grid - Read Only */}
           {profile.bingoCard && (
@@ -221,7 +247,7 @@ export default function PublicBingoPage() {
                   cardId: profile.bingoCard!.id,
                   progressImages: [],
                 }))}
-                onCellClick={() => {}} // No-op for read-only
+                onCellClick={setSelectedCell}
                 paletteKey="option6"
                 showEditIcon={false}
               />
@@ -250,18 +276,26 @@ export default function PublicBingoPage() {
             </svg>
           </div>
         </div>
+
+        {/* Friends Section - Below the card */}
+        <ProfileFriendsSection username={username} />
+
+        {/* Recent Activity Section */}
+        {profile.bingoCard && (
+          <div className="mt-8">
+            <UserActivitySection username={username} />
+          </div>
+        )}
       </div>
 
-      <p className="text-center text-paper font-bold lowercase text-sm sm:text-base md:text-lg px-4 mt-6 mb-12">
-        this is a read-only view. make your own at{" "}
-        <a
-          href="/your-bingo"
-          className="underline hover:no-underline font-black"
-          style={{ color: "#FBADDD" }}
-        >
-          your-bingo
-        </a>
-      </p>
+      {/* Cell View Modal (Read-only) */}
+      <CellViewModal
+        cell={selectedCell}
+        isOpen={!!selectedCell}
+        onClose={() => setSelectedCell(null)}
+      />
+
+      <SignInModal isOpen={showSignInModal} onClose={() => setShowSignInModal(false)} />
     </div>
   );
 }

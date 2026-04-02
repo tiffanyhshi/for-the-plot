@@ -6,6 +6,7 @@ import { createCommentSchema } from "@/lib/validations/feed";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
 import { extractMentions } from "@/lib/mentions";
 import { prisma } from "@/lib/db";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 /**
  * POST /api/feed/:feedItemId/comments
@@ -136,7 +137,8 @@ export async function POST(
     const status =
       message === "Feed item not found" ? 404 : message === "Not authorized" ? 403 : 500;
 
-    console.error("Error creating comment:", error);
+    const log = createRequestLogger("/api/feed/[feedItemId]/comments", "POST");
+    log.error("Error creating comment", { error });
     return NextResponse.json({ error: message }, { status });
   }
 }

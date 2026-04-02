@@ -8,32 +8,46 @@ import {
   useToggleReaction,
   useFeedItemComments,
 } from "@/lib/hooks/use-feed";
+import { useAuth } from "@/lib/hooks/use-auth";
 import { MessageCircle, Heart, User } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { parseMentionsForDisplay } from "@/lib/mentions";
+import { ProgressUpdatesModal } from "@/components/bingo/progress-updates-modal";
+import { ProgressUpdateExpanded } from "@/components/bingo/progress-update-expanded";
+import type { ProgressUpdate } from "@/lib/hooks/use-progress-updates";
 
 interface FeedItemCardProps {
   item: FeedItem;
 }
 
+// Helper to truncate caption with ellipsis
+const MAX_CAPTION_LENGTH = 150;
+function truncateCaption(caption: string): { text: string; isTruncated: boolean } {
+  if (caption.length <= MAX_CAPTION_LENGTH) {
+    return { text: caption, isTruncated: false };
+  }
+  return { text: caption.slice(0, MAX_CAPTION_LENGTH).trim() + "...", isTruncated: true };
+}
+
 export function FeedItemCard({ item }: FeedItemCardProps) {
+  const { user } = useAuth();
   const [showAllComments, setShowAllComments] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
   const [commentBody, setCommentBody] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [allComments, setAllComments] = useState<FeedComment[]>([]);
-
+  const [showProgressUpdatesModal, setShowProgressUpdatesModal] = useState(false);
+  const [expandedUpdate, setExpandedUpdate] = useState<ProgressUpdate | null>(null);
   const addCommentMutation = useAddComment();
   const toggleReactionMutation = useToggleReaction();
-  const fetchCommentsMutation = useFeedItemComments(item.id);
+  const fetchCommentsMutation = useFeedItemComments(item.id, item.type);
 
   const handleToggleCongrats = async () => {
     try {
-      await toggleReactionMutation.mutateAsync(item.id);
-    } catch (error) {
-      console.error("Error toggling reaction:", error);
+      await toggleReactionMutation.mutateAsync({ feedItemId: item.id, type: item.type });
+    } catch {
       toast.error("Failed to react");
     }
   };
@@ -47,12 +61,12 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       await addCommentMutation.mutateAsync({
         feedItemId: item.id,
         body: commentBody.trim(),
+        type: item.type,
       });
       setCommentBody("");
       setShowComposer(false);
       toast.success("Comment added!");
-    } catch (error) {
-      console.error("Error adding comment:", error);
+    } catch {
       toast.error("Failed to add comment");
     } finally {
       setIsSubmitting(false);
@@ -71,14 +85,51 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       const comments = await fetchCommentsMutation.mutateAsync();
       setAllComments(comments);
       setShowAllComments(true);
-    } catch (error) {
-      console.error("Error fetching comments:", error);
+    } catch {
       toast.error("Failed to load comments");
+    }
+  };
+
+  // Open the expanded progress update view
+  const handleOpenExpandedView = () => {
+    // Create a ProgressUpdate-like object from the feed item
+    if (item.photos && item.photos.length > 0) {
+      const progressUpdate: ProgressUpdate = {
+        id: item.id,
+        cellId: "", // Not needed for display
+        actorId: item.actorId,
+        caption: item.caption || null,
+        type: (item.type as "PHOTOS_ADDED" | "COMPLETED") || "PHOTOS_ADDED",
+        visibility: item.visibility || "FRIENDS",
+        summary: item.summary,
+        cellLabel: item.cellLabel || "",
+        cardId: "", // Not needed for display
+        createdAt: item.createdAt,
+        actor: item.actor,
+        photos: item.photos,
+        comments: item.comments.map((c) => ({
+          ...c,
+          progressUpdateId: item.id,
+        })),
+        viewerHasCongratulated: item.viewerHasCongratulated,
+        commentCount: item.commentCount,
+        congratsCount: item.congratsCount,
+      };
+      setExpandedUpdate(progressUpdate);
     }
   };
 
   const commentsToShow = showAllComments ? allComments : item.comments;
   const hasMoreComments = item.commentCount > 2 && !showAllComments;
+
+  // Extract cellLabels from metadata for GOAL_ADDED/GOAL_EDITED items
+  const metadata = item.metadata as {
+    cellLabels?: string[];
+    cellIds?: string[];
+  } | null;
+  const cellLabels = metadata?.cellLabels || [];
+  const cellIds = metadata?.cellIds || [];
+  const isGoalEvent = item.type === "GOAL_ADDED" || item.type === "GOAL_EDITED";
 
   return (
     <div
@@ -87,8 +138,11 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
     >
       {/* Header */}
       <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
-        {/* Avatar */}
-        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
+        {/* Avatar - clickable link to their bingo */}
+        <Link
+          href={`/bingo/${item.actor.username}`}
+          className="w-10 h-10 sm:w-12 sm:h-12 bg-[#BC94AF] border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0 hover:opacity-80 transition-opacity"
+        >
           {item.actor.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -99,7 +153,7 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
           ) : (
             <User className="w-5 h-5 sm:w-6 sm:h-6 text-paper" strokeWidth={3} />
           )}
-        </div>
+        </Link>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
@@ -119,64 +173,73 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             </span>
           </div>
 
-          {/* Goal badges */}
-          {item.metadata && typeof item.metadata === "object" && (
-            <>
-              {/* Single goal badge */}
-              {"cellLabel" in item.metadata && (
-                <div className="mt-2">
-                  <span
-                    className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                    style={{ backgroundColor: "#F4B83F", color: "#121313" }}
-                  >
-                    {String(item.metadata.cellLabel)}
+          {/* Goal badges - show single badge for progress updates, multiple for goal events */}
+          {item.cellLabel && !isGoalEvent && (
+            <div className="mt-2">
+              <button
+                onClick={() => setShowProgressUpdatesModal(true)}
+                className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full hover:scale-105 transition-transform cursor-pointer"
+                style={{ backgroundColor: "#F4B83F", color: "#121313" }}
+              >
+                {item.cellLabel}
+              </button>
+            </div>
+          )}
+
+          {/* Multiple goal badges for GOAL_ADDED/GOAL_EDITED events */}
+          {isGoalEvent && cellLabels.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {cellLabels.map((label, index) => (
+                <span
+                  key={`${item.id}-${cellIds[index] || "cell"}-${label}`}
+                  className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
+                  style={{ backgroundColor: "#F4B83F", color: "#121313" }}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Caption for progress updates - click to open expanded view */}
+          {item.caption && (
+            <button
+              onClick={() => handleOpenExpandedView()}
+              className="mt-3 text-left w-full cursor-pointer hover:opacity-80 transition-opacity"
+            >
+              <p className="text-sm sm:text-base font-bold lowercase text-ink/90 whitespace-pre-line">
+                {truncateCaption(item.caption).text}
+              </p>
+            </button>
+          )}
+
+          {/* Photo gallery for progress updates - click to open expanded view */}
+          {item.photos && item.photos.length > 0 && (
+            <button
+              onClick={() => handleOpenExpandedView()}
+              className="mt-3 flex gap-2 overflow-x-auto pb-1 cursor-pointer w-full text-left"
+            >
+              {item.photos.slice(0, 4).map((photo) => (
+                <div
+                  key={photo.id}
+                  className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-paper border-[2px] border-ink rounded-lg overflow-hidden shadow-folk-button hover:scale-105 transition-transform"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.thumbnailUrl || photo.url}
+                    alt={photo.alt || `Progress photo`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ))}
+              {item.photos.length > 4 && (
+                <div className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-[#C0BFCD] border-[2px] border-ink rounded-lg flex items-center justify-center hover:scale-105 transition-transform">
+                  <span className="text-xs sm:text-sm font-black text-ink">
+                    +{item.photos.length - 4}
                   </span>
                 </div>
               )}
-
-              {/* Multiple goal badges */}
-              {"cellLabels" in item.metadata && Array.isArray(item.metadata.cellLabels) && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {item.metadata.cellLabels.map((label, index) => (
-                    <span
-                      key={index}
-                      className="inline-block px-3 py-1 text-xs sm:text-sm font-black uppercase border-[2px] border-ink rounded-full"
-                      style={{ backgroundColor: "#F4B83F", color: "#121313" }}
-                    >
-                      {String(label)}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Photo gallery for PHOTOS_ADDED items */}
-              {"imageUrls" in item.metadata &&
-                Array.isArray(item.metadata.imageUrls) &&
-                item.metadata.imageUrls.length > 0 && (
-                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                    {item.metadata.imageUrls.slice(0, 4).map((url, index) => (
-                      <div
-                        key={index}
-                        className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-paper border-[2px] border-ink rounded-lg overflow-hidden shadow-folk-button"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={String(url)}
-                          alt={`Progress photo ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                    {item.metadata.imageUrls.length > 4 && (
-                      <div className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 bg-[#C0BFCD] border-[2px] border-ink rounded-lg flex items-center justify-center">
-                        <span className="text-xs sm:text-sm font-black text-ink">
-                          +{item.metadata.imageUrls.length - 4}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-            </>
+            </button>
           )}
         </div>
       </div>
@@ -219,15 +282,22 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
 
             return (
               <div key={comment.id} className="text-sm sm:text-base">
-                <span className="font-black lowercase text-ink">
+                <Link
+                  href={`/bingo/${comment.author.username}`}
+                  className="font-black lowercase text-ink hover:text-[#E54B01] transition-colors"
+                >
                   @{comment.author.username || "user"}
-                </span>{" "}
+                </Link>{" "}
                 <span className="font-bold text-ink/80">
                   {parsedBody.map((part, i) =>
                     part.isMention ? (
-                      <span key={i} className="text-[#E54B01] font-black lowercase">
+                      <Link
+                        key={i}
+                        href={`/bingo/${part.text.slice(1)}`}
+                        className="text-[#E54B01] font-black lowercase hover:underline"
+                      >
                         {part.text}
-                      </span>
+                      </Link>
                     ) : (
                       <span key={i}>{part.text}</span>
                     ),
@@ -266,7 +336,8 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             placeholder="add a comment..."
             rows={2}
             maxLength={500}
-            className="w-full rounded-[12px] border-[2px] border-[#BC94AF] px-3 py-2 text-sm sm:text-base font-bold lowercase text-ink placeholder:text-ink/40 focus:outline-none focus:border-[#F4B83F] resize-none"
+            className="w-full rounded-[12px] border-[2px] border-[#BC94AF] px-3 py-2 text-base font-bold lowercase text-ink placeholder:text-ink/40 focus:outline-none focus:border-[#F4B83F] resize-none"
+            style={{ fontSize: "16px" }}
           />
           <div className="flex items-center justify-between mt-2">
             <span className="text-xs font-bold text-ink/50">
@@ -281,6 +352,26 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             </button>
           </div>
         </form>
+      )}
+
+      {/* Progress Updates Modal - shows when clicking on goal badge */}
+      {showProgressUpdatesModal && item.cellLabel && item.cellId && (
+        <ProgressUpdatesModal
+          cellId={item.cellId}
+          cellLabel={item.cellLabel}
+          actorUsername={item.actor.username || "user"}
+          isOpen={showProgressUpdatesModal}
+          onClose={() => setShowProgressUpdatesModal(false)}
+        />
+      )}
+
+      {/* Expanded Progress Update - shows when clicking on photos/caption */}
+      {expandedUpdate && (
+        <ProgressUpdateExpanded
+          update={expandedUpdate}
+          isOpen={true}
+          onClose={() => setExpandedUpdate(null)}
+        />
       )}
     </div>
   );

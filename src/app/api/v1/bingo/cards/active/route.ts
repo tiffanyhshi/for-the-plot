@@ -1,19 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-helpers";
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * GET /api/v1/bingo/cards/active
  * Returns the user's most recent bingo card, or creates one if none exists
  */
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (_request, user) => {
   try {
-    const { user, error } = await requireAuth(request);
-
-    if (error) {
-      return error;
-    }
-
     // Get or create active card using repository
     const card = await BingoRepository.getOrCreateActiveCard(user.id);
 
@@ -50,7 +47,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error fetching/creating active bingo card:", error);
+    log.error("Error fetching active bingo card", {
+      userId: user.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});

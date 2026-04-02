@@ -48,21 +48,21 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
     try {
       await signOut("/bingo");
       setIsOpen(false);
-    } catch (error) {
-      console.error("Error signing out:", error);
+    } catch {
+      // Sign out error handled by service
     }
   };
 
   const handleSaveProfile = async (
     username: string,
+    name: string,
     imageUrl: string | null,
     isProfilePublic: boolean,
   ) => {
     try {
-      await updateProfile({ username, image: imageUrl, isProfilePublic });
+      await updateProfile({ username, name, image: imageUrl, isProfilePublic });
       toast.success("Profile updated!");
     } catch (error) {
-      console.error("Error updating profile:", error);
       throw error;
     }
   };
@@ -285,6 +285,7 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
         isOpen={showEditProfile}
         onClose={() => setShowEditProfile(false)}
         currentUsername={user.username || ""}
+        currentName={user.name || null}
         currentImage={user.image || null}
         currentIsProfilePublic={user.isProfilePublic || false}
         onSave={handleSaveProfile}

@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { GoogleAuth } from "@codetrix-studio/capacitor-google-auth";
 import { SignInWithApple } from "@capacitor-community/apple-sign-in";
 import { signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface AuthUser {
   id: string;
@@ -40,8 +41,8 @@ class AuthService {
         scopes: ["profile", "email"],
         grantOfflineAccess: true,
       });
-    } catch (error) {
-      console.error("Failed to initialize Google Auth:", error);
+    } catch {
+      // Failed to initialize Google Auth - will retry on sign in
     }
   }
 
@@ -53,7 +54,6 @@ class AuthService {
         return await this.signInWithNextAuth(provider);
       }
     } catch (error) {
-      console.error("Sign in error:", error);
       return {
         success: false,
         error: error instanceof Error ? error.message : "Authentication failed",
@@ -114,11 +114,9 @@ class AuthService {
       }
 
       // Send the auth data to our custom login endpoint
-      const response = await fetch("/api/login", {
+      const response = await authFetch("/api/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(authData),
       });
 
@@ -138,11 +136,9 @@ class AuthService {
           user: data.user,
         };
       } else {
-        console.error("❌ Login response invalid:", data);
         throw new Error("Invalid response from server");
       }
     } catch (error) {
-      console.error("Capacitor sign in error:", error);
       throw error;
     }
   }
@@ -160,25 +156,15 @@ class AuthService {
         success: true,
       };
     } catch (error) {
-      console.error("NextAuth sign in error:", error);
       throw error;
     }
   }
 
   async signOut(): Promise<void> {
-    console.log(
-      `🚪 Starting sign out process... Platform: ${this.isCapacitor ? "Capacitor" : "Web"}`,
-    );
-
-    try {
-      if (this.isCapacitor) {
-        await this.signOutCapacitor();
-      } else {
-        await this.signOutNextAuth();
-      }
-    } catch (error) {
-      console.error("❌ Sign out error:", error);
-      throw error; // Re-throw so the UI can handle it
+    if (this.isCapacitor) {
+      await this.signOutCapacitor();
+    } else {
+      await this.signOutNextAuth();
     }
   }
 
@@ -192,20 +178,11 @@ class AuthService {
       localStorage.removeItem("capacitor-session-token");
 
       // Call logout endpoint to clear server-side session
-      const response = await fetch("/api/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        console.warn("⚠️ Logout endpoint returned non-OK status:", response.status);
-      }
-    } catch (error) {
-      console.error("❌ Capacitor sign out error:", error);
+      await authFetch("/api/logout", { method: "POST" });
+    } catch {
       // Still clear local storage even if Google sign out fails
       localStorage.removeItem("capacitor-user");
       localStorage.removeItem("capacitor-session-token");
-      throw error; // Re-throw to let the caller handle it
     }
   }
 
@@ -221,8 +198,7 @@ class AuthService {
     try {
       const storedUser = localStorage.getItem("capacitor-user");
       return storedUser ? JSON.parse(storedUser) : null;
-    } catch (error) {
-      console.error("Failed to get stored user:", error);
+    } catch {
       return null;
     }
   }
@@ -234,8 +210,8 @@ class AuthService {
 
     try {
       localStorage.setItem("capacitor-user", JSON.stringify(user));
-    } catch (error) {
-      console.error("Failed to update stored user:", error);
+    } catch {
+      // Failed to update stored user
     }
   }
 

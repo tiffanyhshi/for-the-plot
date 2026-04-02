@@ -2,6 +2,8 @@
  * Client-side image upload utilities for R2
  */
 
+import { authFetch } from "@/lib/auth-fetch";
+
 interface PresignedUrlResponse {
   fullSize: {
     uploadUrl: string;
@@ -46,9 +48,8 @@ async function uploadViaServer(
   formData.append("file", file);
   formData.append("context", context);
 
-  const response = await fetch("/api/v1/uploads/image", {
+  const response = await authFetch("/api/v1/uploads/image", {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -116,8 +117,7 @@ export async function compressImage(
       );
     };
 
-    img.onerror = (error) => {
-      console.error("Image load error:", error);
+    img.onerror = () => {
       URL.revokeObjectURL(img.src);
       reject(new Error("Failed to load image"));
     };
@@ -146,10 +146,9 @@ export async function getPresignedUrls(
   fileType: string,
   context: "profile" | "progress",
 ): Promise<PresignedUrlResponse> {
-  const response = await fetch("/api/v1/uploads/presigned-url", {
+  const response = await authFetch("/api/v1/uploads/presigned-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ fileName, fileType, context }),
   });
 
@@ -199,7 +198,6 @@ export async function uploadImageToR2(
   try {
     // Check if HEIC - route to server
     if (isHeicFile(file)) {
-      console.log("HEIC detected - using server-side conversion");
       const result = await uploadViaServer(file, context);
       return {
         fullSizeUrl: result.fullSizeUrl,
@@ -210,7 +208,6 @@ export async function uploadImageToR2(
     }
 
     // Non-HEIC: Use client-side compression + presigned URL
-    console.log("Standard image - using client-side compression");
 
     // 1. Compress images
     const [fullSizeBlob, thumbnailBlob] = await Promise.all([
@@ -235,7 +232,6 @@ export async function uploadImageToR2(
       thumbnailKey: urls.thumbnail.objectKey,
     };
   } catch (error) {
-    console.error("Image upload error:", error);
     if (error instanceof Error) {
       throw new Error(`Upload failed: ${error.message}`);
     }

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "user/profile" });
 
 export async function PUT(request: NextRequest) {
   try {
@@ -38,7 +41,10 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ user: updatedUser });
   } catch (error) {
-    console.error("Error updating user profile:", error);
+    log.error(
+      "Error updating user profile",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 }
@@ -67,7 +73,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ user: userProfile });
   } catch (error) {
-    console.error("Error fetching user profile:", error);
+    log.error(
+      "Error fetching user profile",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });
   }
 }

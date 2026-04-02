@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface Friend {
   id: string;
@@ -46,9 +47,7 @@ export function useFriends() {
   return useQuery({
     queryKey: ["social", "friends"],
     queryFn: async () => {
-      const response = await fetch("/api/social/friends", {
-        credentials: "include",
-      });
+      const response = await authFetch("/api/social/friends");
       if (!response.ok) {
         throw new Error("Failed to fetch friends");
       }
@@ -65,9 +64,7 @@ export function useFriendRequests() {
   return useQuery({
     queryKey: ["social", "friend-requests"],
     queryFn: async () => {
-      const response = await fetch("/api/social/requests", {
-        credentials: "include",
-      });
+      const response = await authFetch("/api/social/requests");
       if (!response.ok) {
         throw new Error("Failed to fetch friend requests");
       }
@@ -84,10 +81,9 @@ export function useSendFriendRequest() {
 
   return useMutation({
     mutationFn: async (username: string) => {
-      const response = await fetch("/api/social/request", {
+      const response = await authFetch("/api/social/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ username }),
       });
 
@@ -113,9 +109,8 @@ export function useApproveFriendRequest() {
 
   return useMutation({
     mutationFn: async (requestId: string) => {
-      const response = await fetch(`/api/social/requests/${requestId}/approve`, {
+      const response = await authFetch(`/api/social/requests/${requestId}/approve`, {
         method: "POST",
-        credentials: "include",
       });
 
       if (!response.ok) {
@@ -140,9 +135,8 @@ export function useDenyFriendRequest() {
 
   return useMutation({
     mutationFn: async (requestId: string) => {
-      const response = await fetch(`/api/social/requests/${requestId}/deny`, {
+      const response = await authFetch(`/api/social/requests/${requestId}/deny`, {
         method: "POST",
-        credentials: "include",
       });
 
       if (!response.ok) {
@@ -165,9 +159,7 @@ export function useFriendSuggestions() {
   return useQuery({
     queryKey: ["social", "friend-suggestions"],
     queryFn: async () => {
-      const response = await fetch("/api/social/suggestions", {
-        credentials: "include",
-      });
+      const response = await authFetch("/api/social/suggestions");
 
       if (!response.ok) {
         throw new Error("Failed to fetch friend suggestions");
@@ -176,5 +168,36 @@ export function useFriendSuggestions() {
       const data = await response.json();
       return data.suggestions as FriendSuggestion[];
     },
+  });
+}
+
+export interface UserFriendsData {
+  friendsCount: number;
+  friends: Array<{
+    id: string;
+    username: string | null;
+    name: string | null;
+    image: string | null;
+    isMutual: boolean;
+  }>;
+  mutualFriendsCount: number;
+}
+
+/**
+ * Fetch a user's friends list (for public profile view)
+ */
+export function useUserFriends(username: string | undefined) {
+  return useQuery({
+    queryKey: ["social", "user-friends", username],
+    queryFn: async () => {
+      if (!username) throw new Error("Username required");
+
+      const response = await authFetch(`/api/social/user-friends/${username}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch user friends");
+      }
+      return (await response.json()) as UserFriendsData;
+    },
+    enabled: !!username,
   });
 }

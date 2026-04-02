@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { handleApiResponse } from "@/lib/utils";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Types
 export interface BingoImage {
@@ -43,21 +45,15 @@ export interface BingoCard {
 
 // API Functions
 async function fetchActiveCard(): Promise<BingoCard> {
-  const response = await fetch("/api/v1/bingo/cards/active", {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw new Error("Failed to fetch active card");
-  }
-  const data = await response.json();
+  const response = await authFetch("/api/v1/bingo/cards/active");
+  const data = await handleApiResponse<{ card: BingoCard }>(response);
   return data.card;
 }
 
 async function updateCard(cardId: string, updates: { title?: string }) {
-  const response = await fetch(`/api/v1/bingo/cards/${cardId}`, {
+  const response = await authFetch(`/api/v1/bingo/cards/${cardId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(updates),
   });
   if (!response.ok) {
@@ -76,10 +72,9 @@ async function updateCell(
     completionNote?: string | null;
   },
 ) {
-  const response = await fetch(`/api/v1/bingo/cells/${cellId}`, {
+  const response = await authFetch(`/api/v1/bingo/cells/${cellId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(updates),
   });
   if (!response.ok) {
@@ -90,10 +85,9 @@ async function updateCell(
 }
 
 async function createImage(data: { url: string; alt?: string; width?: number; height?: number }) {
-  const response = await fetch("/api/v1/bingo/images", {
+  const response = await authFetch("/api/v1/bingo/images", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -112,10 +106,9 @@ async function createCellImage(
     kind?: string;
   },
 ) {
-  const response = await fetch(`/api/v1/bingo/cells/${cellId}/images`, {
+  const response = await authFetch(`/api/v1/bingo/cells/${cellId}/images`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -126,9 +119,8 @@ async function createCellImage(
 }
 
 async function deleteCellImage(cellId: string, imageId: string) {
-  const response = await fetch(`/api/v1/bingo/cells/${cellId}/images/${imageId}`, {
+  const response = await authFetch(`/api/v1/bingo/cells/${cellId}/images/${imageId}`, {
     method: "DELETE",
-    credentials: "include",
   });
   if (!response.ok) {
     throw new Error("Failed to delete cell image");

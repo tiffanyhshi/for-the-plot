@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { BingoRepository } from "@/lib/repositories";
 import { createImageSchema } from "@/lib/validations/bingo";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * POST /api/v1/bingo/images
@@ -43,7 +46,10 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error: unknown) {
-    console.error("Error creating bingo image:", error);
+    log.error(
+      "Error creating bingo image",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

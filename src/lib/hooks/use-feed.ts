@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface FeedItemAuthor {
   id: string;
@@ -28,6 +29,19 @@ export interface FeedItem {
   congratsCount: number;
   viewerHasCongratulated: boolean;
   comments: FeedComment[];
+  isPublic?: boolean;
+  // Progress Update fields
+  caption?: string | null;
+  photos?: Array<{
+    id: string;
+    url: string;
+    thumbnailUrl: string | null;
+    alt: string | null;
+    displayOrder: number;
+  }>;
+  cellId?: string;
+  cellLabel?: string;
+  visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
 }
 
 /**
@@ -43,9 +57,7 @@ export function useFeed() {
         url.searchParams.set("cursor", pageParam);
       }
 
-      const response = await fetch(url.toString(), {
-        credentials: "include",
-      });
+      const response = await authFetch(url.toString());
       if (!response.ok) {
         throw new Error("Failed to fetch feed");
       }
@@ -60,16 +72,30 @@ export function useFeed() {
 
 /**
  * Add a comment to a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
 export function useAddComment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ feedItemId, body }: { feedItemId: string; body: string }) => {
-      const response = await fetch(`/api/feed/${feedItemId}/comments`, {
+    mutationFn: async ({
+      feedItemId,
+      body,
+      type,
+    }: {
+      feedItemId: string;
+      body: string;
+      type: string;
+    }) => {
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/comments`
+        : `/api/feed/${feedItemId}/comments`;
+
+      const response = await authFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ body }),
       });
 
@@ -82,21 +108,28 @@ export function useAddComment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
   });
 }
 
 /**
  * Toggle a congratulation reaction on a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
 export function useToggleReaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (feedItemId: string) => {
-      const response = await fetch(`/api/feed/${feedItemId}/reactions/toggle`, {
+    mutationFn: async ({ feedItemId, type }: { feedItemId: string; type: string }) => {
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/reactions`
+        : `/api/feed/${feedItemId}/reactions/toggle`;
+
+      const response = await authFetch(endpoint, {
         method: "POST",
-        credentials: "include",
       });
 
       if (!response.ok) {
@@ -107,19 +140,25 @@ export function useToggleReaction() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
   });
 }
 
 /**
  * Fetch all comments for a feed item
+ * Supports both Progress Updates and legacy FeedItems
  */
-export function useFeedItemComments(feedItemId: string) {
+export function useFeedItemComments(feedItemId: string, type: string) {
   return useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/feed/${feedItemId}/comments/all`, {
-        credentials: "include",
-      });
+      // Use different endpoints based on item type
+      const isProgressUpdate = type === "PROGRESS_UPDATE";
+      const endpoint = isProgressUpdate
+        ? `/api/v1/progress-updates/${feedItemId}/comments`
+        : `/api/feed/${feedItemId}/comments/all`;
+
+      const response = await authFetch(endpoint);
 
       if (!response.ok) {
         const error = await response.json();
@@ -128,6 +167,59 @@ export function useFeedItemComments(feedItemId: string) {
 
       const data = await response.json();
       return data.comments as FeedComment[];
+    },
+  });
+}
+
+/**
+ * Fetch a specific user's feed items with infinite scroll
+ */
+export function useUserFeed(username: string) {
+  return useInfiniteQuery({
+    queryKey: ["userFeed", username],
+    queryFn: async ({ pageParam }) => {
+      const url = new URL(`/api/v1/feed/user/${username}`, window.location.origin);
+      url.searchParams.set("limit", "10");
+      if (pageParam) {
+        url.searchParams.set("cursor", pageParam);
+      }
+
+      const response = await authFetch(url.toString());
+      if (!response.ok) {
+        throw new Error("Failed to fetch user feed");
+      }
+
+      const data = await response.json();
+      return data as { items: FeedItem[]; nextCursor: string | null; hasMore: boolean };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    initialPageParam: undefined as string | undefined,
+    enabled: !!username,
+  });
+}
+
+/**
+ * Toggle the public/private status of a feed item
+ */
+export function useToggleFeedItemPrivacy() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (feedItemId: string) => {
+      const response = await authFetch(`/api/v1/feed/${feedItemId}/toggle-privacy`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to toggle privacy");
+      }
+
+      return response.json() as Promise<{ isPublic: boolean }>;
+    },
+    onSuccess: () => {
+      // Invalidate both main feed and user feed queries
+      queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
   });
 }

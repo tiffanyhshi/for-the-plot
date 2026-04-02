@@ -4,6 +4,7 @@ import { useFriendSuggestions, useSendFriendRequest } from "@/lib/hooks/use-soci
 import { User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+import Link from "next/link";
 
 export function FriendSuggestionsList() {
   const { data: suggestions, isLoading } = useFriendSuggestions();
@@ -15,8 +16,7 @@ export function FriendSuggestionsList() {
       await sendRequestMutation.mutateAsync(username);
       setSentRequests((prev) => new Set(prev).add(userId));
       toast.success(`Friend request sent to @${username}`);
-    } catch (error) {
-      console.error("Error sending friend request:", error);
+    } catch {
       toast.error("Failed to send friend request");
     }
   };
@@ -48,8 +48,11 @@ export function FriendSuggestionsList() {
               style={{ borderColor: "#BC94AF" }}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* Avatar */}
-                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-paper border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0">
+                {/* Avatar - clickable link to their bingo */}
+                <Link
+                  href={`/bingo/${suggestion.username}`}
+                  className="w-10 h-10 sm:w-12 sm:h-12 bg-paper border-[2px] sm:border-[3px] border-ink rounded-full flex items-center justify-center overflow-hidden shadow-folk-button flex-shrink-0 hover:opacity-80 transition-opacity"
+                >
                   {suggestion.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -60,7 +63,7 @@ export function FriendSuggestionsList() {
                   ) : (
                     <User className="w-5 h-5 sm:w-6 sm:h-6 text-ink" strokeWidth={3} />
                   )}
-                </div>
+                </Link>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">

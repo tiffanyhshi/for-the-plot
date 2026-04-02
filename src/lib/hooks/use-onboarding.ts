@@ -25,8 +25,8 @@ export function useOnboarding() {
       if (stored) {
         try {
           setState(JSON.parse(stored));
-        } catch (e) {
-          console.error("Failed to parse onboarding state:", e);
+        } catch {
+          // Failed to parse stored state - use defaults
         }
       }
     }

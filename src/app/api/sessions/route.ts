@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { SessionRepository } from "@/lib/repositories";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.session;
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,7 +45,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error fetching user sessions:", error);
+    log.error(
+      "Error fetching user sessions",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to fetch sessions" }, { status: 500 });
   }
 }
@@ -83,7 +89,10 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Invalid action or missing parameters" }, { status: 400 });
     }
   } catch (error) {
-    console.error("Error managing user sessions:", error);
+    log.error(
+      "Error managing user sessions",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to manage sessions" }, { status: 500 });
   }
 }

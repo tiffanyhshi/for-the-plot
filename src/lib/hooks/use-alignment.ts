@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Types
 interface TodaysSubmission {
@@ -39,9 +40,7 @@ interface GroupSubmission {
 // API Functions
 const alignmentApi = {
   getTodaysSubmission: async (): Promise<TodaysSubmission> => {
-    const response = await fetch("/api/alignment/today", {
-      credentials: "include",
-    });
+    const response = await authFetch("/api/alignment/today");
     if (!response.ok) {
       throw new Error("Failed to fetch today's submission");
     }
@@ -49,9 +48,7 @@ const alignmentApi = {
   },
 
   getDailyAxes: async (): Promise<DailyAxes> => {
-    const response = await fetch("/api/alignment/axes", {
-      credentials: "include",
-    });
+    const response = await authFetch("/api/alignment/axes");
     if (!response.ok) {
       throw new Error("Failed to fetch daily axes");
     }
@@ -59,10 +56,9 @@ const alignmentApi = {
   },
 
   submitAlignment: async (x: number, y: number) => {
-    const response = await fetch("/api/alignment/submit", {
+    const response = await authFetch("/api/alignment/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ x, y }),
     });
     if (!response.ok) {
@@ -77,9 +73,7 @@ const alignmentApi = {
   ): Promise<{
     submissions: GroupSubmission[];
   }> => {
-    const response = await fetch(`/api/group/submissions?groupId=${groupId}`, {
-      credentials: "include",
-    });
+    const response = await authFetch(`/api/group/submissions?groupId=${groupId}`);
     if (!response.ok) {
       throw new Error("Failed to fetch group submissions");
     }
@@ -110,7 +104,6 @@ export function useSubmitAlignment() {
       queryClient.invalidateQueries({ queryKey: ["group"] });
     },
     onError: (error: Error) => {
-      console.error("❌ useSubmitAlignment: Mutation error:", error);
       toast.error(error.message);
     },
   });

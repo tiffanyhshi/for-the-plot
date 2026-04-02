@@ -3,6 +3,9 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { sendFriendRequestSchema } from "@/lib/validations/social";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "social/request" });
 
 /**
  * POST /api/social/request
@@ -106,7 +109,10 @@ export async function POST(request: NextRequest) {
       request: friendRequest,
     });
   } catch (error: unknown) {
-    console.error("[Friend Request] Error:", error);
+    log.error(
+      "Error sending friend request",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

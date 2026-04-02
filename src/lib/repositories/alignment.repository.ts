@@ -1,6 +1,9 @@
 import { prisma } from "../db";
 import { AlignmentSubmission, User } from "@prisma/client";
 import { GroupRepository } from "./group.repository";
+import { Logger } from "@/lib/services/logger.service";
+
+const log = Logger.forRepository("alignment");
 
 export interface AlignmentSubmissionWithUser extends AlignmentSubmission {
   user: User;
@@ -100,7 +103,10 @@ export class AlignmentRepository {
         await GroupRepository.updateGroupStreak(membership.groupId, startOfDay);
       } catch (error) {
         // Log but don't fail the submission if streak calculation fails
-        console.error("Failed to update group streak:", error);
+        log.error(
+          "Failed to update group streak",
+          error instanceof Error ? error : { error: String(error) },
+        );
       }
     }
 

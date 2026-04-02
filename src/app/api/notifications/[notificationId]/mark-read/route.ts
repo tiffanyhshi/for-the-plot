@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { NotificationRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 /**
  * PATCH /api/notifications/:notificationId/mark-read
@@ -35,7 +36,8 @@ export async function PATCH(
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error("Error marking notification as read:", error);
+    const log = createRequestLogger("/api/notifications/[notificationId]/mark-read", "PATCH");
+    log.error("Error marking notification as read", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

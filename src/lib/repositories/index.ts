@@ -7,6 +7,9 @@ export { GroupRepository } from "./group.repository";
 export { SessionRepository } from "./session.repository";
 export { BingoRepository } from "./bingo.repository";
 export { FeedRepository } from "./feed.repository";
+export { ProgressUpdateRepository } from "./progress-update.repository";
+export { AppOpenRepository } from "./app-open.repository";
+export { PushNotificationRepository } from "./push-notification.repository";
 
 // Re-export types for convenience
 export type { UserWithStreak } from "./user.repository";
@@ -25,4 +28,21 @@ export type {
   UpdateBingoCellData,
   CreateBingoImageData,
 } from "./bingo.repository";
-export type { CreateCommentData, CreateReactionData, CommentWithAuthor } from "./feed.repository";
+export type {
+  CreateCommentData as CreateFeedCommentData,
+  CreateReactionData as CreateFeedReactionData,
+  CommentWithAuthor as FeedCommentWithAuthor,
+} from "./feed.repository";
+export type {
+  CreateProgressUpdateData,
+  CreateProgressUpdatePhotoData,
+  CreateCommentData as CreateProgressUpdateCommentData,
+  CreateReactionData as CreateProgressUpdateReactionData,
+  CommentWithAuthor as ProgressUpdateCommentWithAuthor,
+  ProgressUpdateWithDetails,
+} from "./progress-update.repository";
+export type {
+  CreateAppOpenData,
+  UpdateAppOpenData,
+  AppOpenWithDuration,
+} from "./app-open.repository";

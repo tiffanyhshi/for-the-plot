@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Types
 interface Group {
@@ -47,9 +48,7 @@ interface GroupStreakResponse {
 // API Functions
 const groupApi = {
   getAllGroups: async (): Promise<AllGroupsResponse> => {
-    const response = await fetch("/api/group/all", {
-      credentials: "include",
-    });
+    const response = await authFetch("/api/group/all");
     if (!response.ok) {
       throw new Error("Failed to fetch all groups");
     }
@@ -57,10 +56,9 @@ const groupApi = {
   },
 
   createGroup: async (name: string) => {
-    const response = await fetch("/api/group/create", {
+    const response = await authFetch("/api/group/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ name }),
     });
     if (!response.ok) {
@@ -71,10 +69,9 @@ const groupApi = {
   },
 
   joinGroup: async (code: string) => {
-    const response = await fetch("/api/group/join", {
+    const response = await authFetch("/api/group/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ code }),
     });
     if (!response.ok) {
@@ -85,9 +82,7 @@ const groupApi = {
   },
 
   getGroupStreak: async (groupId: string): Promise<GroupStreakResponse> => {
-    const response = await fetch(`/api/group/streak?groupId=${groupId}`, {
-      credentials: "include",
-    });
+    const response = await authFetch(`/api/group/streak?groupId=${groupId}`);
     if (!response.ok) {
       throw new Error("Failed to fetch group streak");
     }

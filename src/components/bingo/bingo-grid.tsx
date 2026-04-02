@@ -30,15 +30,10 @@ export function BingoGrid({
   // Assign colors deterministically based on cardId and palette
   const cellColors = assignCellColors(cardId, paletteKey);
 
-  // Verify adjacency constraint in development
+  // Verify adjacency constraint in development (silent check)
   useEffect(() => {
     if (process.env.NODE_ENV === "development") {
-      const isValid = verifyAdjacentConstraint(cellColors);
-      if (isValid) {
-        console.log(`✅ Cell color adjacency constraint satisfied (${paletteKey})`);
-      } else {
-        console.error(`❌ Cell color adjacency constraint violated! (${paletteKey})`);
-      }
+      verifyAdjacentConstraint(cellColors);
     }
   }, [cellColors, paletteKey]);
 

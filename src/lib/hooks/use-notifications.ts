@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { authFetch } from "@/lib/auth-fetch";
 
 export interface Notification {
   id: string;
@@ -9,10 +10,14 @@ export interface Notification {
   readAt: string | null;
   metadata?: {
     feedItemId?: string;
+    progressUpdateId?: string;
     commentId?: string;
     actorId?: string;
     actorUsername?: string;
     commentPreview?: string;
+    friendId?: string;
+    friendName?: string;
+    friendUsername?: string;
   };
   createdAt: string;
 }
@@ -21,9 +26,7 @@ export function useNotifications() {
   return useQuery({
     queryKey: ["notifications"],
     queryFn: async () => {
-      const response = await fetch("/api/notifications", {
-        credentials: "include",
-      });
+      const response = await authFetch("/api/notifications");
       if (!response.ok) {
         throw new Error("Failed to fetch notifications");
       }
@@ -37,9 +40,7 @@ export function useUnreadNotificationsCount() {
   return useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: async () => {
-      const response = await fetch("/api/notifications/unread-count", {
-        credentials: "include",
-      });
+      const response = await authFetch("/api/notifications/unread-count");
       if (!response.ok) {
         throw new Error("Failed to fetch unread count");
       }
@@ -54,9 +55,8 @@ export function useMarkNotificationAsRead() {
 
   return useMutation({
     mutationFn: async (notificationId: string) => {
-      const response = await fetch(`/api/notifications/${notificationId}/mark-read`, {
+      const response = await authFetch(`/api/notifications/${notificationId}/mark-read`, {
         method: "PATCH",
-        credentials: "include",
       });
       if (!response.ok) {
         throw new Error("Failed to mark notification as read");
@@ -75,9 +75,8 @@ export function useMarkAllNotificationsAsRead() {
 
   return useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/notifications/mark-all-read", {
+      const response = await authFetch("/api/notifications/mark-all-read", {
         method: "PATCH",
-        credentials: "include",
       });
       if (!response.ok) {
         throw new Error("Failed to mark all notifications as read");

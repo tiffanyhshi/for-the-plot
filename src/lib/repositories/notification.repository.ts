@@ -1,5 +1,10 @@
-import { prisma } from "../db";
-import { Notification, NotificationType, Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import {
+  Notification,
+  NotificationType,
+  Prisma,
+  PushNotificationType,
+} from "@prisma/client";
 import { apnsService } from "@/lib/services/apns.service";
 
 export interface CreateNotificationData {
@@ -10,66 +15,63 @@ export interface CreateNotificationData {
   metadata?: Prisma.InputJsonValue;
 }
 
-interface NotificationPreferences {
-  goalCompleted?: boolean;
-  friendRequest?: boolean;
-  friendAccepted?: boolean;
-  boardEdited?: boolean;
-  likesAndComments?: boolean;
-  mentions?: boolean;
-}
-
 export interface CreateManyNotificationsData {
   notifications: CreateNotificationData[];
 }
 
-export class NotificationRepository {
-  /**
-   * Check if user wants to receive this type of notification
-   */
-  private static async shouldSendPushNotification(
-    userId: string,
-    type: NotificationType,
-  ): Promise<boolean> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { pushToken: true, notificationPreferences: true },
-    });
+// Map in-app notification types to push notification types
+const NOTIFICATION_TYPE_MAP: Record<NotificationType, PushNotificationType> = {
+  GROUP_SUBMISSION: "SYSTEM",
+  STREAK_MILESTONE: "GOAL_REMINDER",
+  GROUP_INVITE: "FRIEND_REQUEST",
+  COMMENT_RECEIVED: "COMMENT_RECEIVED",
+  REACTION_RECEIVED: "REACTION_RECEIVED",
+  MENTION: "MENTION",
+  GOAL_COMPLETED: "GOAL_REMINDER",
+  FRIEND_REQUEST: "FRIEND_REQUEST",
+  FRIEND_ACCEPTED: "FRIEND_ACCEPTED",
+  BOARD_EDITED: "SYSTEM",
+};
 
-    // No push token = can't send push notifications
-    if (!user?.pushToken) {
-      return false;
-    }
+// Map notification types to user preference keys
+const PREFERENCE_KEY_MAP: Record<NotificationType, string> = {
+  GROUP_SUBMISSION: "boardEdited",
+  STREAK_MILESTONE: "goalCompleted",
+  GROUP_INVITE: "friendRequest",
+  COMMENT_RECEIVED: "likesAndComments",
+  REACTION_RECEIVED: "likesAndComments",
+  MENTION: "mentions",
+  GOAL_COMPLETED: "goalCompleted",
+  FRIEND_REQUEST: "friendRequest",
+  FRIEND_ACCEPTED: "friendAccepted",
+  BOARD_EDITED: "boardEdited",
+};
 
-    // If no preferences set, default to all enabled
-    if (!user.notificationPreferences) {
-      return true;
-    }
+async function shouldSendPush(userId: string, type: NotificationType): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { pushToken: true, notificationPreferences: true },
+  });
 
-    const prefs = user.notificationPreferences as NotificationPreferences;
-
-    // Map notification type to preference setting
-    switch (type) {
-      case "GOAL_COMPLETED":
-        return prefs.goalCompleted !== false;
-      case "FRIEND_REQUEST":
-      case "GROUP_INVITE":
-        return prefs.friendRequest !== false;
-      case "FRIEND_ACCEPTED":
-        return prefs.friendAccepted !== false;
-      case "BOARD_EDITED":
-        return prefs.boardEdited !== false;
-      case "COMMENT_RECEIVED":
-      case "REACTION_RECEIVED":
-        return prefs.likesAndComments !== false;
-      case "MENTION":
-        return prefs.mentions !== false;
-      default:
-        // For unknown types, default to enabled
-        return true;
-    }
+  if (!user?.pushToken) {
+    return false;
   }
 
+  if (!user.notificationPreferences) {
+    return true;
+  }
+
+  const prefs = user.notificationPreferences as Record<string, boolean>;
+  const prefKey = PREFERENCE_KEY_MAP[type];
+
+  if (prefKey && prefs[prefKey] === false) {
+    return false;
+  }
+
+  return true;
+}
+
+export class NotificationRepository {
   static async findByUserId(userId: string, limit: number = 20): Promise<Notification[]> {
     return prisma.notification.findMany({
       where: { userId },
@@ -79,128 +81,36 @@ export class NotificationRepository {
   }
 
   static async create(data: CreateNotificationData): Promise<Notification> {
-    // Create in-app notification
     const notification = await prisma.notification.create({
       data,
     });
 
-    // Send push notification (non-blocking)
-    this.sendPushNotification(data).catch((error) => {
-      console.error("[Notification] Failed to send push notification:", error);
-    });
+    const send = await shouldSendPush(data.userId, data.type);
+    if (send) {
+      const metadata =
+        typeof data.metadata === "object" && data.metadata !== null
+          ? (data.metadata as Record<string, unknown>)
+          : {};
+      apnsService
+        .sendToUser(
+          data.userId,
+          data.title,
+          data.message,
+          {
+            type: data.type,
+            notificationId: notification.id,
+            ...metadata,
+          },
+          {
+            type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
+            sourceType: "Notification",
+            sourceId: notification.id,
+          },
+        )
+        .catch(() => {});
+    }
 
     return notification;
-  }
-
-  /**
-   * Send a push notification based on notification type
-   */
-  private static async sendPushNotification(data: CreateNotificationData): Promise<void> {
-    // Check if user wants to receive this notification type
-    const shouldSend = await this.shouldSendPushNotification(data.userId, data.type);
-    if (!shouldSend) {
-      return;
-    }
-
-    const metadata = data.metadata as Record<string, string> | null | undefined;
-
-    try {
-      switch (data.type) {
-        case "COMMENT_RECEIVED":
-          if (
-            metadata &&
-            typeof metadata.authorName === "string" &&
-            typeof metadata.commentBody === "string" &&
-            typeof metadata.feedItemId === "string"
-          ) {
-            await apnsService.sendCommentNotification(
-              data.userId,
-              metadata.authorName,
-              metadata.commentBody,
-              metadata.feedItemId,
-            );
-          }
-          break;
-
-        case "REACTION_RECEIVED":
-          if (
-            metadata &&
-            typeof metadata.actorName === "string" &&
-            typeof metadata.feedItemId === "string"
-          ) {
-            await apnsService.sendReactionNotification(
-              data.userId,
-              metadata.actorName,
-              metadata.feedItemId,
-            );
-          }
-          break;
-
-        case "MENTION":
-          if (
-            metadata &&
-            typeof metadata.authorName === "string" &&
-            typeof metadata.commentBody === "string" &&
-            typeof metadata.feedItemId === "string"
-          ) {
-            await apnsService.sendMentionNotification(
-              data.userId,
-              metadata.authorName,
-              metadata.commentBody,
-              metadata.feedItemId,
-            );
-          }
-          break;
-
-        case "FRIEND_REQUEST":
-          if (metadata && typeof metadata.requesterName === "string") {
-            await apnsService.sendFriendRequestNotification(data.userId, metadata.requesterName);
-          }
-          break;
-
-        case "FRIEND_ACCEPTED":
-          if (metadata && typeof metadata.friendName === "string") {
-            await apnsService.sendFriendAcceptedNotification(data.userId, metadata.friendName);
-          }
-          break;
-
-        case "GOAL_COMPLETED":
-          if (
-            metadata &&
-            typeof metadata.friendName === "string" &&
-            typeof metadata.goalLabel === "string"
-          ) {
-            await apnsService.sendGoalCompletedNotification(
-              data.userId,
-              metadata.friendName,
-              metadata.goalLabel,
-            );
-          }
-          break;
-
-        case "BOARD_EDITED":
-          if (metadata && typeof metadata.friendName === "string") {
-            await apnsService.sendBoardEditedNotification(data.userId, metadata.friendName);
-          }
-          break;
-
-        default:
-          // For other notification types, send a generic push
-          const unreadCount = await this.countUnread(data.userId);
-          await apnsService.sendToUser(data.userId, {
-            title: data.title,
-            body: data.message,
-            badge: unreadCount,
-            data: {
-              type: data.type,
-              ...(metadata as Record<string, unknown>),
-            },
-          });
-      }
-    } catch (error) {
-      console.error("[Notification] Error sending push notification:", error);
-      // Don't throw - push notification failure shouldn't block in-app notification
-    }
   }
 
   static async createMany(notifications: CreateNotificationData[]): Promise<void> {
@@ -209,13 +119,38 @@ export class NotificationRepository {
     await prisma.notification.createMany({
       data: notifications,
     });
+
+    for (const data of notifications) {
+      const send = await shouldSendPush(data.userId, data.type);
+      if (!send) continue;
+
+      const metadata =
+        typeof data.metadata === "object" && data.metadata !== null
+          ? (data.metadata as Record<string, unknown>)
+          : {};
+      apnsService
+        .sendToUser(
+          data.userId,
+          data.title,
+          data.message,
+          {
+            type: data.type,
+            ...metadata,
+          },
+          {
+            type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
+            sourceType: "Notification",
+          },
+        )
+        .catch(() => {});
+    }
   }
 
   static async markAsRead(notificationId: string, userId: string): Promise<void> {
     await prisma.notification.updateMany({
       where: {
         id: notificationId,
-        userId, // Ensure user can only mark their own notifications
+        userId,
       },
       data: {
         readAt: new Date(),

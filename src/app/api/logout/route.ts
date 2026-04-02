@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SessionRepository } from "@/lib/repositories";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 export async function POST(request: NextRequest) {
   try {
@@ -7,11 +10,14 @@ export async function POST(request: NextRequest) {
     const sessionToken = request.cookies.get("capacitor-session-token")?.value;
 
     if (sessionToken) {
-      console.log("🔄 Invalidating session in database...");
+      log.info("Invalidating session in database");
       try {
         await SessionRepository.invalidateSession(sessionToken);
       } catch (dbError) {
-        console.error("❌ Failed to invalidate session in database:", dbError);
+        log.error(
+          "Failed to invalidate session in database",
+          dbError instanceof Error ? dbError : { error: String(dbError) },
+        );
         // Continue with logout even if DB update fails
       }
     }
@@ -27,10 +33,10 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
 
-    console.log("✅ Logout completed successfully");
+    log.info("Logout completed successfully");
     return response;
   } catch (error) {
-    console.error("❌ Logout error:", error);
+    log.error("Logout error", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Logout failed" }, { status: 500 });
   }
 }

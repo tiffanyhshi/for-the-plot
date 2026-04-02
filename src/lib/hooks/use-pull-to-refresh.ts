@@ -117,8 +117,8 @@ export function usePullToRefresh(onRefresh: () => Promise<void>) {
 
       try {
         await refreshCallbackRef.current();
-      } catch (error) {
-        console.error("Refresh error:", error);
+      } catch {
+        // Refresh error - silently handled
       } finally {
         // Reset state
         if (refreshIndicator) {

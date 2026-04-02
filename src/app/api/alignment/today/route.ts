@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { AlignmentRepository } from "@/lib/repositories";
+import { createRequestLogger } from "@/lib/services/logger.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest) {
         : null,
     });
   } catch (error: unknown) {
-    console.error("Error checking today's alignment:", error);
+    const log = createRequestLogger("/api/alignment/today", "GET");
+    log.error("Error checking today's alignment", { error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

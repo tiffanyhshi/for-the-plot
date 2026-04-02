@@ -1,21 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth-helpers";
+import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { updateProfileSchema } from "@/lib/validations/social";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limiter";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 /**
  * PATCH /api/v1/auth/profile
  * Update user profile (name, image)
  */
-export async function PATCH(request: NextRequest) {
+export const PATCH = withAuth(async (request, user) => {
   try {
-    const { user, error } = await requireAuth(request);
-
-    if (error) {
-      return error;
-    }
-
     // Rate limit: 5 profile updates per 15 minutes
     const rateLimitResult = checkRateLimit(user.id, "PROFILE_UPDATE");
     if (!rateLimitResult.allowed) {
@@ -47,6 +44,7 @@ export async function PATCH(request: NextRequest) {
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
+        name: validation.data.name,
         image: validation.data.image,
         username: validation.data.username,
         isProfilePublic: validation.data.isProfilePublic,
@@ -64,7 +62,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error updating profile:", error);
+    log.error("Error updating profile", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-}
+});

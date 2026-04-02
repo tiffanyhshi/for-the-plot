@@ -21,29 +21,21 @@ export function BingoCell({
   showEditIcon = true,
   readOnly = false,
 }: BingoCellProps) {
-  // Dynamic font sizing based on text length
+  // Dynamic font sizing based on text length - optimized for mobile
   const getTextSize = (text: string) => {
     const length = text.length;
     if (length === 0) return "text-[10px] sm:text-xs md:text-sm lg:text-base";
     if (length <= 8) return "text-[10px] sm:text-xs md:text-sm lg:text-base";
-    if (length <= 15) return "text-[9px] sm:text-[11px] md:text-xs lg:text-sm";
-    if (length <= 25) return "text-[8px] sm:text-[10px] md:text-[11px] lg:text-xs";
+    if (length <= 12) return "text-[9px] sm:text-[11px] md:text-xs lg:text-sm"; // Reduced by 1px on mobile
+    if (length <= 18) return "text-[8px] sm:text-[10px] md:text-[11px] lg:text-xs"; // Reduced by 1px on mobile
     return "text-[7px] sm:text-[9px] md:text-[10px] lg:text-[11px]";
   };
 
-  // Truncate text at word boundaries
+  // Truncate text with ellipsis - optimized for mobile
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
-
-    // Find the last space before maxLength
-    const truncated = text.substring(0, maxLength);
-    const lastSpace = truncated.lastIndexOf(" ");
-
-    if (lastSpace > 0) {
-      return truncated.substring(0, lastSpace) + "...";
-    }
-
-    return truncated + "...";
+    // On very long text, use ellipsis
+    return text.substring(0, maxLength - 1) + "…";
   };
 
   return (
@@ -80,7 +72,7 @@ export function BingoCell({
 
       {/* DONE stamp for completed goals */}
       {!readOnly && cell.completedAt && (
-        <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-20 gap-0.5 sm:gap-1 md:gap-2">
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
           <div
             className="border-[2px] sm:border-[3px] border-ink rounded-full w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center"
             style={{
@@ -101,15 +93,6 @@ export function BingoCell({
           >
             <path d="M12 0 L13 11 L24 12 L13 13 L12 24 L11 13 L0 12 L11 11 Z" />
           </svg>
-          {/* Cell label below stamp */}
-          {cell.label && (
-            <p
-              className="text-[7px] sm:text-[9px] md:text-[10px] lg:text-xs font-black uppercase tracking-wide text-center px-0.5 sm:px-1 md:px-2 max-w-full break-words leading-tight"
-              style={{ color: cellColor.text }}
-            >
-              {cell.label}
-            </p>
-          )}
         </div>
       )}
 
@@ -120,9 +103,9 @@ export function BingoCell({
             lineHeight: "1.1",
             color: cellColor.text,
           }}
-          className={`w-full text-center ${getTextSize(cell.label || "")} font-black uppercase tracking-wide break-words`}
+          className={`w-full text-center ${getTextSize(cell.label || "")} font-black uppercase tracking-wide px-0.5 ${cell.label && cell.label.length > 24 ? "truncate" : "break-words"}`}
         >
-          {truncateText(cell.label || "", 40)}
+          {truncateText(cell.label || "", 30)}
         </p>
 
         {/* Chunky pencil icon on hover */}

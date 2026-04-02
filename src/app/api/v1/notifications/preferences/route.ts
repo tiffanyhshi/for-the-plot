@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
+import { createRequestLogger } from "@/lib/services/logger.service";
+
+const log = createRequestLogger("/api/v1/notifications/preferences", "API");
 
 const notificationPreferencesSchema = z.object({
   preferences: z.object({
@@ -34,7 +37,10 @@ export async function GET(request: NextRequest) {
       preferences: userData?.notificationPreferences || null,
     });
   } catch (error) {
-    console.error("[API] Error fetching notification preferences:", error);
+    log.error(
+      "Error fetching notification preferences",
+      error instanceof Error ? error : { error },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -66,7 +72,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[API] Error updating notification preferences:", error);
+    log.error(
+      "Error updating notification preferences",
+      error instanceof Error ? error : { error },
+    );
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

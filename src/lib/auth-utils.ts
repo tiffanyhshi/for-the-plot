@@ -7,6 +7,9 @@ import {
   getThumbnailKey,
 } from "./r2";
 import sharp from "sharp";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.auth;
 
 /**
  * Download and upload profile image to R2
@@ -20,7 +23,10 @@ export async function uploadProfileImageToR2(
     // Download image
     const response = await fetch(imageUrl);
     if (!response.ok) {
-      console.error("[Auth] Failed to download profile image:", response.statusText);
+      log.error("Failed to download profile image", {
+        status: response.status,
+        statusText: response.statusText,
+      });
       return null;
     }
     const arrayBuffer = await response.arrayBuffer();
@@ -68,7 +74,10 @@ export async function uploadProfileImageToR2(
 
     return { r2Url: publicUrl, objectKey };
   } catch (error) {
-    console.error("[Auth] Error uploading profile image to R2:", error);
+    log.error(
+      "Error uploading profile image to R2",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return null;
   }
 }

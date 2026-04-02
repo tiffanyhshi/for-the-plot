@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/auth-fetch";
 
 interface UserProfile {
   id: string;
@@ -15,9 +16,7 @@ interface UpdateProfileData {
 
 // Fetch user profile
 const fetchUserProfile = async (): Promise<UserProfile> => {
-  const response = await fetch("/api/user/profile", {
-    credentials: "include",
-  });
+  const response = await authFetch("/api/user/profile");
   if (!response.ok) {
     throw new Error("Failed to fetch profile");
   }
@@ -27,12 +26,11 @@ const fetchUserProfile = async (): Promise<UserProfile> => {
 
 // Update user profile
 const updateUserProfile = async (data: UpdateProfileData): Promise<UserProfile> => {
-  const response = await fetch("/api/user/profile", {
+  const response = await authFetch("/api/user/profile", {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    credentials: "include",
     body: JSON.stringify(data),
   });
 

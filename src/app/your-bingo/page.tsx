@@ -27,6 +27,7 @@ import { FeedTeaser } from "@/components/bingo/feed-teaser";
 import { OnboardingTooltip } from "@/components/bingo/onboarding-tooltip";
 import { PushPermissionModal } from "@/components/bingo/push-permission-modal";
 import { AppStoreBanner } from "@/components/bingo/app-store-banner";
+import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
 import { usePushPermission } from "@/lib/hooks/use-push-permission";
 import { User, Users, Sparkles } from "lucide-react";
@@ -404,6 +405,13 @@ export default function BingoPage() {
 
             {/* Friend Suggestions */}
             <FriendSuggestionsList />
+          </div>
+        )}
+
+        {/* Recent Activity Section */}
+        {user?.username && (
+          <div className="mt-8">
+            <UserActivitySection username={user.username} title="your recent activity" />
           </div>
         )}
       </div>

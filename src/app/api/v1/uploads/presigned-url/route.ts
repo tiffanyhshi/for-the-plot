@@ -10,6 +10,9 @@ import {
   getThumbnailKey,
 } from "@/lib/r2";
 import { z } from "zod";
+import { logger } from "@/lib/services/logger.service";
+
+const log = logger.child({ route: "uploads/presigned-url" });
 
 const presignedUrlSchema = z.object({
   fileName: z.string().min(1).max(255),
@@ -77,7 +80,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    console.error("Error generating presigned URL:", error);
+    log.error(
+      "Error generating presigned URL",
+      error instanceof Error ? error : { error: String(error) },
+    );
     return NextResponse.json({ error: "Failed to generate upload URL" }, { status: 500 });
   }
 }

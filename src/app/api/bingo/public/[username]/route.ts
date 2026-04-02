@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth-helpers";
+import { serviceLoggers } from "@/lib/services/logger.service";
+
+const log = serviceLoggers.bingo;
 
 /**
  * GET /api/bingo/public/[username]
@@ -30,9 +32,9 @@ export async function GET(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Get current viewer's session
-    const session = await getServerSession(authOptions);
-    const viewerId = session?.user?.id;
+    // Get current viewer's ID (works for both web and Capacitor sessions)
+    const authResult = await requireAuth(request);
+    const viewerId = authResult.user?.id; // Don't return error if not authenticated
 
     // Users can always view their own profile
     let canView = user.isProfilePublic || viewerId === user.id;
@@ -97,7 +99,13 @@ export async function GET(
       bingoCard: bingoCard || null,
     });
   } catch (error: unknown) {
-    console.error("Error fetching public profile:", error);
+    const { username } = await params;
+    log.error("OOPS_SCREEN: Error fetching public profile - user will see error screen", {
+      page: `/bingo/${username}`,
+      targetUsername: username,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
