@@ -286,7 +286,10 @@ enum NotificationType {
   COMMENT_RECEIVED
   REACTION_RECEIVED
   MENTION
+  GOAL_COMPLETED
+  FRIEND_REQUEST
   FRIEND_ACCEPTED
+  BOARD_EDITED
 }
 
 // ============================================

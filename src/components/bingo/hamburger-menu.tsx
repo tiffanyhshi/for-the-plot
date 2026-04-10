@@ -1,7 +1,18 @@
 "use client";
 
 import { useState, useImperativeHandle, forwardRef } from "react";
-import { Menu, X, LogOut, User, UserCircle, Users, Link2, UserPlus, Bell } from "lucide-react";
+import {
+  Menu,
+  X,
+  LogOut,
+  User,
+  UserCircle,
+  Users,
+  Share2,
+  UserPlus,
+  Bell,
+  Settings,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -13,6 +24,7 @@ import { FriendRequestsModal } from "./friend-requests-modal";
 import { AddFriendModal } from "./add-friend-modal";
 import { SetUsernameModal } from "./set-username-modal";
 import { NotificationsModal } from "./notifications-modal";
+import { NotificationSettingsModal } from "./notification-settings-modal";
 import { toast } from "sonner";
 
 export interface HamburgerMenuRef {
@@ -26,6 +38,7 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [showSetUsername, setShowSetUsername] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const { user, signOut, updateProfile, platform } = useAuth();
   const { data: friendRequestsData } = useFriendRequests();
   const { data: unreadCountData } = useUnreadNotificationsCount();
@@ -54,17 +67,10 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
     }
   };
 
-  const handleCopyBingoLink = () => {
-    if (!user.username) {
-      toast.error("Set a username first!");
-      setShowSetUsername(true);
-      setIsOpen(false);
-      return;
-    }
-
-    const link = `${window.location.origin}/bingo/${user.username}`;
-    navigator.clipboard.writeText(link);
-    toast.success("Link copied!");
+  const handleShareApp = () => {
+    const appStoreLink = "https://apps.apple.com/us/app/your-2026-bingo-card/id6749648868";
+    window.open(appStoreLink, "_blank");
+    setIsOpen(false);
   };
 
   const handleAddFriend = () => {
@@ -214,13 +220,13 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
               add friend
             </Button>
 
-            {/* Copy Bingo Link */}
+            {/* Share with Friends */}
             <Button
-              onClick={handleCopyBingoLink}
+              onClick={handleShareApp}
               className="w-full justify-start bg-[#FBADDD] hover:bg-[#FBADDD]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
             >
-              <Link2 className="w-5 h-5 mr-3" strokeWidth={3} />
-              copy my link
+              <Share2 className="w-5 h-5 mr-3" strokeWidth={3} />
+              share with friends
             </Button>
 
             {/* Edit Profile */}
@@ -234,6 +240,20 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
               <UserCircle className="w-5 h-5 mr-3" strokeWidth={3} />
               edit profile
             </Button>
+
+            {/* Notification Settings */}
+            {platform === "capacitor" && (
+              <Button
+                onClick={() => {
+                  setShowNotificationSettings(true);
+                  setIsOpen(false);
+                }}
+                className="w-full justify-start bg-[#A8B18A] hover:bg-[#A8B18A]/90 text-ink font-black text-lg uppercase rounded-[18px] py-6 border-[3px] border-ink shadow-folk-cell"
+              >
+                <Settings className="w-5 h-5 mr-3" strokeWidth={3} />
+                notification settings
+              </Button>
+            )}
 
             {/* Log Out */}
             <Button
@@ -285,6 +305,12 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
 
       {/* Set Username Modal */}
       <SetUsernameModal isOpen={showSetUsername} onClose={() => setShowSetUsername(false)} />
+
+      {/* Notification Settings Modal */}
+      <NotificationSettingsModal
+        isOpen={showNotificationSettings}
+        onClose={() => setShowNotificationSettings(false)}
+      />
     </>
   );
 });

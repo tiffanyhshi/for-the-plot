@@ -1,11 +1,11 @@
-import { prisma } from "../db";
+import { prisma } from "@/lib/db";
 import {
   Notification,
   NotificationType,
   Prisma,
   PushNotificationType,
 } from "@prisma/client";
-import { apnsService } from "../services/apns.service";
+import { apnsService } from "@/lib/services/apns.service";
 
 export interface CreateNotificationData {
   userId: string;
@@ -27,7 +27,10 @@ const NOTIFICATION_TYPE_MAP: Record<NotificationType, PushNotificationType> = {
   COMMENT_RECEIVED: "COMMENT_RECEIVED",
   REACTION_RECEIVED: "REACTION_RECEIVED",
   MENTION: "MENTION",
+  GOAL_COMPLETED: "GOAL_REMINDER",
+  FRIEND_REQUEST: "FRIEND_REQUEST",
   FRIEND_ACCEPTED: "FRIEND_ACCEPTED",
+  BOARD_EDITED: "SYSTEM",
 };
 
 // Map notification types to user preference keys
@@ -38,25 +41,29 @@ const PREFERENCE_KEY_MAP: Record<NotificationType, string> = {
   COMMENT_RECEIVED: "likesAndComments",
   REACTION_RECEIVED: "likesAndComments",
   MENTION: "mentions",
+  GOAL_COMPLETED: "goalCompleted",
+  FRIEND_REQUEST: "friendRequest",
   FRIEND_ACCEPTED: "friendAccepted",
+  BOARD_EDITED: "boardEdited",
 };
 
-// Check if user has this notification type enabled
 async function shouldSendPush(userId: string, type: NotificationType): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { notificationPreferences: true },
+    select: { pushToken: true, notificationPreferences: true },
   });
 
-  // If no preferences set, default to sending
-  if (!user?.notificationPreferences) {
+  if (!user?.pushToken) {
+    return false;
+  }
+
+  if (!user.notificationPreferences) {
     return true;
   }
 
   const prefs = user.notificationPreferences as Record<string, boolean>;
   const prefKey = PREFERENCE_KEY_MAP[type];
 
-  // If preference key exists and is explicitly false, don't send
   if (prefKey && prefs[prefKey] === false) {
     return false;
   }
@@ -78,33 +85,30 @@ export class NotificationRepository {
       data,
     });
 
-    // TODO: Re-enable push notifications when ready
-    // Check user preferences before sending push
-    // const shouldSend = await shouldSendPush(data.userId, data.type);
-    // if (!shouldSend) {
-    //   return notification;
-    // }
-
-    // // Send push notification (fire and forget - don't block on this)
-    // apnsService
-    //   .sendToUser(
-    //     data.userId,
-    //     data.title,
-    //     data.message,
-    //     {
-    //       type: data.type,
-    //       notificationId: notification.id,
-    //       ...(typeof data.metadata === "object" && data.metadata !== null ? data.metadata : {}),
-    //     },
-    //     {
-    //       type: NOTIFICATION_TYPE_MAP[data.type] || "SYSTEM",
-    //       sourceType: "Notification",
-    //       sourceId: notification.id,
-    //     },
-    //   )
-    //   .catch(() => {
-    //     // Push notification failed - not critical, user will see it in-app
-    //   });
+    const send = await shouldSendPush(data.userId, data.type);
+    if (send) {
+      const metadata =
+        typeof data.metadata === "object" && data.metadata !== null
+          ? (data.metadata as Record<string, unknown>)
+          : {};
+      apnsService
+        .sendToUser(
+          data.userId,
+          data.title,
+          data.message,
+          {
+            type: data.type,
+            notificationId: notification.id,
+            ...metadata,
+          },
+          {
+            type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
+            sourceType: "Notification",
+            sourceId: notification.id,
+          },
+        )
+        .catch(() => {});
+    }
 
     return notification;
   }
@@ -116,36 +120,37 @@ export class NotificationRepository {
       data: notifications,
     });
 
-    // TODO: Re-enable push notifications when ready
-    // Send push notifications for each (fire and forget, respecting preferences)
-    // notifications.forEach(async (data) => {
-    //   const shouldSend = await shouldSendPush(data.userId, data.type);
-    //   if (!shouldSend) return;
+    for (const data of notifications) {
+      const send = await shouldSendPush(data.userId, data.type);
+      if (!send) continue;
 
-    //   apnsService
-    //     .sendToUser(
-    //       data.userId,
-    //       data.title,
-    //       data.message,
-    //       {
-    //         type: data.type,
-    //         ...(typeof data.metadata === "object" && data.metadata !== null ? data.metadata : {}),
-    //       },
-    //       {
-    //         type: NOTIFICATION_TYPE_MAP[data.type] || "SYSTEM",
-    //       },
-    //     )
-    //     .catch(() => {
-    //       // Push notification failed - not critical
-    //     });
-    // });
+      const metadata =
+        typeof data.metadata === "object" && data.metadata !== null
+          ? (data.metadata as Record<string, unknown>)
+          : {};
+      apnsService
+        .sendToUser(
+          data.userId,
+          data.title,
+          data.message,
+          {
+            type: data.type,
+            ...metadata,
+          },
+          {
+            type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
+            sourceType: "Notification",
+          },
+        )
+        .catch(() => {});
+    }
   }
 
   static async markAsRead(notificationId: string, userId: string): Promise<void> {
     await prisma.notification.updateMany({
       where: {
         id: notificationId,
-        userId, // Ensure user can only mark their own notifications
+        userId,
       },
       data: {
         readAt: new Date(),

@@ -32,6 +32,9 @@ export function Providers({ children }: ProvidersProps) {
       }),
   );
 
+  // Note: Push notification permission is now handled by the PushPermissionModal
+  // We don't automatically request permission on app launch
+
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
