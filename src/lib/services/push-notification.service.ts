@@ -7,24 +7,38 @@
 
 import { PushNotifications, Token, ActionPerformed } from "@capacitor/push-notifications";
 import { Capacitor } from "@capacitor/core";
+import { toast } from "sonner";
 import { authFetch } from "@/lib/auth-fetch";
+import { navigateFromClient } from "@/lib/client-navigation";
 
 export class PushNotificationService {
   private static isRegistered = false;
+  /** Avoid stacking Capacitor listeners when the JS bundle reloads but native state persists. */
+  private static listenersAttached = false;
+  private static permissionRequestInFlight: Promise<{
+    granted: boolean;
+    status: string;
+  }> | null = null;
 
   /**
    * Request push notification permission (shows iOS system prompt)
    * Call this AFTER showing your custom pre-permission screen
    */
   static async requestPermission(): Promise<{ granted: boolean; status: string }> {
-    // Only run on native platforms (iOS/Android)
     if (!Capacitor.isNativePlatform()) {
-      console.log("[Push] Not a native platform, skipping push notification setup");
       return { granted: false, status: "not-native" };
     }
 
+    if (!this.permissionRequestInFlight) {
+      this.permissionRequestInFlight = this.runRequestPermission().finally(() => {
+        this.permissionRequestInFlight = null;
+      });
+    }
+    return this.permissionRequestInFlight;
+  }
+
+  private static async runRequestPermission(): Promise<{ granted: boolean; status: string }> {
     if (this.isRegistered) {
-      console.log("[Push] Already registered");
       return { granted: true, status: "already-registered" };
     }
 
@@ -34,7 +48,6 @@ export class PushNotificationService {
 
       // If already granted, just register
       if (currentStatus.receive === "granted") {
-        console.log("[Push] Permission already granted, registering...");
         await PushNotifications.register();
         this.setupListeners();
         this.isRegistered = true;
@@ -43,7 +56,6 @@ export class PushNotificationService {
 
       // If already denied, don't prompt again
       if (currentStatus.receive === "denied") {
-        console.log("[Push] Permission previously denied");
         return { granted: false, status: "denied" };
       }
 
@@ -52,8 +64,6 @@ export class PushNotificationService {
       const permissionResult = await PushNotifications.requestPermissions();
 
       if (permissionResult.receive === "granted") {
-        console.log("[Push] Permission granted!");
-
         // Register with Apple Push Notification service (APNs)
         await PushNotifications.register();
 
@@ -62,12 +72,10 @@ export class PushNotificationService {
 
         this.isRegistered = true;
         return { granted: true, status: "granted" };
-      } else {
-        console.log("[Push] Permission denied by user");
-        return { granted: false, status: "denied" };
       }
-    } catch (error) {
-      console.error("[Push] Error requesting permission:", error);
+
+      return { granted: false, status: "denied" };
+    } catch {
       return { granted: false, status: "error" };
     }
   }
@@ -76,32 +84,35 @@ export class PushNotificationService {
    * Set up event listeners for push notification events
    */
   private static setupListeners(): void {
+    if (this.listenersAttached) {
+      return;
+    }
+    this.listenersAttached = true;
+
     // Called when APNs registration succeeds and returns a device token
     PushNotifications.addListener("registration", async (token: Token) => {
-      console.log("[Push] Registration success, token:", token.value);
-
       try {
-        // Send token to backend for storage
         await this.registerTokenWithBackend(token.value);
-      } catch (error) {
-        console.error("[Push] Error sending token to backend:", error);
+      } catch {
+        // Non-critical; no client console logging
       }
     });
 
-    // Called when registration fails
-    PushNotifications.addListener("registrationError", (error: unknown) => {
-      console.error("[Push] Registration error:", error);
+    PushNotifications.addListener("registrationError", (detail) => {
+      const message =
+        detail && typeof detail === "object" && "error" in detail
+          ? String((detail as { error: string }).error)
+          : "unknown error";
+      if (process.env.NODE_ENV === "development") {
+        toast.error("push registration failed", { description: message });
+      }
     });
 
-    // Called when a notification is received while app is in foreground
-    PushNotifications.addListener("pushNotificationReceived", (notification) => {
-      console.log("[Push] Notification received (foreground):", notification);
+    PushNotifications.addListener("pushNotificationReceived", () => {
       // Optionally show an in-app notification or update badge
     });
 
-    // Called when user taps on a notification
     PushNotifications.addListener("pushNotificationActionPerformed", (action: ActionPerformed) => {
-      console.log("[Push] Notification tapped:", action);
       this.handleNotificationTap(action);
     });
   }
@@ -128,21 +139,40 @@ export class PushNotificationService {
   }
 
   /**
+   * Legacy server payloads nested custom keys under `data`; current payloads use siblings of `aps`.
+   */
+  private static extractTapPayload(
+    raw: Record<string, unknown> | undefined,
+  ): Record<string, unknown> | undefined {
+    if (!raw) return undefined;
+    const inner = raw.data;
+    if (
+      inner &&
+      typeof inner === "object" &&
+      !Array.isArray(inner) &&
+      typeof raw.type === "undefined" &&
+      typeof (inner as Record<string, unknown>).type === "string"
+    ) {
+      return inner as Record<string, unknown>;
+    }
+    return raw;
+  }
+
+  /**
    * Handle notification tap - navigate to the relevant screen
    */
   private static handleNotificationTap(action: ActionPerformed): void {
-    const data = action.notification.data;
+    const raw = action.notification.data as Record<string, unknown> | undefined;
+    const data = this.extractTapPayload(raw);
 
     // Track that notification was opened (fire and forget)
-    if (data?.notificationId) {
-      this.trackNotificationOpen(data.notificationId as string);
+    const notificationId = data?.notificationId;
+    if (typeof notificationId === "string" && notificationId.length > 0) {
+      this.trackNotificationOpen(notificationId);
     }
 
     if (!data) {
-      // Default to feed page
-      if (typeof window !== "undefined") {
-        window.location.href = "/feed";
-      }
+      navigateFromClient("/feed");
       return;
     }
 
@@ -173,9 +203,7 @@ export class PushNotificationService {
         targetUrl = "/feed";
     }
 
-    if (typeof window !== "undefined") {
-      window.location.href = targetUrl;
-    }
+    navigateFromClient(targetUrl);
   }
 
   /**
@@ -211,6 +239,7 @@ export class PushNotificationService {
       await PushNotifications.removeAllListeners();
 
       this.isRegistered = false;
+      this.listenersAttached = false;
     } catch {
       // Non-critical
     }

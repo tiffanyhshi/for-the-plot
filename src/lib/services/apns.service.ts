@@ -1,10 +1,13 @@
+import http2, { type ClientHttp2Session } from "node:http2";
+import { sign } from "jsonwebtoken";
 import { createRequestLogger } from "./logger.service";
 import { PushNotificationRepository } from "@/lib/repositories/push-notification.repository";
 import { PushNotificationType, Prisma } from "@prisma/client";
 
 const log = createRequestLogger("apns-service", "PUSH");
 
-interface APNSPayload {
+/** Root JSON body: `aps` plus custom keys as siblings (not under `data`), so iOS userInfo exposes them to Capacitor. */
+type APNSWirePayload = {
   aps: {
     alert: {
       title: string;
@@ -13,8 +16,7 @@ interface APNSPayload {
     sound?: string;
     badge?: number;
   };
-  data?: Record<string, unknown>;
-}
+} & Record<string, unknown>;
 
 interface APNSResponse {
   success: boolean;
@@ -40,13 +42,17 @@ class APNSService {
   private isProduction: boolean;
   private jwtToken: string | null = null;
   private jwtTokenExpiry: number = 0;
+  /** Reused HTTP/2 connection to APNs (multiplexed streams). */
+  private apnsSession: ClientHttp2Session | null = null;
+  private apnsSessionAuthority: string | null = null;
 
   constructor() {
     this.teamId = process.env.APNS_TEAM_ID || "";
     this.keyId = process.env.APNS_KEY_ID || "";
     this.privateKey = (process.env.APNS_KEY_CONTENT || "").replace(/\\n/g, "\n");
     this.bundleId = process.env.APNS_BUNDLE_ID || "com.tiffanyshi.fortheplot";
-    this.isProduction = process.env.APNS_PRODUCTION === "true";
+    /** Default production; set APNS_PRODUCTION=false for sandbox/dev builds. */
+    this.isProduction = process.env.APNS_PRODUCTION !== "false";
   }
 
   private get host(): string {
@@ -57,93 +63,141 @@ class APNSService {
     return !!(this.teamId && this.keyId && this.privateKey && this.bundleId);
   }
 
+  private destroyApnsSession(): void {
+    if (!this.apnsSession) return;
+    try {
+      this.apnsSession.destroy();
+    } catch {
+      // ignore
+    }
+    this.apnsSession = null;
+    this.apnsSessionAuthority = null;
+  }
+
   /**
-   * Generate a JWT token for APNS authentication
+   * Single shared session per APNs host (production vs sandbox). Streams are multiplexed per request.
    */
-  private async generateJWT(): Promise<string> {
-    // Check if we have a valid cached token (tokens are valid for 1 hour, we refresh at 55 min)
+  private getApnsSession(): ClientHttp2Session {
+    const authority = this.host;
+    const existing = this.apnsSession;
+    if (existing && !existing.closed && !existing.destroyed && this.apnsSessionAuthority === authority) {
+      return existing;
+    }
+    this.destroyApnsSession();
+    const client = http2.connect(`https://${authority}`, {
+      timeout: 30_000,
+    });
+    this.apnsSession = client;
+    this.apnsSessionAuthority = authority;
+    const clearIfCurrent = (session: ClientHttp2Session) => {
+      if (this.apnsSession === session) {
+        this.apnsSession = null;
+        this.apnsSessionAuthority = null;
+      }
+    };
+    client.on("error", () => clearIfCurrent(client));
+    client.on("close", () => clearIfCurrent(client));
+    return client;
+  }
+
+  /**
+   * Generate a JWT for APNs (ES256 + .p8 key). Cached ~55m; Apple allows up to 1h.
+   */
+  private generateJWT(): string {
     const now = Math.floor(Date.now() / 1000);
     if (this.jwtToken && this.jwtTokenExpiry > now) {
       return this.jwtToken;
     }
 
-    // Import crypto for JWT signing
-    const crypto = await import("crypto");
-
-    // JWT Header
-    const header = {
-      alg: "ES256",
-      kid: this.keyId,
-    };
-
-    // JWT Payload
-    const payload = {
-      iss: this.teamId,
-      iat: now,
-    };
-
-    // Base64url encode
-    const base64url = (data: object | Buffer): string => {
-      const str =
-        typeof data === "object" && !(data instanceof Buffer)
-          ? JSON.stringify(data)
-          : data.toString("base64");
-      return Buffer.from(str)
-        .toString("base64")
-        .replace(/=/g, "")
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_");
-    };
-
-    const headerEncoded = base64url(header);
-    const payloadEncoded = base64url(payload);
-    const signatureInput = `${headerEncoded}.${payloadEncoded}`;
-
-    // Sign with ES256
-    const sign = crypto.createSign("SHA256");
-    sign.update(signatureInput);
-    const signature = sign.sign(this.privateKey);
-
-    // Convert DER signature to raw r||s format for JWT
-    const derToRaw = (der: Buffer): Buffer => {
-      // DER format: 0x30 [total-len] 0x02 [r-len] [r] 0x02 [s-len] [s]
-      let offset = 2; // Skip 0x30 and total length
-
-      // Read r
-      offset++; // Skip 0x02
-      const rLen = der[offset++];
-      let r = der.subarray(offset, offset + rLen);
-      offset += rLen;
-
-      // Read s
-      offset++; // Skip 0x02
-      const sLen = der[offset++];
-      let s = der.subarray(offset, offset + sLen);
-
-      // Remove leading zeros if present (DER adds them for sign)
-      if (r.length === 33 && r[0] === 0) r = r.subarray(1);
-      if (s.length === 33 && s[0] === 0) s = s.subarray(1);
-
-      // Pad to 32 bytes if needed
-      const rPadded = Buffer.alloc(32);
-      const sPadded = Buffer.alloc(32);
-      r.copy(rPadded, 32 - r.length);
-      s.copy(sPadded, 32 - s.length);
-
-      return Buffer.concat([rPadded, sPadded]);
-    };
-
-    const rawSignature = derToRaw(signature);
-    const signatureEncoded = rawSignature
-      .toString("base64")
-      .replace(/=/g, "")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_");
-
-    this.jwtToken = `${signatureInput}.${signatureEncoded}`;
-    this.jwtTokenExpiry = now + 55 * 60; // 55 minutes
+    this.jwtToken = sign(
+      { iss: this.teamId, iat: now },
+      this.privateKey,
+      {
+        algorithm: "ES256",
+        keyid: this.keyId,
+      },
+    );
+    this.jwtTokenExpiry = now + 55 * 60;
 
     return this.jwtToken;
+  }
+
+  /**
+   * POST to APNs over HTTP/2 (required by Apple; Node fetch may not use HTTP/2).
+   */
+  private sendViaHttp2(
+    deviceToken: string,
+    jwt: string,
+    body: string,
+  ): Promise<{ status: number; apnsId?: string; errorBody: string }> {
+    const authority = this.host;
+    const path = `/3/device/${encodeURIComponent(deviceToken)}`;
+
+    return new Promise((resolve, reject) => {
+      let client: ClientHttp2Session;
+      try {
+        client = this.getApnsSession();
+      } catch (err) {
+        reject(err);
+        return;
+      }
+
+      let settled = false;
+
+      const settle = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        fn();
+      };
+
+      const req = client.request({
+        ":method": "POST",
+        ":path": path,
+        ":scheme": "https",
+        ":authority": authority,
+        authorization: `Bearer ${jwt}`,
+        "apns-topic": this.bundleId,
+        "apns-push-type": "alert",
+        "apns-priority": "10",
+        "content-type": "application/json; charset=utf-8",
+      });
+
+      req.setTimeout(30_000, () => {
+        settle(() => reject(new Error("APNs request timeout")));
+        try {
+          req.close(http2.constants.NGHTTP2_CANCEL);
+        } catch {
+          // ignore
+        }
+      });
+
+      const chunks: Buffer[] = [];
+
+      req.on("response", (headers) => {
+        const statusHeader = headers[":status"];
+        const status =
+          typeof statusHeader === "number"
+            ? statusHeader
+            : parseInt(String(statusHeader ?? "0"), 10);
+        const apnsIdRaw = headers["apns-id"];
+        const apnsId = typeof apnsIdRaw === "string" ? apnsIdRaw : undefined;
+
+        req.on("data", (chunk: Buffer | string) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+
+        req.on("end", () => {
+          const errorBody = Buffer.concat(chunks).toString("utf8");
+          settle(() => resolve({ status, apnsId, errorBody }));
+        });
+      });
+
+      req.on("error", (err) => {
+        settle(() => reject(err));
+      });
+
+      req.end(body, "utf8");
+    });
   }
 
   /**
@@ -165,52 +219,40 @@ class APNSService {
     }
 
     try {
-      const jwt = await this.generateJWT();
+      const jwt = this.generateJWT();
 
-      const payload: APNSPayload = {
+      const payload: APNSWirePayload = {
         aps: {
           alert: { title, body },
           sound: "default",
         },
-        data,
+        ...(data ?? {}),
       };
 
-      const response = await fetch(`https://${this.host}/3/device/${deviceToken}`, {
-        method: "POST",
-        headers: {
-          authorization: `bearer ${jwt}`,
-          "apns-topic": this.bundleId,
-          "apns-push-type": "alert",
-          "apns-priority": "10",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+      const jsonBody = JSON.stringify(payload);
+      const { status, apnsId, errorBody } = await this.sendViaHttp2(deviceToken, jwt, jsonBody);
 
-      const apnsId = response.headers.get("apns-id") || undefined;
-
-      if (response.ok) {
+      if (status === 200) {
         log.info("Push notification sent successfully", {
           deviceToken: deviceToken.substring(0, 8) + "...",
           apnsId,
         });
         return { success: true, apnsId };
-      } else {
-        const errorBody = await response.text();
-        let errorCode: string | undefined;
-        try {
-          const errorJson = JSON.parse(errorBody);
-          errorCode = errorJson.reason;
-        } catch {
-          // Not JSON
-        }
-        log.error("Failed to send push notification", {
-          status: response.status,
-          error: errorBody,
-          errorCode,
-        });
-        return { success: false, error: errorBody, errorCode };
       }
+
+      let errorCode: string | undefined;
+      try {
+        const errorJson = JSON.parse(errorBody) as { reason?: string };
+        errorCode = errorJson.reason;
+      } catch {
+        // Not JSON
+      }
+      log.error("Failed to send push notification", {
+        status,
+        error: errorBody,
+        errorCode,
+      });
+      return { success: false, error: errorBody || `HTTP ${status}`, errorCode };
     } catch (error) {
       log.error("Error sending push notification", { error });
       return {
@@ -256,8 +298,8 @@ class APNSService {
       return { success: false, error: "User has no push token" };
     }
 
-    // Create notification record for tracking
-    const notification = await PushNotificationRepository.create({
+    // Create PushNotification row for delivery + open tracking (`notificationId` on the wire).
+    const pushNotification = await PushNotificationRepository.create({
       userId,
       type: options.type || "SYSTEM",
       title,
@@ -268,10 +310,10 @@ class APNSService {
       sourceId: options.sourceId,
     });
 
-    // Include notification ID in payload so we can track opens
+    /** `notificationId` = PushNotification id for `/api/v1/push/track`; optional `inAppNotificationId` from caller. */
     const payloadWithTracking = {
       ...data,
-      notificationId: notification.id,
+      notificationId: pushNotification.id,
     };
 
     // Send the notification
@@ -279,10 +321,10 @@ class APNSService {
 
     // Update notification record with result
     if (result.success) {
-      await PushNotificationRepository.markSent(notification.id, result.apnsId);
+      await PushNotificationRepository.markSent(pushNotification.id, result.apnsId);
     } else {
       await PushNotificationRepository.markFailed(
-        notification.id,
+        pushNotification.id,
         result.error || "Unknown error",
         result.errorCode,
       );
@@ -300,7 +342,7 @@ class APNSService {
     return {
       success: result.success,
       error: result.error,
-      notificationId: notification.id,
+      notificationId: pushNotification.id,
     };
   }
 }

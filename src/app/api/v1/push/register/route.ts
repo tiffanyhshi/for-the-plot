@@ -9,6 +9,7 @@ import { requireAuth } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { createRequestLogger } from "@/lib/services/logger.service";
+import { normalizePushDeviceToken } from "@/lib/push-token";
 
 const log = createRequestLogger("/api/v1/push/register", "POST");
 
@@ -30,12 +31,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid token" }, { status: 400 });
     }
 
-    const { token } = validation.data;
+    const normalized = normalizePushDeviceToken(validation.data.token);
+    if (!normalized) {
+      return NextResponse.json({ error: "Invalid device token" }, { status: 400 });
+    }
 
     // Update user's push token in database
     await prisma.user.update({
       where: { id: user.id },
-      data: { pushToken: token },
+      data: { pushToken: normalized },
     });
 
     log.info("Registered push token", { userId: user.id });

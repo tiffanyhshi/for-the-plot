@@ -25,11 +25,10 @@ import { BingoTabs } from "@/components/bingo/bingo-tabs";
 import { FriendSuggestionsList } from "@/components/bingo/friend-suggestions-list";
 import { FeedTeaser } from "@/components/bingo/feed-teaser";
 import { OnboardingTooltip } from "@/components/bingo/onboarding-tooltip";
-import { PushPermissionModal } from "@/components/bingo/push-permission-modal";
+import { usePushPermissionModal } from "@/components/bingo/push-permission-provider";
 import { AppStoreBanner } from "@/components/bingo/app-store-banner";
 import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
-import { usePushPermission } from "@/lib/hooks/use-push-permission";
 import { User, Users, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -48,11 +47,7 @@ export default function BingoPage() {
     markFirstFriendAdded,
   } = useOnboarding();
 
-  const {
-    shouldShowModal: shouldShowPushModal,
-    showModal: showPushModal,
-    hideModal: hidePushModal,
-  } = usePushPermission();
+  const { showPushModal } = usePushPermissionModal();
 
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -432,9 +427,6 @@ export default function BingoPage() {
         onClose={() => setShowCelebration(false)}
         onAddPhotos={handleCelebrationAddPhotos}
       />
-
-      {/* Push Notification Permission Modal */}
-      <PushPermissionModal isOpen={shouldShowPushModal} onClose={hidePushModal} />
 
       {/* Onboarding Tooltips */}
       <OnboardingTooltip

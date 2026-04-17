@@ -5,7 +5,7 @@
  * - Log levels (error, warn, info, debug)
  * - Child loggers with inherited context
  * - Stack traces for errors
- * - Server-side only (no client exposure)
+ * - Server-side only (do not use in client components — avoid browser console noise)
  * - Structured JSON output for log aggregation
  */
 

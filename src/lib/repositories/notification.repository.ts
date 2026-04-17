@@ -6,6 +6,9 @@ import {
   PushNotificationType,
 } from "@prisma/client";
 import { apnsService } from "@/lib/services/apns.service";
+import { createRequestLogger } from "@/lib/services/logger.service";
+
+const log = createRequestLogger("notification.repository", "PUSH");
 
 export interface CreateNotificationData {
   userId: string;
@@ -91,15 +94,15 @@ export class NotificationRepository {
         typeof data.metadata === "object" && data.metadata !== null
           ? (data.metadata as Record<string, unknown>)
           : {};
-      apnsService
+      void apnsService
         .sendToUser(
           data.userId,
           data.title,
           data.message,
           {
             type: data.type,
-            notificationId: notification.id,
             ...metadata,
+            inAppNotificationId: notification.id,
           },
           {
             type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
@@ -107,7 +110,15 @@ export class NotificationRepository {
             sourceId: notification.id,
           },
         )
-        .catch(() => {});
+        .then((result) => {
+          if (result.success) return;
+          log.warn("Push failed after in-app notification created", {
+            userId: data.userId,
+            inAppNotificationId: notification.id,
+            pushNotificationId: result.notificationId,
+            error: result.error,
+          });
+        });
     }
 
     return notification;
@@ -116,33 +127,43 @@ export class NotificationRepository {
   static async createMany(notifications: CreateNotificationData[]): Promise<void> {
     if (notifications.length === 0) return;
 
-    await prisma.notification.createMany({
+    const created = await prisma.notification.createManyAndReturn({
       data: notifications,
     });
 
-    for (const data of notifications) {
-      const send = await shouldSendPush(data.userId, data.type);
+    for (const notification of created) {
+      const send = await shouldSendPush(notification.userId, notification.type);
       if (!send) continue;
 
       const metadata =
-        typeof data.metadata === "object" && data.metadata !== null
-          ? (data.metadata as Record<string, unknown>)
+        typeof notification.metadata === "object" && notification.metadata !== null
+          ? (notification.metadata as Record<string, unknown>)
           : {};
-      apnsService
+      void apnsService
         .sendToUser(
-          data.userId,
-          data.title,
-          data.message,
+          notification.userId,
+          notification.title,
+          notification.message,
           {
-            type: data.type,
+            type: notification.type,
             ...metadata,
+            inAppNotificationId: notification.id,
           },
           {
-            type: NOTIFICATION_TYPE_MAP[data.type] ?? "SYSTEM",
+            type: NOTIFICATION_TYPE_MAP[notification.type] ?? "SYSTEM",
             sourceType: "Notification",
+            sourceId: notification.id,
           },
         )
-        .catch(() => {});
+        .then((result) => {
+          if (result.success) return;
+          log.warn("Push failed after in-app notification created", {
+            userId: notification.userId,
+            inAppNotificationId: notification.id,
+            pushNotificationId: result.notificationId,
+            error: result.error,
+          });
+        });
     }
   }
 

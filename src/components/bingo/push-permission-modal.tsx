@@ -34,22 +34,14 @@ export function PushPermissionModal({ isOpen, onClose }: PushPermissionModalProp
       const result = await PushNotificationService.requestPermission();
 
       if (result.granted) {
-        console.log("[PushPermissionModal] Notifications enabled!");
-
-        // Mark that user has been prompted (so we don't show this again)
         localStorage.setItem("push-permission-prompted", "true");
-
         onClose();
       } else if (result.status === "denied") {
-        console.log("[PushPermissionModal] User denied permission");
-
-        // Mark as prompted even if denied (don't show again)
         localStorage.setItem("push-permission-prompted", "true");
-
         onClose();
       }
-    } catch (error) {
-      console.error("[PushPermissionModal] Error enabling notifications:", error);
+    } catch {
+      // Non-critical; no client console logging
     } finally {
       setIsLoading(false);
     }

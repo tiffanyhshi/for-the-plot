@@ -4,6 +4,8 @@ import { SessionProvider } from "next-auth/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { useState } from "react";
+import { PushPermissionProvider } from "@/components/bingo/push-permission-provider";
+import { ClientNavigationBridge } from "@/lib/client-navigation-bridge";
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -32,13 +34,11 @@ export function Providers({ children }: ProvidersProps) {
       }),
   );
 
-  // Note: Push notification permission is now handled by the PushPermissionModal
-  // We don't automatically request permission on app launch
-
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
-        {children}
+        <ClientNavigationBridge />
+        <PushPermissionProvider>{children}</PushPermissionProvider>
         <Toaster
           position="top-center"
           toastOptions={{
