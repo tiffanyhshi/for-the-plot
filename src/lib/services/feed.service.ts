@@ -71,7 +71,7 @@ export class FeedService {
     ]);
 
     // Format progress updates
-    const formattedProgressUpdates = this.formatProgressUpdatesAsFeedItems(progressUpdates, userId);
+    const formattedProgressUpdates = this.formatProgressUpdatesAsFeedItems(progressUpdates);
 
     // Format goal feed items (GOAL_ADDED, GOAL_EDITED)
     const formattedGoalItems = this.formatFeedItems(goalFeedItems, userId);
@@ -145,7 +145,6 @@ export class FeedService {
    */
   static formatProgressUpdatesAsFeedItems(
     updates: ProgressUpdateOutput[],
-    _viewerId: string,
   ): FormattedFeedItem[] {
     return updates.map((update) => ({
       id: update.id,

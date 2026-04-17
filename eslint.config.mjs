@@ -31,7 +31,8 @@ const eslintConfig = [
         "error",
         {
           selector: "CallExpression[callee.name='fetch']",
-          message: "Use authFetch() from @/lib/auth-fetch instead of fetch(). This ensures auth headers are sent on iOS.",
+          message:
+            "Use authFetch() from @/lib/auth-fetch instead of fetch(). This ensures auth headers are sent on iOS.",
         },
       ],
     },

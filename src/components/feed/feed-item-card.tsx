@@ -9,7 +9,7 @@ import {
   useFeedItemComments,
 } from "@/lib/hooks/use-feed";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { MessageCircle, Heart, User } from "lucide-react";
+import { MessageCircle, Heart, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -32,11 +32,9 @@ function truncateCaption(caption: string): { text: string; isTruncated: boolean 
 }
 
 export function FeedItemCard({ item }: FeedItemCardProps) {
-  const { user } = useAuth();
   const [showAllComments, setShowAllComments] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
   const [commentBody, setCommentBody] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [allComments, setAllComments] = useState<FeedComment[]>([]);
   const [showProgressUpdatesModal, setShowProgressUpdatesModal] = useState(false);
   const [expandedUpdate, setExpandedUpdate] = useState<ProgressUpdate | null>(null);
@@ -54,9 +52,8 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentBody.trim() || isSubmitting) return;
+    if (!commentBody.trim() || addCommentMutation.isPending) return;
 
-    setIsSubmitting(true);
     try {
       await addCommentMutation.mutateAsync({
         feedItemId: item.id,
@@ -68,8 +65,6 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
       toast.success("Comment added!");
     } catch {
       toast.error("Failed to add comment");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -249,19 +244,25 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
         <button
           onClick={handleToggleCongrats}
           disabled={toggleReactionMutation.isPending}
-          className={`flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink transition-colors ${
+          className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold lowercase px-3 py-1.5 sm:py-2 rounded-full border-[2px] border-ink transition-colors min-h-[44px] min-w-[44px] ${
             item.viewerHasCongratulated
               ? "bg-[#E54B01] text-paper"
               : "bg-white text-ink hover:bg-paper"
           }`}
         >
-          <Heart
-            className="w-3 h-3 sm:w-4 sm:h-4"
-            strokeWidth={3}
-            fill={item.viewerHasCongratulated ? "currentColor" : "none"}
-          />
-          congrats
-          {item.congratsCount > 0 && ` (${item.congratsCount})`}
+          {toggleReactionMutation.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+          ) : (
+            <>
+              <Heart
+                className="w-3 h-3 sm:w-4 sm:h-4"
+                strokeWidth={3}
+                fill={item.viewerHasCongratulated ? "currentColor" : "none"}
+              />
+              congrats
+              {item.congratsCount > 0 && ` (${item.congratsCount})`}
+            </>
+          )}
         </button>
 
         <button
@@ -316,11 +317,16 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             <button
               onClick={handleViewAllComments}
               disabled={fetchCommentsMutation.isPending}
-              className="text-xs sm:text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors disabled:opacity-50 min-h-[44px]"
             >
-              {fetchCommentsMutation.isPending
-                ? "loading..."
-                : `view all ${item.commentCount} comments`}
+              {fetchCommentsMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={3} aria-hidden />
+                  loading comments...
+                </>
+              ) : (
+                `view all ${item.commentCount} comments`
+              )}
             </button>
           )}
         </div>
@@ -345,10 +351,14 @@ export function FeedItemCard({ item }: FeedItemCardProps) {
             </span>
             <button
               type="submit"
-              disabled={!commentBody.trim() || isSubmitting}
-              className="text-xs sm:text-sm font-black uppercase px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!commentBody.trim() || addCommentMutation.isPending}
+              className="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-black uppercase px-4 py-2 min-h-[44px] min-w-[5rem] rounded-full border-[2px] border-ink bg-[#E54B01] text-paper hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? "posting..." : "post"}
+              {addCommentMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+              ) : (
+                "post"
+              )}
             </button>
           </div>
         </form>

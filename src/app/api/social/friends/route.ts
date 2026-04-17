@@ -124,7 +124,16 @@ export const GET = withAuth(async (_request, user) => {
       }),
     ];
 
-    return NextResponse.json({ friends });
+    // Same friend can appear twice if both friendship directions exist in legacy/bad data;
+    // dedupe by user id so clients never render duplicate keys.
+    const seenFriendIds = new Set<string>();
+    const uniqueFriends = friends.filter((friend) => {
+      if (seenFriendIds.has(friend.id)) return false;
+      seenFriendIds.add(friend.id);
+      return true;
+    });
+
+    return NextResponse.json({ friends: uniqueFriends });
   } catch (error: unknown) {
     log.error("Error fetching friends", error instanceof Error ? error : { error: String(error) });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

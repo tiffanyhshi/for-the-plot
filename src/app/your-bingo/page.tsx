@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
   useActiveCard,
@@ -34,6 +35,7 @@ import Link from "next/link";
 
 export default function BingoPage() {
   const { isAuthenticated, isLoading: authLoading, user, platform } = useAuth();
+  const { update: updateSession } = useSession();
   const { data: card, isLoading: cardLoading, error, refetch } = useActiveCard();
   const { data: friendsData, refetch: refetchFriends } = useFriends();
   const updateCellMutation = useUpdateCell();
@@ -57,6 +59,8 @@ export default function BingoPage() {
   const [showFirstFriendTooltip, setShowFirstFriendTooltip] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
+  /** One NextAuth session refresh per mount when username is missing (recovers if DB was slow in session callback). */
+  const attemptedWebSessionRefreshRef = useRef(false);
 
   // Pull-to-refresh handler
   const handleRefresh = useCallback(async () => {
@@ -74,15 +78,30 @@ export default function BingoPage() {
     }
   }, [isAuthenticated]);
 
-  // Show username prompt if user is authenticated but has no username (after a delay)
+  // Close username prompt as soon as session includes a username (fixes stuck modal after slow DB / session catch-up)
   useEffect(() => {
-    if (isAuthenticated && user && !user.username) {
-      const timer = setTimeout(() => {
-        setShowUsernamePrompt(true);
-      }, 2000); // Show after 2 seconds
-      return () => clearTimeout(timer);
+    if (user?.username) {
+      setShowUsernamePrompt(false);
     }
-  }, [isAuthenticated, user]);
+  }, [user?.username]);
+
+  // Show username prompt only if still missing after auth is settled (and one web session refresh if needed)
+  useEffect(() => {
+    if (!isAuthenticated || !user || user.username || authLoading) {
+      return;
+    }
+
+    if (platform === "web" && !attemptedWebSessionRefreshRef.current) {
+      attemptedWebSessionRefreshRef.current = true;
+      void updateSession();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setShowUsernamePrompt(true);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, user, authLoading, platform, updateSession]);
 
   // Update selectedCell when card data changes (after mutations)
   useEffect(() => {

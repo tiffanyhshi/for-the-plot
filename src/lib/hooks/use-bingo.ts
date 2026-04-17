@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { handleApiResponse } from "@/lib/utils";
 import { authFetch } from "@/lib/auth-fetch";
 
@@ -44,10 +44,18 @@ export interface BingoCard {
 }
 
 // API Functions
-async function fetchActiveCard(): Promise<BingoCard> {
+export async function fetchActiveCard(): Promise<BingoCard> {
   const response = await authFetch("/api/v1/bingo/cards/active");
   const data = await handleApiResponse<{ card: BingoCard }>(response);
   return data.card;
+}
+
+/** Warm cache before navigating to /your-bingo (e.g. tab hover). */
+export function prefetchActiveCard(queryClient: QueryClient) {
+  return queryClient.prefetchQuery({
+    queryKey: ["bingo", "active-card"],
+    queryFn: fetchActiveCard,
+  });
 }
 
 async function updateCard(cardId: string, updates: { title?: string }) {

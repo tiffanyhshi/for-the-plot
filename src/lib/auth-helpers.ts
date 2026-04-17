@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { verify, sign } from "jsonwebtoken";
@@ -58,7 +58,14 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<AuthRe
 
     try {
       // Verify the JWT - allow expired tokens (we'll refresh them)
-      let decoded: { userId: string; email?: string; name?: string; color?: string; exp?: number; [key: string]: unknown };
+      let decoded: {
+        userId: string;
+        email?: string;
+        name?: string;
+        color?: string;
+        exp?: number;
+        [key: string]: unknown;
+      };
       let needsTokenRefresh = false;
 
       try {
@@ -213,7 +220,9 @@ async function ensureSessionExists(userId: string, sessionToken: string): Promis
  */
 export async function requireAuth(
   request: NextRequest,
-): Promise<{ user: AuthenticatedUser; newToken?: string; error?: never } | { user?: never; error: Response }> {
+): Promise<
+  { user: AuthenticatedUser; newToken?: string; error?: never } | { user?: never; error: Response }
+> {
   const requestPath = request.nextUrl.pathname;
   const hasCapacitorToken =
     !!request.cookies.get("capacitor-session-token")?.value ||

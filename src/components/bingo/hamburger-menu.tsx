@@ -25,6 +25,7 @@ import { AddFriendModal } from "./add-friend-modal";
 import { SetUsernameModal } from "./set-username-modal";
 import { NotificationsModal } from "./notifications-modal";
 import { NotificationSettingsModal } from "./notification-settings-modal";
+import { usePrefetchBingoRoutes } from "@/components/bingo/use-prefetch-bingo-routes";
 import { toast } from "sonner";
 
 export interface HamburgerMenuRef {
@@ -43,6 +44,7 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
   const { data: friendRequestsData } = useFriendRequests();
   const { data: unreadCountData } = useUnreadNotificationsCount();
   const pathname = usePathname();
+  const { prefetchFeedRoute, prefetchYourCardRoute } = usePrefetchBingoRoutes();
 
   const handleSignOut = async () => {
     try {
@@ -155,6 +157,9 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
           <div className="flex space-x-2 mb-4">
             <Link
               href="/feed"
+              prefetch
+              onMouseEnter={prefetchFeedRoute}
+              onFocus={prefetchFeedRoute}
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
                 pathname === "/feed" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"
@@ -164,6 +169,9 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
             </Link>
             <Link
               href="/your-bingo"
+              prefetch
+              onMouseEnter={prefetchYourCardRoute}
+              onFocus={prefetchYourCardRoute}
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
                 pathname === "/your-bingo" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"

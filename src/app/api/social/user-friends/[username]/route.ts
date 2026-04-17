@@ -60,9 +60,7 @@ export async function GET(
       f.userAId === targetUser.id ? f.userBId : f.userAId,
     );
 
-    const friends = targetFriendships.map((f) =>
-      f.userAId === targetUser.id ? f.userB : f.userA,
-    );
+    const friends = targetFriendships.map((f) => (f.userAId === targetUser.id ? f.userB : f.userA));
 
     // Calculate mutual friends if viewer is authenticated
     let mutualFriendsCount = 0;
@@ -118,4 +116,3 @@ export async function GET(
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-

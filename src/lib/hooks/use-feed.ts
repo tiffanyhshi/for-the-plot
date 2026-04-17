@@ -1,4 +1,9 @@
-import { useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useInfiniteQuery,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { authFetch } from "@/lib/auth-fetch";
 
 export interface FeedItemAuthor {
@@ -44,27 +49,39 @@ export interface FeedItem {
   visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
 }
 
+export async function fetchFeedPage(cursor?: string) {
+  const url = new URL("/api/feed", window.location.origin);
+  url.searchParams.set("limit", "25");
+  if (cursor) {
+    url.searchParams.set("cursor", cursor);
+  }
+
+  const response = await authFetch(url.toString());
+  if (!response.ok) {
+    throw new Error("Failed to fetch feed");
+  }
+
+  const data = await response.json();
+  return data as { items: FeedItem[]; nextCursor: string | null };
+}
+
+/** Warm cache before navigating to /feed (e.g. tab hover). */
+export function prefetchFeed(queryClient: QueryClient) {
+  return queryClient.prefetchInfiniteQuery({
+    queryKey: ["feed"],
+    queryFn: ({ pageParam }) => fetchFeedPage(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    initialPageParam: undefined as string | undefined,
+  });
+}
+
 /**
  * Fetch feed items with infinite scroll
  */
 export function useFeed() {
   return useInfiniteQuery({
     queryKey: ["feed"],
-    queryFn: async ({ pageParam }) => {
-      const url = new URL("/api/feed", window.location.origin);
-      url.searchParams.set("limit", "25");
-      if (pageParam) {
-        url.searchParams.set("cursor", pageParam);
-      }
-
-      const response = await authFetch(url.toString());
-      if (!response.ok) {
-        throw new Error("Failed to fetch feed");
-      }
-
-      const data = await response.json();
-      return data as { items: FeedItem[]; nextCursor: string | null };
-    },
+    queryFn: ({ pageParam }) => fetchFeedPage(pageParam),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     initialPageParam: undefined as string | undefined,
   });

@@ -83,4 +83,3 @@ createTestNotifications()
   .finally(() => {
     prisma.$disconnect();
   });
-

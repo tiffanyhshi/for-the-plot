@@ -176,4 +176,3 @@ function FriendsModal({ isOpen, onClose, username, data }: FriendsModalProps) {
     </div>
   );
 }
-

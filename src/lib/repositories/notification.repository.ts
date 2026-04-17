@@ -1,10 +1,5 @@
 import { prisma } from "@/lib/db";
-import {
-  Notification,
-  NotificationType,
-  Prisma,
-  PushNotificationType,
-} from "@prisma/client";
+import { Notification, NotificationType, Prisma, PushNotificationType } from "@prisma/client";
 import { apnsService } from "@/lib/services/apns.service";
 import { createRequestLogger } from "@/lib/services/logger.service";
 

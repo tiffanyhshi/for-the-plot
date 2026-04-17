@@ -80,7 +80,12 @@ class APNSService {
   private getApnsSession(): ClientHttp2Session {
     const authority = this.host;
     const existing = this.apnsSession;
-    if (existing && !existing.closed && !existing.destroyed && this.apnsSessionAuthority === authority) {
+    if (
+      existing &&
+      !existing.closed &&
+      !existing.destroyed &&
+      this.apnsSessionAuthority === authority
+    ) {
       return existing;
     }
     this.destroyApnsSession();
@@ -109,14 +114,10 @@ class APNSService {
       return this.jwtToken;
     }
 
-    this.jwtToken = sign(
-      { iss: this.teamId, iat: now },
-      this.privateKey,
-      {
-        algorithm: "ES256",
-        keyid: this.keyId,
-      },
-    );
+    this.jwtToken = sign({ iss: this.teamId, iat: now }, this.privateKey, {
+      algorithm: "ES256",
+      keyid: this.keyId,
+    });
     this.jwtTokenExpiry = now + 55 * 60;
 
     return this.jwtToken;

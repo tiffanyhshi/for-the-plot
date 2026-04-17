@@ -189,11 +189,13 @@ const response = await fetch("/api/v1/bingo/cards/active", {
 ```
 
 **Why?**
+
 - On web: Uses cookies via `credentials: "include"`
 - On Capacitor/iOS: Sends session token from localStorage as `X-Capacitor-Session-Token` header
 - The server checks both cookie and header, using whichever is available
 
 **For `keepalive` requests (e.g., beforeunload):**
+
 ```typescript
 import { getAuthHeaders } from "@/lib/utils";
 

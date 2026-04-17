@@ -257,19 +257,25 @@ export function ProgressUpdateExpanded({
             <button
               onClick={handleToggleCongrats}
               disabled={toggleReaction.isPending}
-              className={`flex items-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-sm font-bold lowercase px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-full border-[2px] border-ink transition-colors ${
+              className={`inline-flex items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-sm font-bold lowercase px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-full border-[2px] border-ink transition-colors min-h-[44px] min-w-[44px] ${
                 localHasCongratulated
                   ? "bg-[#E54B01] text-paper"
                   : "bg-white text-ink hover:bg-paper"
               }`}
             >
-              <Heart
-                className="w-3 h-3 sm:w-4 sm:h-4"
-                strokeWidth={3}
-                fill={localHasCongratulated ? "currentColor" : "none"}
-              />
-              congrats
-              {localCongratsCount > 0 && ` (${localCongratsCount})`}
+              {toggleReaction.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+              ) : (
+                <>
+                  <Heart
+                    className="w-3 h-3 sm:w-4 sm:h-4"
+                    strokeWidth={3}
+                    fill={localHasCongratulated ? "currentColor" : "none"}
+                  />
+                  congrats
+                  {localCongratsCount > 0 && ` (${localCongratsCount})`}
+                </>
+              )}
             </button>
 
             <button
@@ -322,11 +328,20 @@ export function ProgressUpdateExpanded({
                 <button
                   onClick={handleLoadAllComments}
                   disabled={fetchComments.isPending}
-                  className="text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors disabled:opacity-50 min-h-[44px]"
                 >
-                  {fetchComments.isPending
-                    ? "loading..."
-                    : `view all ${update.commentCount} comments`}
+                  {fetchComments.isPending ? (
+                    <>
+                      <Loader2
+                        className="w-4 h-4 animate-spin shrink-0"
+                        strokeWidth={3}
+                        aria-hidden
+                      />
+                      loading comments...
+                    </>
+                  ) : (
+                    `view all ${update.commentCount} comments`
+                  )}
                 </button>
               )}
             </div>
@@ -348,9 +363,13 @@ export function ProgressUpdateExpanded({
               <button
                 type="submit"
                 disabled={!commentBody.trim() || isSubmittingComment}
-                className="px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper font-black text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[4.5rem] px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper font-black text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmittingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : "post"}
+                {isSubmittingComment ? (
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+                ) : (
+                  "post"
+                )}
               </button>
             </div>
           </form>
@@ -486,19 +505,25 @@ export function ProgressUpdateExpanded({
             <button
               onClick={handleToggleCongrats}
               disabled={toggleReaction.isPending}
-              className={`flex items-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-sm font-bold lowercase px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-full border-[2px] border-ink transition-colors ${
+              className={`inline-flex items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-sm font-bold lowercase px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-full border-[2px] border-ink transition-colors min-h-[44px] min-w-[44px] ${
                 localHasCongratulated
                   ? "bg-[#E54B01] text-paper"
                   : "bg-white text-ink hover:bg-paper"
               }`}
             >
-              <Heart
-                className="w-3 h-3 sm:w-4 sm:h-4"
-                strokeWidth={3}
-                fill={localHasCongratulated ? "currentColor" : "none"}
-              />
-              congrats
-              {localCongratsCount > 0 && ` (${localCongratsCount})`}
+              {toggleReaction.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+              ) : (
+                <>
+                  <Heart
+                    className="w-3 h-3 sm:w-4 sm:h-4"
+                    strokeWidth={3}
+                    fill={localHasCongratulated ? "currentColor" : "none"}
+                  />
+                  congrats
+                  {localCongratsCount > 0 && ` (${localCongratsCount})`}
+                </>
+              )}
             </button>
 
             <button
@@ -551,11 +576,20 @@ export function ProgressUpdateExpanded({
                 <button
                   onClick={handleLoadAllComments}
                   disabled={fetchComments.isPending}
-                  className="text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-bold lowercase text-ink/60 hover:text-ink transition-colors disabled:opacity-50 min-h-[44px]"
                 >
-                  {fetchComments.isPending
-                    ? "loading..."
-                    : `view all ${update.commentCount} comments`}
+                  {fetchComments.isPending ? (
+                    <>
+                      <Loader2
+                        className="w-4 h-4 animate-spin shrink-0"
+                        strokeWidth={3}
+                        aria-hidden
+                      />
+                      loading comments...
+                    </>
+                  ) : (
+                    `view all ${update.commentCount} comments`
+                  )}
                 </button>
               )}
             </div>
@@ -577,9 +611,13 @@ export function ProgressUpdateExpanded({
               <button
                 type="submit"
                 disabled={!commentBody.trim() || isSubmittingComment}
-                className="px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper font-black text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[4.5rem] px-4 py-2 rounded-full border-[2px] border-ink bg-[#E54B01] text-paper font-black text-sm uppercase disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmittingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : "post"}
+                {isSubmittingComment ? (
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={3} aria-hidden />
+                ) : (
+                  "post"
+                )}
               </button>
             </div>
           </form>
