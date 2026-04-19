@@ -27,7 +27,10 @@ export function PushPermissionProvider({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const enabled = status === "authenticated";
 
-  const { shouldShowModal, showModal, hideModal } = usePushPermission({ enabled });
+  const { shouldShowModal, showModal, hideModal } = usePushPermission({
+    enabled,
+    sessionStatus: status,
+  });
 
   return (
     <PushPermissionModalContext.Provider value={{ showPushModal: showModal }}>

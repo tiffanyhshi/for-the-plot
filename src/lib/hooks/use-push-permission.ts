@@ -1,16 +1,31 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { authFetch } from "@/lib/auth-fetch";
 
-/** Set in `.env.local`: `NEXT_PUBLIC_DEBUG_PUSH=1` — reports hook state to POST /api/v1/push/diagnostic (Vercel logs). */
-const DEBUG_PUSH =
-  process.env.NEXT_PUBLIC_DEBUG_PUSH === "1" || process.env.NEXT_PUBLIC_DEBUG_PUSH === "true";
+/** Only explicit `0` / `false` / `off` / `no` turns this off; everything else (including unset) sends diagnostics. */
+function isDebugPushEnabled(): boolean {
+  const raw = process.env.NEXT_PUBLIC_DEBUG_PUSH?.trim().toLowerCase() ?? "";
+  if (raw === "0" || raw === "false" || raw === "off" || raw === "no") {
+    return false;
+  }
+  return true;
+}
+
+const DEBUG_PUSH = isDebugPushEnabled();
+
+function pushDiagnosticUrl(): string {
+  if (typeof window === "undefined") {
+    return "/api/v1/push/diagnostic";
+  }
+  return new URL("/api/v1/push/diagnostic", window.location.origin).href;
+}
 
 type PreModalAction =
   | "skipped_not_native"
+  | "skipped_hook_disabled"
   | "suppressed_lstorage"
   | "suppressed_os_state"
   | "open_pre_prompt"
@@ -36,12 +51,12 @@ function sendPushClientDiagnostic(
     ...data,
     hasCapacitorTokenInStorage: cap != null && cap.length > 0,
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 512) : undefined,
+    pageOrigin: typeof window !== "undefined" ? window.location.origin : undefined,
   };
 
   void (async () => {
     try {
-      /** Route accepts unauthenticated requests; authFetch only adds headers when present (Capacitor / cookies). */
-      await authFetch("/api/v1/push/diagnostic", {
+      await authFetch(pushDiagnosticUrl(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -55,6 +70,8 @@ function sendPushClientDiagnostic(
 export interface UsePushPermissionOptions {
   /** When false, skips checks and hides the modal (e.g. logged out). */
   enabled?: boolean;
+  /** From `useSession().status` — wait for session before treating user as logged out. */
+  sessionStatus?: "loading" | "authenticated" | "unauthenticated";
 }
 
 /**
@@ -65,15 +82,16 @@ export interface UsePushPermissionOptions {
  */
 export function usePushPermission(options?: UsePushPermissionOptions) {
   const enabled = options?.enabled ?? true;
+  const sessionStatus = options?.sessionStatus ?? "authenticated";
   const [shouldShowModal, setShouldShowModal] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
+  const loggedOutDiagnosticSent = useRef(false);
 
   const checkShouldShowModal = useCallback(async () => {
     const platform = Capacitor.getPlatform();
     const rawPrompt = localStorage.getItem("push-permission-prompted");
 
     try {
-      /** OS permission state: always read on native so server logs and UI logic match current iOS. */
       let osReceive: string | null = null;
       let permErr: string | null = null;
       try {
@@ -139,9 +157,48 @@ export function usePushPermission(options?: UsePushPermissionOptions) {
     let cancelled = false;
 
     async function run() {
+      if (sessionStatus === "loading") {
+        if (!cancelled) {
+          setIsChecking(false);
+        }
+        return;
+      }
+
       if (!enabled) {
         setShouldShowModal(false);
         setIsChecking(false);
+        if (
+          DEBUG_PUSH &&
+          !loggedOutDiagnosticSent.current &&
+          sessionStatus === "unauthenticated"
+        ) {
+          loggedOutDiagnosticSent.current = true;
+          if (!Capacitor.isNativePlatform()) {
+            sendPushClientDiagnostic("skipped_hook_disabled", {
+              platform: Capacitor.getPlatform(),
+              native: false,
+              pushPermissionPromptedRaw: localStorage.getItem("push-permission-prompted"),
+              checkPermissionsReceive: null,
+              checkPermissionsError: null,
+            });
+          } else {
+            let osReceive: string | null = null;
+            let permErr: string | null = null;
+            try {
+              const s = await PushNotifications.checkPermissions();
+              osReceive = s.receive;
+            } catch (e) {
+              permErr = e instanceof Error ? e.message : "unknown";
+            }
+            sendPushClientDiagnostic("skipped_hook_disabled", {
+              platform: Capacitor.getPlatform(),
+              native: true,
+              pushPermissionPromptedRaw: localStorage.getItem("push-permission-prompted"),
+              checkPermissionsReceive: osReceive,
+              checkPermissionsError: permErr,
+            });
+          }
+        }
         return;
       }
 
@@ -168,7 +225,7 @@ export function usePushPermission(options?: UsePushPermissionOptions) {
     return () => {
       cancelled = true;
     };
-  }, [enabled, checkShouldShowModal]);
+  }, [enabled, sessionStatus, checkShouldShowModal]);
 
   const showModal = () => {
     if (!isChecking && Capacitor.isNativePlatform()) {

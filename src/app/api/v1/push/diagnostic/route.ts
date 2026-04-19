@@ -19,6 +19,7 @@ const diagnosticBodySchema = z.object({
   checkPermissionsError: z.string().nullable(),
   preModal: z.enum([
     "skipped_not_native",
+    "skipped_hook_disabled",
     "suppressed_lstorage",
     "suppressed_os_state",
     "open_pre_prompt",
@@ -26,6 +27,7 @@ const diagnosticBodySchema = z.object({
   ]),
   hasCapacitorTokenInStorage: z.boolean().optional(),
   userAgent: z.string().max(512).optional(),
+  pageOrigin: z.string().max(256).optional(),
 });
 
 type Diagnostic = z.infer<typeof diagnosticBodySchema>;
@@ -49,7 +51,21 @@ function lineSummary(d: Diagnostic & { auth: AuthKind }) {
 export async function POST(request: NextRequest) {
   const log = createRequestLogger("/api/v1/push/diagnostic", "POST", undefined, crypto.randomUUID());
 
-  const authResult = await getAuthenticatedUser(request);
+  log.warn("PUSH_DEBUG: POST hit (before body)", {
+    path: request.nextUrl.pathname,
+    host: request.headers.get("host"),
+  });
+
+  let authResult: Awaited<ReturnType<typeof getAuthenticatedUser>>;
+  try {
+    authResult = await getAuthenticatedUser(request);
+  } catch (e) {
+    log.warn("PUSH_DEBUG: getAuthenticatedUser threw (still parsing body)", {
+      message: e instanceof Error ? e.message : String(e),
+    });
+    authResult = { user: null };
+  }
+
   const userId = authResult.user?.id ?? null;
   const auth: AuthKind = userId ? "session_ok" : "unauthenticated";
   const hasHeaderCap = !!request.headers.get("X-Capacitor-Session-Token");
@@ -58,6 +74,7 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
+    log.warn("PUSH_DEBUG: invalid JSON body");
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
@@ -75,7 +92,8 @@ export async function POST(request: NextRequest) {
   const d = { ...validation.data, auth } as Diagnostic & { auth: AuthKind };
   const oneLine = lineSummary(d);
 
-  log.info(oneLine, {
+  /** warn — visible when LOG_LEVEL=warn (info is often hidden in prod). */
+  log.warn(oneLine, {
     PUSH_DEBUG: true,
     debugTag: "push_permission_client",
     oneLine,
@@ -85,6 +103,7 @@ export async function POST(request: NextRequest) {
     preModal: d.preModal,
     native: d.native,
     platform: d.platform,
+    pageOrigin: d.pageOrigin,
     pushPermissionPromptedRaw: d.pushPermissionPromptedRaw,
     checkPermissionsReceive: d.checkPermissionsReceive,
     checkPermissionsError: d.checkPermissionsError,
@@ -92,4 +111,11 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json({ ok: true });
+}
+
+/** Sanity check: open `GET /api/v1/push/diagnostic` in a browser — should see this in Vercel. */
+export async function GET() {
+  const log = createRequestLogger("/api/v1/push/diagnostic", "GET", undefined, crypto.randomUUID());
+  log.warn("PUSH_DEBUG: GET probe (logging pipeline ok)", { PUSH_DEBUG: true });
+  return NextResponse.json({ ok: true, hint: "POST from app sends client state; this GET only checks logs" });
 }
