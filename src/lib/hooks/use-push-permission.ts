@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
-import { getAuthHeaders } from "@/lib/auth-fetch";
+import { authFetch } from "@/lib/auth-fetch";
 
 /** Set in `.env.local`: `NEXT_PUBLIC_DEBUG_PUSH=1` — reports hook state to POST /api/v1/push/diagnostic (Vercel logs). */
 const DEBUG_PUSH =
@@ -40,15 +40,11 @@ function sendPushClientDiagnostic(
 
   void (async () => {
     try {
-      /** `fetch` (not `authFetch`) + no required auth: server still logs 200 even if the session is dead. */
-      await fetch("/api/v1/push/diagnostic", {
+      /** Route accepts unauthenticated requests; authFetch only adds headers when present (Capacitor / cookies). */
+      await authFetch("/api/v1/push/diagnostic", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        credentials: "include",
       });
     } catch {
       // best-effort only

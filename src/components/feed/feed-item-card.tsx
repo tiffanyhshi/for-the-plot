@@ -8,7 +8,6 @@ import {
   useToggleReaction,
   useFeedItemComments,
 } from "@/lib/hooks/use-feed";
-import { useAuth } from "@/lib/hooks/use-auth";
 import { MessageCircle, Heart, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
