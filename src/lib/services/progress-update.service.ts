@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import {
+  ProgressUpdate,
   ProgressUpdateVisibility,
   ProgressUpdateReactionType,
   ProgressUpdateType,
@@ -13,6 +14,12 @@ import {
 } from "../repositories/progress-update.repository";
 import { BingoRepository } from "../repositories/bingo.repository";
 import { NotificationRepository } from "../repositories/notification.repository";
+import { FeedRepository } from "../repositories/feed.repository";
+import {
+  FeedForbiddenError,
+  FeedMutationService,
+  FeedNotFoundError,
+} from "./feed-mutation.service";
 
 // ============================================
 // Types
@@ -23,7 +30,7 @@ export interface CreateProgressUpdateParams {
   actorId: string;
   caption?: string | null;
   visibility?: ProgressUpdateVisibility;
-  markAsComplete?: boolean; // If true, type=COMPLETED and summary shows completion
+  markAsComplete?: boolean;
   photos: Array<{
     url: string;
     objectKey?: string | null;
@@ -42,8 +49,8 @@ export interface ProgressUpdateOutput {
   summary: string;
   cellLabel: string;
   cardId: string;
-  createdAt: string; // ISO string
-  updatedAt: string; // ISO string
+  createdAt: string;
+  updatedAt: string;
   actor: {
     id: string;
     username: string | null;
@@ -62,7 +69,7 @@ export interface ProgressUpdateOutput {
     progressUpdateId: string;
     authorId: string;
     body: string;
-    createdAt: string; // ISO string
+    createdAt: string;
     author: {
       id: string;
       username: string | null;
@@ -75,14 +82,49 @@ export interface ProgressUpdateOutput {
   congratsCount: number;
 }
 
+export interface ProgressUpdateAccessDeps {
+  progressUpdateRepo?: Pick<typeof ProgressUpdateRepository, "findById">;
+  feedRepo?: Pick<typeof FeedRepository, "checkFriendship">;
+}
+
 // ============================================
 // Service
 // ============================================
 
 export class ProgressUpdateService {
-  // ============================================
-  // Create Progress Update (SVC-2)
-  // ============================================
+  /**
+   * Verify a viewer is allowed to read or interact with a non-deleted ProgressUpdate.
+   */
+  static async verifyProgressUpdateAccess(
+    progressUpdateId: string,
+    viewerId: string,
+    deps: ProgressUpdateAccessDeps = {},
+  ): Promise<ProgressUpdate> {
+    const progressUpdateRepo = deps.progressUpdateRepo ?? ProgressUpdateRepository;
+    const feedRepo = deps.feedRepo ?? FeedRepository;
+
+    const update = await progressUpdateRepo.findById(progressUpdateId);
+    if (!update) {
+      throw new FeedNotFoundError("Progress update not found");
+    }
+
+    if (update.actorId === viewerId) {
+      return update;
+    }
+
+    if (update.visibility === ProgressUpdateVisibility.PRIVATE) {
+      throw new FeedForbiddenError("Not authorized to access this progress update");
+    }
+
+    if (update.visibility === ProgressUpdateVisibility.FRIENDS) {
+      const isFriend = await feedRepo.checkFriendship(viewerId, update.actorId);
+      if (!isFriend) {
+        throw new FeedForbiddenError("Not authorized to access this progress update");
+      }
+    }
+
+    return update;
+  }
 
   /**
    * Create a progress update with double-write to legacy models
@@ -99,7 +141,6 @@ export class ProgressUpdateService {
       photos,
     } = params;
 
-    // Get cell info for summary and cardId
     const cell = await BingoRepository.findCellByIdWithCard(cellId);
     if (!cell) {
       throw new Error("Cell not found");
@@ -109,15 +150,13 @@ export class ProgressUpdateService {
     const cardId = cell.card.id;
     const photoCount = photos.length;
 
-    // Determine type and summary based on whether this is a completion
     const type = markAsComplete ? ProgressUpdateType.COMPLETED : ProgressUpdateType.PHOTOS_ADDED;
     const summary = markAsComplete
       ? `marked '${cellLabel}' as done`
       : `added ${photoCount} ${photoCount === 1 ? "photo" : "photos"} to goal '${cellLabel}'`;
 
-    // Use transaction for all writes
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Create ProgressUpdate
+      // 1. Create ProgressUpdate (select: { id: true } keeps pre-migration inserts compatible)
       const progressUpdate = await tx.progressUpdate.create({
         data: {
           cellId,
@@ -129,6 +168,7 @@ export class ProgressUpdateService {
           cellLabel,
           cardId,
         },
+        select: { id: true },
       });
 
       // 2. Create ProgressUpdatePhotos
@@ -197,12 +237,14 @@ export class ProgressUpdateService {
           windowStart: now,
           windowEnd: now,
         },
+        select: { id: true },
       });
 
       // 6. Link ProgressUpdate to FeedItem
       await tx.progressUpdate.update({
         where: { id: progressUpdate.id },
         data: { legacyFeedItemId: feedItem.id },
+        select: { id: true },
       });
 
       // 7. Create ActivityEvent for audit trail
@@ -226,7 +268,6 @@ export class ProgressUpdateService {
       return progressUpdate.id;
     });
 
-    // Fetch the full progress update with details
     const fullUpdate = await ProgressUpdateRepository.findByIdWithDetails(result);
     if (!fullUpdate) {
       throw new Error("Failed to fetch created progress update");
@@ -235,66 +276,16 @@ export class ProgressUpdateService {
     return this.formatProgressUpdate(fullUpdate, actorId);
   }
 
-  // ============================================
-  // Delete Progress Update (SVC-3)
-  // ============================================
-
   /**
-   * Delete a progress update (also deletes legacy records)
+   * Soft-delete a progress update via FeedMutationService (enforces audit log & sync)
    */
   static async deleteProgressUpdate(progressUpdateId: string, userId: string): Promise<void> {
-    // Verify ownership
-    const isOwner = await ProgressUpdateRepository.isOwner(progressUpdateId, userId);
-    if (!isOwner) {
-      throw new Error("Not authorized to delete this progress update");
-    }
-
-    // Get the progress update with legacy links
-    const update = await prisma.progressUpdate.findUnique({
-      where: { id: progressUpdateId },
-      include: {
-        photos: true,
-      },
-    });
-
-    if (!update) {
-      throw new Error("Progress update not found");
-    }
-
-    // Delete in transaction
-    await prisma.$transaction(async (tx) => {
-      // Delete legacy FeedItem (if linked)
-      if (update.legacyFeedItemId) {
-        await tx.feedItem
-          .delete({
-            where: { id: update.legacyFeedItemId },
-          })
-          .catch(() => {
-            // Ignore if already deleted
-          });
-      }
-
-      // Delete legacy BingoCellImages (if linked)
-      const legacyImageIds = update.photos
-        .map((p) => p.legacyCellImageId)
-        .filter((id): id is string => id !== null);
-
-      if (legacyImageIds.length > 0) {
-        await tx.bingoCellImage.deleteMany({
-          where: { id: { in: legacyImageIds } },
-        });
-      }
-
-      // Delete the progress update (cascades to photos, comments, reactions)
-      await tx.progressUpdate.delete({
-        where: { id: progressUpdateId },
-      });
+    await FeedMutationService.deleteFeedEntry({
+      entryId: progressUpdateId,
+      userId,
+      targetType: "PROGRESS_UPDATE",
     });
   }
-
-  // ============================================
-  // Add Comment (SVC-4)
-  // ============================================
 
   /**
    * Add a comment to a progress update (double-writes to legacy FeedComment)
@@ -304,25 +295,14 @@ export class ProgressUpdateService {
     authorId: string,
     body: string,
   ): Promise<CommentWithAuthor> {
-    // Get the progress update for legacy link and author info
-    const update = await prisma.progressUpdate.findUnique({
-      where: { id: progressUpdateId },
-      select: { legacyFeedItemId: true, actorId: true },
-    });
+    const update = await this.verifyProgressUpdateAccess(progressUpdateId, authorId);
 
-    if (!update) {
-      throw new Error("Progress update not found");
-    }
-
-    // Get author info for notification
     const author = await prisma.user.findUnique({
       where: { id: authorId },
       select: { username: true, name: true },
     });
 
-    // Use transaction for double-write
     const result = await prisma.$transaction(async (tx) => {
-      // Create the progress update comment
       const comment = await tx.progressUpdateComment.create({
         data: {
           progressUpdateId,
@@ -341,7 +321,6 @@ export class ProgressUpdateService {
         },
       });
 
-      // DOUBLE-WRITE: Create legacy FeedComment (if linked)
       if (update.legacyFeedItemId) {
         const legacyComment = await tx.feedComment.create({
           data: {
@@ -351,7 +330,6 @@ export class ProgressUpdateService {
           },
         });
 
-        // Link the comments
         await tx.progressUpdateComment.update({
           where: { id: comment.id },
           data: { legacyFeedCommentId: legacyComment.id },
@@ -361,7 +339,6 @@ export class ProgressUpdateService {
       return comment;
     });
 
-    // Create notification for the progress update author (if not commenting on their own post)
     if (update.actorId !== authorId) {
       await NotificationRepository.create({
         userId: update.actorId,
@@ -381,10 +358,6 @@ export class ProgressUpdateService {
     return result;
   }
 
-  // ============================================
-  // Toggle Reaction (SVC-5)
-  // ============================================
-
   /**
    * Toggle a reaction on a progress update (double-writes to legacy FeedReaction)
    */
@@ -393,17 +366,8 @@ export class ProgressUpdateService {
     userId: string,
     type: ProgressUpdateReactionType = ProgressUpdateReactionType.CONGRATS,
   ): Promise<{ added: boolean; reactionCount: number }> {
-    // Get the progress update for legacy link and actor
-    const update = await prisma.progressUpdate.findUnique({
-      where: { id: progressUpdateId },
-      select: { legacyFeedItemId: true, actorId: true },
-    });
+    const update = await this.verifyProgressUpdateAccess(progressUpdateId, userId);
 
-    if (!update) {
-      throw new Error("Progress update not found");
-    }
-
-    // Check if reaction exists
     const existingReaction = await ProgressUpdateRepository.findReaction(
       progressUpdateId,
       userId,
@@ -411,17 +375,13 @@ export class ProgressUpdateService {
     );
 
     if (existingReaction) {
-      // Remove reaction
       await prisma.$transaction(async (tx) => {
-        // Delete legacy reaction if linked
         if (existingReaction.legacyFeedReactionId) {
           await tx.feedReaction
             .delete({
               where: { id: existingReaction.legacyFeedReactionId },
             })
-            .catch(() => {
-              // Ignore if already deleted
-            });
+            .catch(() => {});
         }
 
         await tx.progressUpdateReaction.delete({
@@ -429,7 +389,6 @@ export class ProgressUpdateService {
         });
       });
 
-      // Delete the notification if it exists
       if (update.actorId !== userId) {
         await NotificationRepository.deleteByMetadata(update.actorId, "REACTION_RECEIVED", {
           progressUpdateId,
@@ -442,13 +401,11 @@ export class ProgressUpdateService {
 
       return { added: false, reactionCount: count };
     } else {
-      // Get user info for notification
       const reactor = await prisma.user.findUnique({
         where: { id: userId },
         select: { username: true, name: true },
       });
 
-      // Add reaction
       await prisma.$transaction(async (tx) => {
         const reaction = await tx.progressUpdateReaction.create({
           data: {
@@ -458,13 +415,12 @@ export class ProgressUpdateService {
           },
         });
 
-        // DOUBLE-WRITE: Create legacy FeedReaction (if linked)
         if (update.legacyFeedItemId) {
           const legacyReaction = await tx.feedReaction.create({
             data: {
               feedItemId: update.legacyFeedItemId,
               userId,
-              type: "CONGRATS", // Map to legacy type
+              type: "CONGRATS",
             },
           });
 
@@ -475,7 +431,6 @@ export class ProgressUpdateService {
         }
       });
 
-      // Create notification for the progress update author (if not reacting to their own post)
       if (update.actorId !== userId) {
         await NotificationRepository.create({
           userId: update.actorId,
@@ -497,10 +452,6 @@ export class ProgressUpdateService {
       return { added: true, reactionCount: count };
     }
   }
-
-  // ============================================
-  // Query Methods
-  // ============================================
 
   /**
    * Get progress updates for a cell
@@ -526,15 +477,26 @@ export class ProgressUpdateService {
   }
 
   /**
-   * Get all comments for a progress update
+   * Get all comments for a progress update (enforcing visibility & non-deleted status)
    */
-  static async getComments(progressUpdateId: string): Promise<CommentWithAuthor[]> {
+  static async getComments(
+    progressUpdateId: string,
+    viewerId?: string,
+  ): Promise<CommentWithAuthor[]> {
+    if (viewerId) {
+      await this.verifyProgressUpdateAccess(progressUpdateId, viewerId);
+    } else {
+      const update = await ProgressUpdateRepository.findById(progressUpdateId);
+      if (!update) {
+        throw new FeedNotFoundError("Progress update not found");
+      }
+      if (update.visibility !== ProgressUpdateVisibility.EVERYONE) {
+        throw new FeedForbiddenError("Not authorized to access this progress update");
+      }
+    }
+
     return ProgressUpdateRepository.getComments(progressUpdateId);
   }
-
-  // ============================================
-  // Helpers
-  // ============================================
 
   private static formatProgressUpdate(
     update: ProgressUpdateWithDetails,

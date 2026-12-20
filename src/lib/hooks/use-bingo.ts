@@ -36,11 +36,35 @@ export interface BingoCell {
 
 export interface BingoCard {
   id: string;
+  year: number;
   title: string;
   theme: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
+  hasStarted?: boolean;
   cells: BingoCell[];
+}
+
+export interface PreviousBingoBoard {
+  id: string;
+  year: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  filledCells: number;
+  completedCells: number;
+  totalGoals: number;
+}
+
+export interface PreviousBoardsResponse {
+  activeYear: number;
+  boards: PreviousBingoBoard[];
+}
+
+export interface BingoCardDetailResponse {
+  card: BingoCard;
+  isReadOnly: boolean;
+  activeYear: number;
 }
 
 // API Functions
@@ -50,11 +74,28 @@ export async function fetchActiveCard(): Promise<BingoCard> {
   return data.card;
 }
 
+export async function fetchPreviousCards(): Promise<PreviousBoardsResponse> {
+  const response = await authFetch("/api/v1/bingo/cards/previous");
+  return handleApiResponse<PreviousBoardsResponse>(response);
+}
+
+export async function fetchCardById(cardId: string): Promise<BingoCardDetailResponse> {
+  const response = await authFetch(`/api/v1/bingo/cards/${cardId}`);
+  return handleApiResponse<BingoCardDetailResponse>(response);
+}
+
 /** Warm cache before navigating to /your-bingo (e.g. tab hover). */
 export function prefetchActiveCard(queryClient: QueryClient) {
   return queryClient.prefetchQuery({
     queryKey: ["bingo", "active-card"],
     queryFn: fetchActiveCard,
+  });
+}
+
+export function prefetchPreviousCards(queryClient: QueryClient) {
+  return queryClient.prefetchQuery({
+    queryKey: ["bingo", "previous-cards"],
+    queryFn: fetchPreviousCards,
   });
 }
 
@@ -137,10 +178,27 @@ async function deleteCellImage(cellId: string, imageId: string) {
 }
 
 // React Hooks
-export function useActiveCard() {
+export function useActiveCard(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["bingo", "active-card"],
     queryFn: fetchActiveCard,
+    enabled: options?.enabled !== false,
+  });
+}
+
+export function usePreviousCards(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["bingo", "previous-cards"],
+    queryFn: fetchPreviousCards,
+    enabled: options?.enabled !== false,
+  });
+}
+
+export function useBingoCard(cardId: string, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["bingo", "card", cardId],
+    queryFn: () => fetchCardById(cardId),
+    enabled: options?.enabled !== false && !!cardId,
   });
 }
 
@@ -152,6 +210,7 @@ export function useUpdateCard() {
       updateCard(cardId, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo", "previous-cards"] });
     },
   });
 }
@@ -175,10 +234,11 @@ export function useUpdateCell() {
     }) => updateCell(cellId, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo", "previous-cards"] });
+      queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
     onError: (error: Error) => {
-      // Error message is already user-friendly from the API
-      // Will be caught and displayed by the component
       throw error;
     },
   });

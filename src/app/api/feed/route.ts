@@ -9,15 +9,15 @@ import { createRequestLogger } from "@/lib/services/logger.service";
  */
 export const GET = withAuth(async (request, user) => {
   try {
-    // Get URL params
     const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get("limit") || "25");
-    const cursor = searchParams.get("cursor"); // ISO string of createdAt
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "25", 10), 1), 50);
+    const cursor = searchParams.get("cursor");
 
-    // Get feed using service
     const feed = await FeedService.getUserFeed(user.id, cursor || undefined, limit);
 
-    return NextResponse.json(feed);
+    return NextResponse.json(feed, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error: unknown) {
     const log = createRequestLogger("/api/feed", "GET");
     log.error("Error fetching feed", { error });

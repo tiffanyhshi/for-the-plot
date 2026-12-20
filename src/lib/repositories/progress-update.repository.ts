@@ -7,6 +7,7 @@ import {
   ProgressUpdateVisibility,
   Prisma,
 } from "@prisma/client";
+import { isMissingSchemaError } from "../db-resilience";
 
 // ============================================
 // Types
@@ -53,6 +54,55 @@ const authorSelect = {
   name: true,
   image: true,
 } as const;
+
+const legacyProgressUpdateSelect = {
+  id: true,
+  cellId: true,
+  actorId: true,
+  caption: true,
+  type: true,
+  visibility: true,
+  summary: true,
+  cellLabel: true,
+  cardId: true,
+  createdAt: true,
+  updatedAt: true,
+  legacyFeedItemId: true,
+} as const;
+
+const progressUpdateDetailsInclude = {
+  actor: { select: authorSelect },
+  photos: {
+    orderBy: { displayOrder: "asc" as const },
+    select: {
+      id: true,
+      url: true,
+      thumbnailUrl: true,
+      alt: true,
+      displayOrder: true,
+    },
+  },
+  comments: {
+    orderBy: { createdAt: "asc" as const },
+    take: 2,
+    include: {
+      author: { select: authorSelect },
+    },
+  },
+  reactions: {
+    select: {
+      id: true,
+      userId: true,
+      type: true,
+    },
+  },
+  _count: {
+    select: {
+      comments: true,
+      reactions: true,
+    },
+  },
+};
 
 export interface CommentWithAuthor extends ProgressUpdateComment {
   author: {
@@ -102,18 +152,36 @@ export class ProgressUpdateRepository {
    * Create a new progress update
    */
   static async create(data: CreateProgressUpdateData): Promise<ProgressUpdate> {
-    return prisma.progressUpdate.create({
-      data: {
-        cellId: data.cellId,
-        actorId: data.actorId,
-        caption: data.caption,
-        visibility: data.visibility ?? ProgressUpdateVisibility.FRIENDS,
-        summary: data.summary,
-        cellLabel: data.cellLabel,
-        cardId: data.cardId,
-        legacyFeedItemId: data.legacyFeedItemId,
-      },
-    });
+    try {
+      return await prisma.progressUpdate.create({
+        data: {
+          cellId: data.cellId,
+          actorId: data.actorId,
+          caption: data.caption,
+          visibility: data.visibility ?? ProgressUpdateVisibility.FRIENDS,
+          summary: data.summary,
+          cellLabel: data.cellLabel,
+          cardId: data.cardId,
+          legacyFeedItemId: data.legacyFeedItemId,
+        },
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const created = await prisma.progressUpdate.create({
+        data: {
+          cellId: data.cellId,
+          actorId: data.actorId,
+          caption: data.caption,
+          visibility: data.visibility ?? ProgressUpdateVisibility.FRIENDS,
+          summary: data.summary,
+          cellLabel: data.cellLabel,
+          cardId: data.cardId,
+          legacyFeedItemId: data.legacyFeedItemId,
+        },
+        select: legacyProgressUpdateSelect,
+      });
+      return { ...created, deletedAt: null };
+    }
   }
 
   /**
@@ -151,54 +219,166 @@ export class ProgressUpdateRepository {
   }
 
   /**
-   * Find a progress update by ID
+   * Find an active (non-deleted) progress update by ID
    */
   static async findById(id: string): Promise<ProgressUpdate | null> {
-    return prisma.progressUpdate.findUnique({
-      where: { id },
-    });
+    try {
+      return await prisma.progressUpdate.findFirst({
+        where: { id, deletedAt: null },
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findUnique({
+        where: { id },
+        select: legacyProgressUpdateSelect,
+      });
+      return legacy ? { ...legacy, deletedAt: null } : null;
+    }
   }
 
   /**
-   * Find a progress update by ID with all details
+   * Find a progress update by ID regardless of deletedAt (used for permission/audit checks)
+   */
+  static async findByIdIncludingDeleted(
+    id: string,
+  ): Promise<(ProgressUpdate & { photos: Array<{ legacyCellImageId: string | null }> }) | null> {
+    try {
+      return await prisma.progressUpdate.findUnique({
+        where: { id },
+        include: {
+          photos: {
+            select: { legacyCellImageId: true },
+          },
+        },
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findUnique({
+        where: { id },
+        select: {
+          ...legacyProgressUpdateSelect,
+          photos: {
+            select: { legacyCellImageId: true },
+          },
+        },
+      });
+      return legacy ? { ...legacy, deletedAt: null } : null;
+    }
+  }
+
+  /**
+   * Find a progress update by ID with all details (excludes soft-deleted)
    */
   static async findByIdWithDetails(id: string): Promise<ProgressUpdateWithDetails | null> {
-    return prisma.progressUpdate.findUnique({
-      where: { id },
-      include: {
-        actor: { select: authorSelect },
-        photos: {
-          orderBy: { displayOrder: "asc" },
-          select: {
-            id: true,
-            url: true,
-            thumbnailUrl: true,
-            alt: true,
-            displayOrder: true,
-          },
+    try {
+      return await prisma.progressUpdate.findFirst({
+        where: { id, deletedAt: null },
+        include: progressUpdateDetailsInclude,
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findUnique({
+        where: { id },
+        select: {
+          ...legacyProgressUpdateSelect,
+          ...progressUpdateDetailsInclude,
         },
-        comments: {
-          orderBy: { createdAt: "asc" },
-          take: 2,
-          include: {
-            author: { select: authorSelect },
-          },
-        },
-        reactions: {
-          select: {
-            id: true,
-            userId: true,
-            type: true,
-          },
-        },
-        _count: {
-          select: {
-            comments: true,
-            reactions: true,
-          },
-        },
+      });
+      return legacy ? { ...legacy, deletedAt: null } : null;
+    }
+  }
+
+  /**
+   * Look up a progress update linked to a legacy FeedItem ID
+   */
+  static async findByLegacyFeedItemId(legacyFeedItemId: string): Promise<ProgressUpdate | null> {
+    try {
+      return await prisma.progressUpdate.findFirst({
+        where: { legacyFeedItemId, deletedAt: null },
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findUnique({
+        where: { legacyFeedItemId },
+        select: legacyProgressUpdateSelect,
+      });
+      return legacy ? { ...legacy, deletedAt: null } : null;
+    }
+  }
+
+  /**
+   * Collect all legacyFeedItemId values linked to ProgressUpdates for a set of actors
+   * so FeedService does not double-render linked FeedItems.
+   */
+  static async findLinkedFeedItemIds(actorIds: string[]): Promise<string[]> {
+    if (actorIds.length === 0) return [];
+    const rows = await prisma.progressUpdate.findMany({
+      where: {
+        actorId: { in: actorIds },
+        legacyFeedItemId: { not: null },
       },
+      select: { legacyFeedItemId: true },
     });
+    return rows
+      .map((r) => r.legacyFeedItemId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+  }
+
+  /**
+   * Look up visibility/deletion state for a batch of progress update IDs (for notifications)
+   */
+  static async findVisibilitySnapshotsByIds(ids: string[]): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        actorId: string;
+        visibility: ProgressUpdateVisibility;
+        deletedAt: Date | null;
+      }
+    >
+  > {
+    const result = new Map<
+      string,
+      {
+        id: string;
+        actorId: string;
+        visibility: ProgressUpdateVisibility;
+        deletedAt: Date | null;
+      }
+    >();
+    const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+    if (uniqueIds.length === 0) return result;
+
+    try {
+      const rows = await prisma.progressUpdate.findMany({
+        where: { id: { in: uniqueIds } },
+        select: {
+          id: true,
+          actorId: true,
+          visibility: true,
+          deletedAt: true,
+        },
+      });
+      for (const row of rows) {
+        result.set(row.id, row);
+      }
+      return result;
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const rows = await prisma.progressUpdate.findMany({
+        where: { id: { in: uniqueIds } },
+        select: {
+          id: true,
+          actorId: true,
+          visibility: true,
+        },
+      });
+      for (const row of rows) {
+        result.set(row.id, { ...row, deletedAt: null });
+      }
+      return result;
+    }
   }
 
   /**
@@ -211,13 +391,10 @@ export class ProgressUpdateRepository {
   }
 
   /**
-   * Check if user owns a progress update
+   * Check if user owns a non-deleted progress update
    */
   static async isOwner(progressUpdateId: string, userId: string): Promise<boolean> {
-    const update = await prisma.progressUpdate.findUnique({
-      where: { id: progressUpdateId },
-      select: { actorId: true },
-    });
+    const update = await this.findById(progressUpdateId);
     return update?.actorId === userId;
   }
 
@@ -236,64 +413,41 @@ export class ProgressUpdateRepository {
   ): Promise<ProgressUpdateWithDetails[]> {
     const { cursor, limit = 10 } = options;
 
-    // Get friend IDs for visibility check
     const friendIds = await this.getFriendIds(viewerId);
 
-    // Build where clause based on visibility
-    const whereClause: Prisma.ProgressUpdateWhereInput = {
+    const baseWhere: Prisma.ProgressUpdateWhereInput = {
       cellId,
       OR: [
-        // Own updates (all visibility levels)
         { actorId: viewerId },
-        // Friends' updates (FRIENDS or EVERYONE)
         {
           actorId: { in: friendIds },
           visibility: { in: [ProgressUpdateVisibility.FRIENDS, ProgressUpdateVisibility.EVERYONE] },
         },
-        // Public updates from anyone
         { visibility: ProgressUpdateVisibility.EVERYONE },
       ],
       ...(cursor && { createdAt: { lt: new Date(cursor) } }),
     };
 
-    return prisma.progressUpdate.findMany({
-      where: whereClause,
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      include: {
-        actor: { select: authorSelect },
-        photos: {
-          orderBy: { displayOrder: "asc" },
-          select: {
-            id: true,
-            url: true,
-            thumbnailUrl: true,
-            alt: true,
-            displayOrder: true,
-          },
+    try {
+      return await prisma.progressUpdate.findMany({
+        where: { ...baseWhere, deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: progressUpdateDetailsInclude,
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findMany({
+        where: baseWhere,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: {
+          ...legacyProgressUpdateSelect,
+          ...progressUpdateDetailsInclude,
         },
-        comments: {
-          orderBy: { createdAt: "asc" },
-          take: 2,
-          include: {
-            author: { select: authorSelect },
-          },
-        },
-        reactions: {
-          select: {
-            id: true,
-            userId: true,
-            type: true,
-          },
-        },
-        _count: {
-          select: {
-            comments: true,
-            reactions: true,
-          },
-        },
-      },
-    });
+      });
+      return legacy.map((item) => ({ ...item, deletedAt: null }));
+    }
   }
 
   // ============================================
@@ -310,16 +464,12 @@ export class ProgressUpdateRepository {
   ): Promise<ProgressUpdateWithDetails[]> {
     const { cursor, limit = 25 } = options;
 
-    // Get friend IDs
     const friendIds = await this.getFriendIds(viewerId);
     const relevantActorIds = [viewerId, ...friendIds];
 
-    // Build where clause
-    const whereClause: Prisma.ProgressUpdateWhereInput = {
+    const baseWhere: Prisma.ProgressUpdateWhereInput = {
       OR: [
-        // Own updates (all visibility levels)
         { actorId: viewerId },
-        // Friends' updates (FRIENDS or EVERYONE)
         {
           actorId: { in: friendIds },
           visibility: { in: [ProgressUpdateVisibility.FRIENDS, ProgressUpdateVisibility.EVERYONE] },
@@ -329,44 +479,80 @@ export class ProgressUpdateRepository {
       ...(cursor && { createdAt: { lt: new Date(cursor) } }),
     };
 
-    return prisma.progressUpdate.findMany({
-      where: whereClause,
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      include: {
-        actor: { select: authorSelect },
-        photos: {
-          orderBy: { displayOrder: "asc" },
-          select: {
-            id: true,
-            url: true,
-            thumbnailUrl: true,
-            alt: true,
-            displayOrder: true,
-          },
+    try {
+      return await prisma.progressUpdate.findMany({
+        where: { ...baseWhere, deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: progressUpdateDetailsInclude,
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findMany({
+        where: baseWhere,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: {
+          ...legacyProgressUpdateSelect,
+          ...progressUpdateDetailsInclude,
         },
-        comments: {
-          orderBy: { createdAt: "asc" },
-          take: 2,
-          include: {
-            author: { select: authorSelect },
-          },
+      });
+      return legacy.map((item) => ({ ...item, deletedAt: null }));
+    }
+  }
+
+  /**
+   * Get progress updates for a user's profile activity section.
+   * Strictly enforces visibility:
+   * - Owner: PRIVATE, FRIENDS, EVERYONE
+   * - Friend: FRIENDS, EVERYONE
+   * - Public / non-friend: EVERYONE only
+   */
+  static async findForProfile(
+    targetUserId: string,
+    viewerId: string | undefined,
+    isFriend: boolean,
+    options: { cursor?: string; limit?: number } = {},
+  ): Promise<ProgressUpdateWithDetails[]> {
+    const { cursor, limit = 25 } = options;
+    const isOwner = viewerId === targetUserId;
+
+    const allowedVisibilities: ProgressUpdateVisibility[] = isOwner
+      ? [
+          ProgressUpdateVisibility.PRIVATE,
+          ProgressUpdateVisibility.FRIENDS,
+          ProgressUpdateVisibility.EVERYONE,
+        ]
+      : isFriend
+        ? [ProgressUpdateVisibility.FRIENDS, ProgressUpdateVisibility.EVERYONE]
+        : [ProgressUpdateVisibility.EVERYONE];
+
+    const baseWhere: Prisma.ProgressUpdateWhereInput = {
+      actorId: targetUserId,
+      visibility: { in: allowedVisibilities },
+      ...(cursor && { createdAt: { lt: new Date(cursor) } }),
+    };
+
+    try {
+      return await prisma.progressUpdate.findMany({
+        where: { ...baseWhere, deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: progressUpdateDetailsInclude,
+      });
+    } catch (error) {
+      if (!isMissingSchemaError(error)) throw error;
+      const legacy = await prisma.progressUpdate.findMany({
+        where: baseWhere,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: {
+          ...legacyProgressUpdateSelect,
+          ...progressUpdateDetailsInclude,
         },
-        reactions: {
-          select: {
-            id: true,
-            userId: true,
-            type: true,
-          },
-        },
-        _count: {
-          select: {
-            comments: true,
-            reactions: true,
-          },
-        },
-      },
-    });
+      });
+      return legacy.map((item) => ({ ...item, deletedAt: null }));
+    }
   }
 
   /**
@@ -383,7 +569,9 @@ export class ProgressUpdateRepository {
       select: { userAId: true },
     });
 
-    return [...friendshipsA.map((f) => f.userBId), ...friendshipsB.map((f) => f.userAId)];
+    return Array.from(
+      new Set([...friendshipsA.map((f) => f.userBId), ...friendshipsB.map((f) => f.userAId)]),
+    );
   }
 
   // ============================================
@@ -487,13 +675,10 @@ export class ProgressUpdateRepository {
   }
 
   /**
-   * Get the actor ID of a progress update (for notifications)
+   * Get the actor ID of a non-deleted progress update (for notifications)
    */
   static async getActorId(progressUpdateId: string): Promise<string | null> {
-    const update = await prisma.progressUpdate.findUnique({
-      where: { id: progressUpdateId },
-      select: { actorId: true },
-    });
+    const update = await this.findById(progressUpdateId);
     return update?.actorId ?? null;
   }
 }

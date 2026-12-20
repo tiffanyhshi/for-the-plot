@@ -50,7 +50,10 @@ model User {
   progressUpdates         ProgressUpdate[]
   progressUpdateComments  ProgressUpdateComment[]
   progressUpdateReactions ProgressUpdateReaction[]
-  
+
+  // Feed Audit Logs
+  feedItemAuditLogs FeedItemAuditLog[]
+
   // Push Notifications
   pushNotifications PushNotification[]
 }
@@ -338,7 +341,8 @@ model Friendship {
 model BingoCard {
   id        String   @id @default(cuid())
   userId    String
-  title     String   @default("2026 Bingo")
+  year      Int      @default(2027)
+  title     String   @default("2027 Bingo")
   slug      String?  @unique // For future public share links
   theme     Json?    // Optional theme/style settings
   createdAt DateTime @default(now())
@@ -348,6 +352,7 @@ model BingoCard {
   cells     BingoCell[]
   
   @@index([userId])
+  @@index([userId, year])
   @@index([createdAt])
 }
 
@@ -442,6 +447,7 @@ model ProgressUpdate {
   // Timestamps
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
   
   // Relations
   cell        BingoCell @relation(fields: [cellId], references: [id], onDelete: Cascade)
@@ -458,6 +464,7 @@ model ProgressUpdate {
   @@index([actorId, visibility, createdAt])
   @@index([cardId, createdAt])
   @@index([type, createdAt])
+  @@index([deletedAt])
 }
 
 model ProgressUpdatePhoto {
@@ -568,6 +575,7 @@ model FeedItem {
   isPublic    Boolean             @default(true) // User can mark updates as private
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @default(now()) @updatedAt
+  deletedAt   DateTime?
   
   actor     User           @relation(fields: [actorId], references: [id], onDelete: Cascade)
   comments  FeedComment[]
@@ -577,6 +585,7 @@ model FeedItem {
   @@index([actorId, createdAt])
   @@index([actorId, isPublic, createdAt])
   @@index([type, createdAt])
+  @@index([deletedAt])
 }
 
 model FeedComment {
@@ -610,4 +619,38 @@ model FeedReaction {
   
   @@unique([feedItemId, userId, type])
   @@index([feedItemId])
+}
+
+enum FeedAuditAction {
+  EDIT
+  MARK_DONE
+  VISIBILITY_CHANGE
+  DELETE
+}
+
+enum FeedAuditTargetType {
+  FEED_ITEM
+  PROGRESS_UPDATE
+}
+
+model FeedItemAuditLog {
+  id               String              @id @default(cuid())
+  actorId          String
+  targetType       FeedAuditTargetType
+  targetId         String
+  feedItemId       String?
+  progressUpdateId String?
+  cellId           String?
+  action           FeedAuditAction
+  before           Json?
+  after            Json?
+  createdAt        DateTime            @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([feedItemId, createdAt])
+  @@index([progressUpdateId, createdAt])
+  @@index([action, createdAt])
 }

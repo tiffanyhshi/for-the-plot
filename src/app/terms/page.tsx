@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service - 2026 Bingo",
-  description: "Terms of Service for 2026 Bingo app",
+  title: "Terms of Service - 2027 Bingo",
+  description: "Terms of Service for 2027 Bingo app",
 };
 
 export default function TermsPage() {
@@ -22,7 +22,7 @@ export default function TermsPage() {
             <section className="mb-8">
               <h2 className="text-xl font-black uppercase mb-4">1. Acceptance of Terms</h2>
               <p className="font-medium">
-                By accessing or using 2026 Bingo (&quot;the App&quot;), you agree to be bound by
+                By accessing or using 2027 Bingo (&quot;the App&quot;), you agree to be bound by
                 these Terms of Service. If you do not agree to these terms, please do not use the
                 App.
               </p>
@@ -31,7 +31,7 @@ export default function TermsPage() {
             <section className="mb-8">
               <h2 className="text-xl font-black uppercase mb-4">2. Description of Service</h2>
               <p className="font-medium mb-4">
-                2026 Bingo is a goal-tracking and social networking application that allows users
+                2027 Bingo is a goal-tracking and social networking application that allows users
                 to:
               </p>
               <ul className="space-y-2 font-medium">
@@ -190,7 +190,7 @@ export default function TermsPage() {
                 If you have questions about these Terms, please contact us at:
               </p>
               <div className="p-4 rounded-[18px] border-[3px] border-ink">
-                <p className="font-black">2026 Bingo Support</p>
+                <p className="font-black">2027 Bingo Support</p>
                 <p className="font-medium">Email: fortheplot.social at gmail dot com</p>
                 <p className="mt-2">
                   <a href="/support" className="underline font-black" style={{ color: "#E54B01" }}>

@@ -1,0 +1,308 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  getActiveBingoYear,
+  getDefaultBingoTitle,
+  hasStartedBingoCard,
+  inferBingoYearFromCard,
+} from "../bingo-config";
+import {
+  BingoCardForbiddenError,
+  BingoCardNotFoundError,
+  BingoService,
+} from "../services/bingo.service";
+import {
+  getBoardInviteStorageKey,
+  shouldShowBoardInviteBanner,
+} from "../hooks/use-board-invite-banner";
+import { isMissingSchemaError } from "../db-resilience";
+import type { BingoCardWithCells } from "../repositories/bingo.repository";
+
+function makeCard(overrides: Partial<BingoCardWithCells> = {}): BingoCardWithCells {
+  const now = new Date("2026-12-20T00:00:00.000Z");
+  const cells = Array.from({ length: 25 }, (_, index) => ({
+    id: `cell-${index}`,
+    cardId: overrides.id ?? "card-2027",
+    index,
+    label: index === 12 ? "FREE" : "",
+    description: index === 12 ? "a freebie for you. 🎁" : null,
+    imageId: null,
+    completedAt: index === 12 ? now : null,
+    completionNote: null,
+    createdAt: now,
+    updatedAt: now,
+    image: null,
+    progressImages: [],
+  }));
+
+  return {
+    id: "card-2027",
+    userId: "user-1",
+    year: 2027,
+    title: "2027 Bingo",
+    slug: null,
+    theme: null,
+    createdAt: now,
+    updatedAt: now,
+    cells,
+    ...overrides,
+  };
+}
+
+test("getActiveBingoYear enforces 2027 as minimum active year and rolls forward in 2028+", () => {
+  assert.equal(getActiveBingoYear(new Date("2026-12-19T12:00:00Z")), 2027);
+  assert.equal(getActiveBingoYear(new Date("2027-05-01T12:00:00Z")), 2027);
+  assert.equal(getActiveBingoYear(new Date("2028-01-15T12:00:00Z")), 2028);
+  assert.equal(getDefaultBingoTitle(2027), "2027 Bingo");
+});
+
+test("inferBingoYearFromCard resolves explicit year, title year, and Dec 2025 legacy dates", () => {
+  assert.equal(inferBingoYearFromCard({ year: 2026, title: "My Goals" }), 2026);
+  assert.equal(inferBingoYearFromCard({ title: "2027 Bingo" }), 2027);
+  assert.equal(
+    inferBingoYearFromCard({ title: "Custom Board", createdAt: new Date("2025-12-21T00:00:00Z") }),
+    2026,
+  );
+  assert.equal(
+    inferBingoYearFromCard({ title: "Custom Board", createdAt: new Date("2027-02-01T00:00:00Z") }),
+    2027,
+  );
+});
+
+test("BingoService.getActiveCard requests 2027 board and marks unstarted when only FREE cell is filled", async () => {
+  let requestedYear: number | undefined;
+  const card2027 = makeCard({ year: 2027, title: "2027 Bingo" });
+
+  const result = await BingoService.getActiveCard(
+    "user-1",
+    new Date("2026-12-19T23:00:00Z"),
+    {
+      bingoRepo: {
+        getOrCreateActiveCard: async (_userId, activeYear) => {
+          requestedYear = activeYear;
+          return card2027;
+        },
+        findPreviousCardsWithStats: async () => [],
+        findByIdWithCells: async () => card2027,
+        findPublicCardsForUser: async () => ({ bingoCard: null, availableYears: [] }),
+        findActiveSummariesForUserIds: async () => new Map(),
+      },
+    },
+  );
+
+  assert.equal(requestedYear, 2027);
+  assert.equal(result.year, 2027);
+  assert.equal(result.hasStarted, false);
+  assert.equal(hasStartedBingoCard(result.cells), false);
+});
+
+test("BingoService.getPreviousBoards lists earlier boards with stats and protects ownership", async () => {
+  const created2026 = new Date("2026-01-05T00:00:00Z");
+  const card2026 = makeCard({
+    id: "card-2026",
+    userId: "user-1",
+    year: 2026,
+    title: "2026 Bingo",
+    createdAt: created2026,
+    updatedAt: created2026,
+  });
+
+  const mockRepo = {
+    getOrCreateActiveCard: async () => makeCard(),
+    findPreviousCardsWithStats: async (_userId: string, activeYear?: number) => {
+      assert.equal(activeYear, 2027);
+      return [
+        {
+          id: "card-2026",
+          userId: "user-1",
+          year: 2026,
+          title: "2026 Bingo",
+          createdAt: created2026,
+          updatedAt: created2026,
+          filledCells: 14,
+          completedCells: 9,
+          totalGoals: 24,
+        },
+      ];
+    },
+    findByIdWithCells: async (id: string) => (id === "card-2026" ? card2026 : null),
+    findPublicCardsForUser: async () => ({ bingoCard: null, availableYears: [] }),
+    findActiveSummariesForUserIds: async () => new Map(),
+  };
+
+  const previous = await BingoService.getPreviousBoards(
+    "user-1",
+    new Date("2026-12-19T23:00:00Z"),
+    { bingoRepo: mockRepo },
+  );
+  assert.equal(previous.activeYear, 2027);
+  assert.equal(previous.boards.length, 1);
+  assert.equal(previous.boards[0].year, 2026);
+  assert.equal(previous.boards[0].filledCells, 14);
+  assert.equal(previous.boards[0].completedCells, 9);
+
+  const detail = await BingoService.getCardByIdForUser(
+    "card-2026",
+    "user-1",
+    new Date("2026-12-19T23:00:00Z"),
+    { bingoRepo: mockRepo },
+  );
+  assert.equal(detail.isReadOnly, true);
+  assert.equal(detail.card.year, 2026);
+
+  await assert.rejects(
+    () =>
+      BingoService.getCardByIdForUser("card-2026", "other-user", new Date("2026-12-19T23:00:00Z"), {
+        bingoRepo: mockRepo,
+      }),
+    BingoCardForbiddenError,
+  );
+
+  await assert.rejects(
+    () =>
+      BingoService.getCardByIdForUser("missing", "user-1", new Date("2026-12-19T23:00:00Z"), {
+        bingoRepo: mockRepo,
+      }),
+    BingoCardNotFoundError,
+  );
+});
+
+test("Entry banner displays only for unstarted non-dismissed active-year boards", () => {
+  const unstarted2027 = makeCard({ year: 2027 });
+  const started2027 = makeCard({
+    year: 2027,
+    cells: makeCard({ year: 2027 }).cells.map((c) =>
+      c.index === 0 ? { ...c, label: "run a 5k" } : c,
+    ),
+  });
+  const card2026 = makeCard({ year: 2026 });
+
+  assert.equal(
+    shouldShowBoardInviteBanner({
+      isAuthenticated: true,
+      userId: "user-1",
+      card: unstarted2027,
+      activeYear: 2027,
+      isDismissed: false,
+    }),
+    true,
+  );
+
+  assert.equal(
+    shouldShowBoardInviteBanner({
+      isAuthenticated: true,
+      userId: "user-1",
+      card: unstarted2027,
+      activeYear: 2027,
+      isDismissed: true,
+    }),
+    false,
+  );
+
+  assert.equal(
+    shouldShowBoardInviteBanner({
+      isAuthenticated: true,
+      userId: "user-1",
+      card: started2027,
+      activeYear: 2027,
+      isDismissed: false,
+    }),
+    false,
+  );
+
+  assert.equal(
+    shouldShowBoardInviteBanner({
+      isAuthenticated: true,
+      userId: "user-1",
+      card: card2026,
+      activeYear: 2027,
+      isDismissed: false,
+    }),
+    false,
+  );
+
+  assert.equal(
+    getBoardInviteStorageKey(2027, "user-1"),
+    "bingo_board_invite_dismissed_2027_user-1",
+  );
+});
+
+test("isMissingSchemaError identifies P2021/P2022 and Postgres missing-column errors", () => {
+  assert.equal(isMissingSchemaError({ code: "P2022" }), true);
+  assert.equal(isMissingSchemaError({ code: "P2021" }), true);
+  assert.equal(
+    isMissingSchemaError({ cause: { message: 'column "year" does not exist' } }),
+    true,
+  );
+  assert.equal(isMissingSchemaError({ code: "P2002", message: "Unique constraint" }), false);
+});
+
+test("BingoService.getPublicProfile and getFriendsWithActiveCards respect privacy and multi-year lookup", async () => {
+  const card2026Summary = {
+    id: "card-2026",
+    year: 2026,
+    title: "2026 Bingo",
+    cells: [],
+  };
+
+  const privateProfileDenied = await BingoService.getPublicProfile("alice", "stranger-1", undefined, {
+    userRepo: {
+      findPublicProfileByUsername: async () => ({
+        id: "alice-1",
+        username: "alice",
+        name: "Alice",
+        image: null,
+        isProfilePublic: false,
+      }),
+      findFriendsBasicInfo: async () => [],
+    },
+    feedRepo: {
+      checkFriendship: async () => false,
+    },
+    bingoRepo: {
+      getOrCreateActiveCard: async () => makeCard(),
+      findPreviousCardsWithStats: async () => [],
+      findByIdWithCells: async () => null,
+      findPublicCardsForUser: async () => ({
+        bingoCard: card2026Summary,
+        availableYears: [2027, 2026],
+      }),
+      findActiveSummariesForUserIds: async () => new Map(),
+    },
+  });
+
+  assert.equal(privateProfileDenied.canView, false);
+  assert.equal(privateProfileDenied.bingoCard, null);
+
+  let requestedYearSeen: number | undefined;
+  const friendProfileAllowed = await BingoService.getPublicProfile("alice", "friend-1", 2026, {
+    userRepo: {
+      findPublicProfileByUsername: async () => ({
+        id: "alice-1",
+        username: "alice",
+        name: "Alice",
+        image: null,
+        isProfilePublic: false,
+      }),
+      findFriendsBasicInfo: async () => [],
+    },
+    feedRepo: {
+      checkFriendship: async () => true,
+    },
+    bingoRepo: {
+      getOrCreateActiveCard: async () => makeCard(),
+      findPreviousCardsWithStats: async () => [],
+      findByIdWithCells: async () => null,
+      findPublicCardsForUser: async (_userId, requestedYear) => {
+        requestedYearSeen = requestedYear;
+        return { bingoCard: card2026Summary, availableYears: [2027, 2026] };
+      },
+      findActiveSummariesForUserIds: async () => new Map(),
+    },
+  });
+
+  assert.equal(friendProfileAllowed.canView, true);
+  assert.equal(requestedYearSeen, 2026);
+  assert.deepEqual(friendProfileAllowed.availableYears, [2027, 2026]);
+});
+
