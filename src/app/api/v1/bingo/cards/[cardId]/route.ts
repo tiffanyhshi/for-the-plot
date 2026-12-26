@@ -16,7 +16,6 @@ export async function PATCH(
 ) {
   try {
     const { user, error } = await requireAuth(request);
-
     if (error) {
       return error;
     }
@@ -24,7 +23,6 @@ export async function PATCH(
     const { cardId } = await params;
     const body = await request.json();
 
-    // Validate request body
     const validation = updateCardSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
@@ -33,18 +31,17 @@ export async function PATCH(
       );
     }
 
-    // Verify card ownership
     const isOwner = await BingoRepository.isCardOwner(cardId, user.id);
     if (!isOwner) {
       return NextResponse.json({ error: "Card not found or unauthorized" }, { status: 404 });
     }
 
-    // Update the card using repository
     const updatedCard = await BingoRepository.update(cardId, validation.data);
 
     return NextResponse.json({
       card: {
         id: updatedCard.id,
+        year: updatedCard.year,
         title: updatedCard.title,
         theme: updatedCard.theme,
         updatedAt: updatedCard.updatedAt,

@@ -99,7 +99,9 @@ export default function FeedPage() {
 
       {/* Main container */}
       <div
-        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-20"} pb-6 md:py-12 max-w-3xl`}
+        className={`container mx-auto px-3 sm:px-4 ${
+          platform === "capacitor" ? "pt-[calc(env(safe-area-inset-top)+4rem)]" : "pt-20"
+        } pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:py-12 max-w-3xl`}
       >
         {/* Header */}
         <div className="text-center mb-6 md:mb-8">

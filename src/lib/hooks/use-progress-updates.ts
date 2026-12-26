@@ -197,7 +197,7 @@ export function useCreateProgressUpdate() {
       // Invalidate progress updates for this cell
       queryClient.invalidateQueries({ queryKey: ["progress-updates", variables.cellId] });
       // Also invalidate the bingo card (for updated cell data)
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
       // And the feed
       queryClient.invalidateQueries({ queryKey: ["feed"] });
     },
@@ -216,9 +216,12 @@ export function useDeleteProgressUpdate() {
       // Invalidate all progress updates queries
       queryClient.invalidateQueries({ queryKey: ["progress-updates"] });
       // Also invalidate the bingo card
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
-      // And the feed
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
+      // And the feed + user profile feed + notifications
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
     },
   });
 }

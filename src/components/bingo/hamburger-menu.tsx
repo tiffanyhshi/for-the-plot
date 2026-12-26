@@ -12,6 +12,7 @@ import {
   UserPlus,
   Bell,
   Settings,
+  History,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,7 +45,8 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
   const { data: friendRequestsData } = useFriendRequests();
   const { data: unreadCountData } = useUnreadNotificationsCount();
   const pathname = usePathname();
-  const { prefetchFeedRoute, prefetchYourCardRoute } = usePrefetchBingoRoutes();
+  const { prefetchFeedRoute, prefetchYourCardRoute, prefetchPreviousBoardsRoute } =
+    usePrefetchBingoRoutes();
 
   const handleSignOut = async () => {
     try {
@@ -122,11 +124,11 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
 
       {/* Side Menu */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-80 max-w-sm bg-paper border-l-[4px] border-ink z-40 transform transition-transform duration-300 ease-out ${
+        className={`fixed top-0 right-0 h-full w-full sm:w-80 max-w-sm bg-paper border-l-[4px] border-ink z-40 transform transition-transform duration-300 ease-out overflow-y-auto ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="p-8 pt-24 space-y-6">
+        <div className="p-8 pt-24 pb-20 space-y-6">
           {/* User Info */}
           <div className="space-y-3">
             <div className="flex items-center gap-3 mb-4">
@@ -174,7 +176,9 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
               onFocus={prefetchYourCardRoute}
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
-                pathname === "/your-bingo" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"
+                pathname.startsWith("/your-bingo") && !pathname.endsWith("/previous")
+                  ? "bg-[#E54B01] text-paper"
+                  : "bg-paper text-ink"
               }`}
             >
               your card
@@ -185,6 +189,19 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
 
           {/* Menu Items */}
           <div className="space-y-2">
+            {/* Previous Boards */}
+            <Link
+              href="/your-bingo/previous"
+              prefetch
+              onMouseEnter={prefetchPreviousBoardsRoute}
+              onFocus={prefetchPreviousBoardsRoute}
+              onClick={() => setIsOpen(false)}
+              className="w-full min-h-[48px] inline-flex items-center justify-start bg-[#F4B83F] hover:bg-[#F4B83F]/90 text-ink font-black text-lg uppercase rounded-[18px] px-4 py-3 border-[3px] border-ink shadow-folk-cell transition-colors"
+            >
+              <History className="w-5 h-5 mr-3" strokeWidth={3} />
+              previous boards
+            </Link>
+
             {/* Notifications with Badge */}
             <Button
               onClick={() => {

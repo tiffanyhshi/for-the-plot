@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { prefetchFeed } from "@/lib/hooks/use-feed";
-import { prefetchActiveCard } from "@/lib/hooks/use-bingo";
+import { prefetchActiveCard, prefetchPreviousCards } from "@/lib/hooks/use-bingo";
 
 /**
  * Prefetch React Query data for main bingo nav routes so tab switches feel instant
@@ -20,5 +20,9 @@ export function usePrefetchBingoRoutes() {
     void prefetchActiveCard(queryClient).catch(() => {});
   }, [queryClient]);
 
-  return { prefetchFeedRoute, prefetchYourCardRoute };
+  const prefetchPreviousBoardsRoute = useCallback(() => {
+    void prefetchPreviousCards(queryClient).catch(() => {});
+  }, [queryClient]);
+
+  return { prefetchFeedRoute, prefetchYourCardRoute, prefetchPreviousBoardsRoute };
 }

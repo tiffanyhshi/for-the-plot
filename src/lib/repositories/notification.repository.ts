@@ -232,4 +232,42 @@ export class NotificationRepository {
       },
     });
   }
+
+  /**
+   * Remove notifications pointing to a soft-deleted feed item or progress update
+   * (except owner-only records if any) so stale/deleted targets disappear everywhere.
+   */
+  static async deleteByFeedTargetIds(
+    params: {
+      feedItemId?: string | null;
+      progressUpdateId?: string | null;
+    },
+    tx: Prisma.TransactionClient = prisma,
+  ): Promise<void> {
+    const conditions: Prisma.NotificationWhereInput[] = [];
+    if (params.feedItemId) {
+      conditions.push({
+        metadata: {
+          path: ["feedItemId"],
+          equals: params.feedItemId,
+        },
+      });
+    }
+    if (params.progressUpdateId) {
+      conditions.push({
+        metadata: {
+          path: ["progressUpdateId"],
+          equals: params.progressUpdateId,
+        },
+      });
+    }
+
+    if (conditions.length === 0) return;
+
+    await tx.notification.deleteMany({
+      where: {
+        OR: conditions,
+      },
+    });
+  }
 }

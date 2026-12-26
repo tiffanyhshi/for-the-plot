@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { BingoCard, BingoCell, BingoImage, BingoCellImage } from "@prisma/client";
+import { getActiveBingoYear, getDefaultBingoTitle } from "../bingo-config";
 
 // Types
 export interface BingoCellWithImage extends BingoCell {
@@ -11,9 +12,38 @@ export interface BingoCardWithCells extends BingoCard {
   cells: BingoCellWithImage[];
 }
 
+export interface PreviousBingoCardRecord {
+  id: string;
+  userId: string;
+  year: number;
+  title: string;
+  createdAt: Date;
+  updatedAt: Date;
+  filledCells: number;
+  completedCells: number;
+  totalGoals: number;
+}
+
+export interface PublicBingoCardSummary {
+  id: string;
+  year: number;
+  title: string;
+  cells: Array<{
+    id: string;
+    index: number;
+    label: string;
+    completedAt: Date | null;
+    image: {
+      id: string;
+      url: string;
+    } | null;
+  }>;
+}
+
 export interface CreateBingoCardData {
   userId: string;
   title: string;
+  year?: number;
   theme?: object | null;
   slug?: string | null;
 }
@@ -48,12 +78,24 @@ export interface CreateBingoCellImageData {
   kind?: string;
 }
 
+const cellsWithImagesInclude = {
+  orderBy: { index: "asc" as const },
+  include: {
+    image: true,
+    progressImages: {
+      orderBy: { createdAt: "desc" as const },
+    },
+  },
+};
+
+const inFlightActiveCardCreations = new Map<string, Promise<BingoCardWithCells>>();
+
 export class BingoRepository {
   /**
    * Find a bingo card by ID
    */
   static async findById(cardId: string): Promise<BingoCard | null> {
-    return prisma.bingoCard.findUnique({
+    return await prisma.bingoCard.findUnique({
       where: { id: cardId },
     });
   }
@@ -62,18 +104,26 @@ export class BingoRepository {
    * Find a bingo card by ID with all cells and images
    */
   static async findByIdWithCells(cardId: string): Promise<BingoCardWithCells | null> {
-    return prisma.bingoCard.findUnique({
+    return await prisma.bingoCard.findUnique({
       where: { id: cardId },
       include: {
-        cells: {
-          orderBy: { index: "asc" },
-          include: {
-            image: true,
-            progressImages: {
-              orderBy: { createdAt: "desc" },
-            },
-          },
-        },
+        cells: cellsWithImagesInclude,
+      },
+    });
+  }
+
+  /**
+   * Find the user's bingo card for a specific year
+   */
+  static async findByUserIdAndYear(
+    userId: string,
+    year: number,
+  ): Promise<BingoCardWithCells | null> {
+    return await prisma.bingoCard.findFirst({
+      where: { userId, year },
+      orderBy: { createdAt: "desc" },
+      include: {
+        cells: cellsWithImagesInclude,
       },
     });
   }
@@ -82,19 +132,11 @@ export class BingoRepository {
    * Find the most recent bingo card for a user
    */
   static async findMostRecentByUserId(userId: string): Promise<BingoCardWithCells | null> {
-    return prisma.bingoCard.findFirst({
+    return await prisma.bingoCard.findFirst({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
       include: {
-        cells: {
-          orderBy: { index: "asc" },
-          include: {
-            image: true,
-            progressImages: {
-              orderBy: { createdAt: "desc" },
-            },
-          },
-        },
+        cells: cellsWithImagesInclude,
       },
     });
   }
@@ -103,28 +145,173 @@ export class BingoRepository {
    * Find all bingo cards for a user
    */
   static async findAllByUserId(userId: string): Promise<BingoCard[]> {
-    return prisma.bingoCard.findMany({
+    return await prisma.bingoCard.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
     });
+  }
+
+  /**
+   * Find previous boards (years strictly before `activeYear`) with summary stats
+   */
+  static async findPreviousCardsWithStats(
+    userId: string,
+    activeYear: number = getActiveBingoYear(),
+  ): Promise<PreviousBingoCardRecord[]> {
+    const summarize = (
+      card: Omit<BingoCard, "theme" | "slug"> & {
+        year: number;
+        cells: Array<{ index: number; label: string; completedAt: Date | null }>;
+      },
+    ): PreviousBingoCardRecord => {
+      const nonFreeCells = card.cells.filter((c) => c.index !== 12);
+      return {
+        id: card.id,
+        userId: card.userId,
+        year: card.year,
+        title: card.title,
+        createdAt: card.createdAt,
+        updatedAt: card.updatedAt,
+        filledCells: nonFreeCells.filter((c) => c.label.trim().length > 0).length,
+        completedCells: nonFreeCells.filter((c) => c.completedAt !== null).length,
+        totalGoals: 24,
+      };
+    };
+
+    const cards = await prisma.bingoCard.findMany({
+      where: {
+        userId,
+        year: { lt: activeYear },
+      },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      include: {
+        cells: {
+          select: {
+            index: true,
+            label: true,
+            completedAt: true,
+          },
+        },
+      },
+    });
+    return cards.map(summarize);
+  }
+
+  /**
+   * Completion summary of each friend's newest board
+   */
+  static async findLatestSummariesForUserIds(
+    userIds: string[],
+  ): Promise<
+    Map<string, { id: string; year: number; filledCells: number; completedCells: number }>
+  > {
+    const result = new Map<
+      string,
+      { id: string; year: number; filledCells: number; completedCells: number }
+    >();
+    if (userIds.length === 0) {
+      return result;
+    }
+
+    const toSummary = (card: {
+      id: string;
+      year: number;
+      cells: Array<{ index: number; label: string; completedAt: Date | null }>;
+    }) => {
+      const cellsWithoutFree = card.cells.filter((c) => c.index !== 12);
+      return {
+        id: card.id,
+        year: card.year,
+        filledCells: cellsWithoutFree.filter((c) => c.label.trim().length > 0).length,
+        completedCells: cellsWithoutFree.filter((c) => c.completedAt !== null).length,
+      };
+    };
+
+    const cards = await prisma.bingoCard.findMany({
+      where: {
+        userId: { in: userIds },
+      },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        userId: true,
+        year: true,
+        cells: {
+          select: {
+            index: true,
+            label: true,
+            completedAt: true,
+          },
+        },
+      },
+    });
+
+    for (const card of cards) {
+      if (!result.has(card.userId)) {
+        result.set(card.userId, toSummary(card));
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Find public profile bingo card (defaults to active year, or requestedYear, or latest fallback)
+   * plus all available years for that user.
+   */
+  static async findPublicCardsForUser(
+    userId: string,
+    requestedYear?: number,
+  ): Promise<{ bingoCard: PublicBingoCardSummary | null; availableYears: number[] }> {
+    const publicCellsSelect = {
+      orderBy: { index: "asc" as const },
+      select: {
+        id: true,
+        index: true,
+        label: true,
+        completedAt: true,
+        image: {
+          select: {
+            id: true,
+            url: true,
+          },
+        },
+      },
+    };
+
+    const cards: PublicBingoCardSummary[] = await prisma.bingoCard.findMany({
+      where: { userId },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        year: true,
+        title: true,
+        cells: publicCellsSelect,
+      },
+    });
+
+    const availableYears = Array.from(new Set(cards.map((c) => c.year))).sort((a, b) => b - a);
+    if (cards.length === 0) {
+      return { bingoCard: null, availableYears: [] };
+    }
+
+    if (requestedYear !== undefined) {
+      const requested = cards.find((c) => c.year === requestedYear) ?? null;
+      return { bingoCard: requested, availableYears };
+    }
+
+    const activeYear = getActiveBingoYear();
+    const activeCard = cards.find((c) => c.year === activeYear) ?? cards[0];
+    return { bingoCard: activeCard, availableYears };
   }
 
   /**
    * Find a bingo card by slug (for public sharing)
    */
   static async findBySlug(slug: string): Promise<BingoCardWithCells | null> {
-    return prisma.bingoCard.findUnique({
+    return await prisma.bingoCard.findUnique({
       where: { slug },
       include: {
-        cells: {
-          orderBy: { index: "asc" },
-          include: {
-            image: true,
-            progressImages: {
-              orderBy: { createdAt: "desc" },
-            },
-          },
-        },
+        cells: cellsWithImagesInclude,
       },
     });
   }
@@ -135,40 +322,35 @@ export class BingoRepository {
    */
   static async createWithCells(data: CreateBingoCardData): Promise<BingoCardWithCells> {
     const now = new Date();
-    return prisma.bingoCard.create({
+    const year = data.year ?? getActiveBingoYear(now);
+    const cellInputs = Array.from({ length: 25 }, (_, index) => {
+      if (index === 12) {
+        return {
+          index,
+          label: "FREE",
+          description: "a freebie for you. 🎁",
+          completedAt: now,
+        };
+      }
+      return {
+        index,
+        label: "",
+      };
+    });
+
+    return await prisma.bingoCard.create({
       data: {
         userId: data.userId,
+        year,
         title: data.title,
-        theme: data.theme,
-        slug: data.slug,
+        theme: data.theme ?? undefined,
+        slug: data.slug ?? undefined,
         cells: {
-          create: Array.from({ length: 25 }, (_, index) => {
-            // Middle cell (index 12) is the free space
-            if (index === 12) {
-              return {
-                index,
-                label: "FREE",
-                description: "a freebie for you. 🎁",
-                completedAt: now,
-              };
-            }
-            return {
-              index,
-              label: "",
-            };
-          }),
+          create: cellInputs,
         },
       },
       include: {
-        cells: {
-          orderBy: { index: "asc" },
-          include: {
-            image: true,
-            progressImages: {
-              orderBy: { createdAt: "desc" },
-            },
-          },
-        },
+        cells: cellsWithImagesInclude,
       },
     });
   }
@@ -177,12 +359,14 @@ export class BingoRepository {
    * Create a new bingo card without cells
    */
   static async create(data: CreateBingoCardData): Promise<BingoCard> {
-    return prisma.bingoCard.create({
+    const year = data.year ?? getActiveBingoYear();
+    return await prisma.bingoCard.create({
       data: {
         userId: data.userId,
+        year,
         title: data.title,
-        theme: data.theme,
-        slug: data.slug,
+        theme: data.theme ?? undefined,
+        slug: data.slug ?? undefined,
       },
     });
   }
@@ -191,7 +375,7 @@ export class BingoRepository {
    * Update a bingo card
    */
   static async update(cardId: string, data: UpdateBingoCardData): Promise<BingoCard> {
-    return prisma.bingoCard.update({
+    return await prisma.bingoCard.update({
       where: { id: cardId },
       data,
     });
@@ -201,29 +385,61 @@ export class BingoRepository {
    * Delete a bingo card (cascades to cells)
    */
   static async delete(cardId: string): Promise<BingoCard> {
-    return prisma.bingoCard.delete({
+    return await prisma.bingoCard.delete({
       where: { id: cardId },
     });
   }
 
   /**
-   * Get or create active card for a user
-   * If no card exists, creates one with the current year as title
+   * The card "your card" opens: the newest year the user has. Only someone with no card at
+   * all gets one created here; an existing user starts a new year explicitly.
    */
-  static async getOrCreateActiveCard(userId: string): Promise<BingoCardWithCells> {
-    // Try to find existing card
-    let card = await this.findMostRecentByUserId(userId);
+  static async getOrCreateCurrentCard(
+    userId: string,
+    activeYear: number = getActiveBingoYear(),
+  ): Promise<BingoCardWithCells> {
+    const latest = await this.findMostRecentByUserId(userId);
+    return latest ?? this.getOrCreateBoard(userId, activeYear);
+  }
 
-    // If no card exists, create one
-    if (!card) {
-      const currentYear = new Date().getFullYear();
-      card = await this.createWithCells({
-        userId,
-        title: `${currentYear} Bingo`,
-      });
+  /**
+   * Get or create the active year's card for a user (2027 by default).
+   * Existing 2026 cards remain untouched as previous boards.
+   */
+  static async getOrCreateBoard(
+    userId: string,
+    activeYear: number = getActiveBingoYear(),
+  ): Promise<BingoCardWithCells> {
+    const existing = await this.findByUserIdAndYear(userId, activeYear);
+    if (existing) {
+      return existing;
     }
 
-    return card;
+    const dedupKey = `${userId}:${activeYear}`;
+    const inFlight = inFlightActiveCardCreations.get(dedupKey);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const creationPromise = (async () => {
+      const rechecked = await this.findByUserIdAndYear(userId, activeYear);
+      if (rechecked) {
+        return rechecked;
+      }
+
+      return this.createWithCells({
+        userId,
+        year: activeYear,
+        title: getDefaultBingoTitle(activeYear),
+      });
+    })();
+
+    inFlightActiveCardCreations.set(dedupKey, creationPromise);
+    try {
+      return await creationPromise;
+    } finally {
+      inFlightActiveCardCreations.delete(dedupKey);
+    }
   }
 
   // ============================================
@@ -249,7 +465,7 @@ export class BingoRepository {
    * Find a bingo cell by ID with card info
    */
   static async findCellByIdWithCard(cellId: string) {
-    return prisma.bingoCell.findUnique({
+    return await prisma.bingoCell.findUnique({
       where: { id: cellId },
       include: {
         card: true,
@@ -259,6 +475,39 @@ export class BingoRepository {
         },
       },
     });
+  }
+
+  /**
+   * Look up completion metadata for a batch of cell IDs (used to hydrate feed items)
+   */
+  static async findCellsCompletionMap(
+    cellIds: string[],
+  ): Promise<
+    Record<string, { id: string; index: number; label: string; completedAt: Date | null }>
+  > {
+    const uniqueIds = Array.from(new Set(cellIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return {};
+    }
+
+    const cells = await prisma.bingoCell.findMany({
+      where: { id: { in: uniqueIds } },
+      select: {
+        id: true,
+        index: true,
+        label: true,
+        completedAt: true,
+      },
+    });
+
+    const map: Record<
+      string,
+      { id: string; index: number; label: string; completedAt: Date | null }
+    > = {};
+    for (const cell of cells) {
+      map[cell.id] = cell;
+    }
+    return map;
   }
 
   /**

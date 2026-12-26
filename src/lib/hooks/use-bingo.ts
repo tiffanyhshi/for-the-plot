@@ -36,11 +36,29 @@ export interface BingoCell {
 
 export interface BingoCard {
   id: string;
+  year: number;
   title: string;
   theme: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
+  hasStarted?: boolean;
   cells: BingoCell[];
+}
+
+export interface PreviousBingoBoard {
+  id: string;
+  year: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  filledCells: number;
+  completedCells: number;
+  totalGoals: number;
+}
+
+export interface PreviousBoardsResponse {
+  activeYear: number;
+  boards: PreviousBingoBoard[];
 }
 
 // API Functions
@@ -50,11 +68,37 @@ export async function fetchActiveCard(): Promise<BingoCard> {
   return data.card;
 }
 
+export async function fetchPreviousCards(): Promise<PreviousBoardsResponse> {
+  const response = await authFetch("/api/v1/bingo/cards/previous");
+  return handleApiResponse<PreviousBoardsResponse>(response);
+}
+
+export async function startBoard(year: number): Promise<BingoCard> {
+  const response = await authFetch(`/api/v1/bingo/cards/year/${year}`, { method: "POST" });
+  const data = await handleApiResponse<{ card: BingoCard }>(response);
+  return data.card;
+}
+
+/** Resolves to null when the user has no board for that year. */
+export async function fetchBoard(year: number): Promise<BingoCard | null> {
+  const response = await authFetch(`/api/v1/bingo/cards/year/${year}`);
+  if (response.status === 404) return null;
+  const data = await handleApiResponse<{ card: BingoCard }>(response);
+  return data.card;
+}
+
 /** Warm cache before navigating to /your-bingo (e.g. tab hover). */
 export function prefetchActiveCard(queryClient: QueryClient) {
   return queryClient.prefetchQuery({
     queryKey: ["bingo", "active-card"],
     queryFn: fetchActiveCard,
+  });
+}
+
+export function prefetchPreviousCards(queryClient: QueryClient) {
+  return queryClient.prefetchQuery({
+    queryKey: ["bingo", "previous-cards"],
+    queryFn: fetchPreviousCards,
   });
 }
 
@@ -137,10 +181,39 @@ async function deleteCellImage(cellId: string, imageId: string) {
 }
 
 // React Hooks
-export function useActiveCard() {
+export function useActiveCard(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["bingo", "active-card"],
     queryFn: fetchActiveCard,
+    enabled: options?.enabled !== false,
+  });
+}
+
+export function usePreviousCards(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["bingo", "previous-cards"],
+    queryFn: fetchPreviousCards,
+    enabled: options?.enabled !== false,
+  });
+}
+
+export function useBoard(year: number, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["bingo", "board", year],
+    queryFn: () => fetchBoard(year),
+    enabled: options?.enabled !== false,
+  });
+}
+
+export function useStartBoard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: startBoard,
+    onSuccess: (card) => {
+      queryClient.setQueryData(["bingo", "board", card.year], card);
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
+    },
   });
 }
 
@@ -151,7 +224,7 @@ export function useUpdateCard() {
     mutationFn: ({ cardId, updates }: { cardId: string; updates: { title?: string } }) =>
       updateCard(cardId, updates),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
     },
   });
 }
@@ -174,11 +247,11 @@ export function useUpdateCell() {
       };
     }) => updateCell(cellId, updates),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
+      queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
     },
     onError: (error: Error) => {
-      // Error message is already user-friendly from the API
-      // Will be caught and displayed by the component
       throw error;
     },
   });
@@ -203,7 +276,7 @@ export function useCreateCellImage() {
       data: { url: string; alt?: string; kind?: string };
     }) => createCellImage(cellId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
     },
   });
 }
@@ -215,7 +288,7 @@ export function useDeleteCellImage() {
     mutationFn: ({ cellId, imageId }: { cellId: string; imageId: string }) =>
       deleteCellImage(cellId, imageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
     },
   });
 }
