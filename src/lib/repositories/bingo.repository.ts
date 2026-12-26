@@ -198,11 +198,10 @@ export class BingoRepository {
   }
 
   /**
-   * Find active-year card completion summaries for a list of friend user IDs
+   * Completion summary of each friend's newest board
    */
-  static async findActiveSummariesForUserIds(
+  static async findLatestSummariesForUserIds(
     userIds: string[],
-    activeYear: number = getActiveBingoYear(),
   ): Promise<
     Map<string, { id: string; year: number; filledCells: number; completedCells: number }>
   > {
@@ -231,9 +230,8 @@ export class BingoRepository {
     const cards = await prisma.bingoCard.findMany({
       where: {
         userId: { in: userIds },
-        year: activeYear,
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
       select: {
         id: true,
         userId: true,
@@ -393,10 +391,22 @@ export class BingoRepository {
   }
 
   /**
+   * The card "your card" opens: the newest year the user has. Only someone with no card at
+   * all gets one created here; an existing user starts a new year explicitly.
+   */
+  static async getOrCreateCurrentCard(
+    userId: string,
+    activeYear: number = getActiveBingoYear(),
+  ): Promise<BingoCardWithCells> {
+    const latest = await this.findMostRecentByUserId(userId);
+    return latest ?? this.getOrCreateBoard(userId, activeYear);
+  }
+
+  /**
    * Get or create the active year's card for a user (2027 by default).
    * Existing 2026 cards remain untouched as previous boards.
    */
-  static async getOrCreateActiveCard(
+  static async getOrCreateBoard(
     userId: string,
     activeYear: number = getActiveBingoYear(),
   ): Promise<BingoCardWithCells> {

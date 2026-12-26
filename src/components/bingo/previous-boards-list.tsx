@@ -34,7 +34,7 @@ export function PreviousBoardsList({ activeYear, boards }: PreviousBoardsListPro
             className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#E54B01] hover:brightness-110 text-paper font-black text-sm sm:text-base lowercase rounded-full px-6 py-3 border-[3px] border-ink shadow-folk-button transition-all"
           >
             <Sparkles className="w-4 h-4" strokeWidth={3} />
-            back to {activeYear} board
+            back to your card
           </Link>
         </div>
       </div>

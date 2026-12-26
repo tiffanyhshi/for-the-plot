@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/hooks/use-auth";
 import {
   usePreviousCards,
   useBoard,
+  useStartBoard,
   useUpdateCell,
   useCreateCellImage,
   useDeleteCellImage,
@@ -38,6 +39,8 @@ import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
 import { User, Users, Sparkles, History } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export function BoardScreen({ year }: { year: number }) {
   const { isAuthenticated, isLoading: authLoading, user, platform } = useAuth();
@@ -56,7 +59,10 @@ export function BoardScreen({ year }: { year: number }) {
     isVisible: showInviteBanner,
     dismiss: dismissInviteBanner,
     hasLastYearBoard,
+    hasNewBoard,
   } = useBoardInviteBanner();
+  const router = useRouter();
+  const startBoardMutation = useStartBoard();
   const { prefetchPreviousBoardsRoute } = usePrefetchBingoRoutes();
   const updateCellMutation = useUpdateCell();
   const createCellImageMutation = useCreateCellImage();
@@ -82,6 +88,22 @@ export function BoardScreen({ year }: { year: number }) {
   const gridContainerRef = useRef<HTMLDivElement>(null);
   /** One NextAuth session refresh per mount when username is missing (recovers if DB was slow in session callback). */
   const attemptedWebSessionRefreshRef = useRef(false);
+
+  const openNewBoard = async () => {
+    try {
+      await startBoardMutation.mutateAsync(activeYear);
+      router.push(getBoardPath(activeYear));
+    } catch {
+      toast.error(`couldn't open your ${activeYear} board. try again.`);
+    }
+  };
+
+  // No board for this year yet: go to the one they do have
+  useEffect(() => {
+    if (card === null) {
+      router.replace("/your-bingo");
+    }
+  }, [card, router]);
 
   // Pull-to-refresh handler
   const handleRefresh = useCallback(async () => {
@@ -289,7 +311,12 @@ export function BoardScreen({ year }: { year: number }) {
           <BingoTabs />
 
           {!isActiveBoard && showInviteBanner && (
-            <NewYearBoardBanner activeYear={activeYear} onDismiss={dismissInviteBanner} />
+            <NewYearBoardBanner
+              activeYear={activeYear}
+              onDismiss={dismissInviteBanner}
+              onStart={openNewBoard}
+              isStarting={startBoardMutation.isPending}
+            />
           )}
 
           {isActiveBoard && hasLastYearBoard && <LastYearBoardBanner year={activeYear - 1} />}
@@ -363,6 +390,18 @@ export function BoardScreen({ year }: { year: number }) {
                     >
                       (psst... no need to hit 24 goals. fill from the center out.)
                     </p>
+                  )}
+
+                  {/* The way to the new board once the banner is dismissed */}
+                  {!isActiveBoard && !showInviteBanner && (
+                    <button
+                      type="button"
+                      onClick={openNewBoard}
+                      disabled={startBoardMutation.isPending}
+                      className="mt-4 min-h-[44px] inline-flex items-center justify-center text-sm font-black lowercase text-ink underline disabled:opacity-60"
+                    >
+                      {hasNewBoard ? "go to" : "fill out"} your {activeYear} board →
+                    </button>
                   )}
 
                   {/* Previous Boards Entry Point */}

@@ -4,7 +4,6 @@ import {
   getActiveBingoYear,
   getDefaultBingoTitle,
   hasStartedBingoCard,
-  getLandingYear,
   isBoardYear,
 } from "../bingo-config";
 import { BingoCardNotFoundError, BingoService } from "../services/bingo.service";
@@ -53,20 +52,40 @@ test("getActiveBingoYear enforces 2027 as minimum active year and rolls forward 
   assert.equal(getDefaultBingoTitle(2027), "2027 Bingo");
 });
 
-test("getLandingYear opens last year's board until the new one is started or dismissed", () => {
-  const base = {
-    activeYear: 2027,
-    hasLastYearBoard: true,
-    hasStartedActiveBoard: false,
-    isInviteDismissed: false,
-  };
-  assert.equal(getLandingYear(base), 2026);
-  assert.equal(getLandingYear({ ...base, hasStartedActiveBoard: true }), 2027);
-  assert.equal(getLandingYear({ ...base, isInviteDismissed: true }), 2027);
-  assert.equal(getLandingYear({ ...base, hasLastYearBoard: false }), 2027);
+test("board years run from 2026 to the active year", () => {
   assert.equal(isBoardYear(2026, 2027), true);
   assert.equal(isBoardYear(2025, 2027), false);
   assert.equal(isBoardYear(2028, 2027), false);
+});
+
+test("reading a missing board never creates it; starting it does, for the active year only", async () => {
+  const created: number[] = [];
+  const now = new Date("2026-12-25T12:00:00Z");
+  const bingoRepo = {
+    getOrCreateBoard: async (_userId: string, year: number) => {
+      created.push(year);
+      return makeCard({ year });
+    },
+    getOrCreateCurrentCard: async () => makeCard({ year: 2026 }),
+    findByUserIdAndYear: async () => null,
+    findPreviousCardsWithStats: async () => [],
+    findPublicCardsForUser: async () => ({ bingoCard: null, availableYears: [] }),
+    findLatestSummariesForUserIds: async () => new Map(),
+  };
+
+  await assert.rejects(
+    () => BingoService.getBoard("user-1", 2027, now, { bingoRepo }),
+    BingoCardNotFoundError,
+  );
+  assert.equal((await BingoService.getActiveCard("user-1", now, { bingoRepo })).year, 2026);
+  await assert.rejects(
+    () => BingoService.startBoard("user-1", 2026, now, { bingoRepo }),
+    BingoCardNotFoundError,
+  );
+  assert.deepEqual(created, []);
+
+  assert.equal((await BingoService.startBoard("user-1", 2027, now, { bingoRepo })).year, 2027);
+  assert.deepEqual(created, [2027]);
 });
 
 test("BingoService.getActiveCard requests 2027 board and marks unstarted when only FREE cell is filled", async () => {
@@ -75,14 +94,15 @@ test("BingoService.getActiveCard requests 2027 board and marks unstarted when on
 
   const result = await BingoService.getActiveCard("user-1", new Date("2026-12-19T23:00:00Z"), {
     bingoRepo: {
-      getOrCreateActiveCard: async (_userId, activeYear) => {
+      getOrCreateBoard: async () => card2027,
+      getOrCreateCurrentCard: async (_userId, activeYear) => {
         requestedYear = activeYear;
         return card2027;
       },
       findPreviousCardsWithStats: async () => [],
       findByUserIdAndYear: async () => null,
       findPublicCardsForUser: async () => ({ bingoCard: null, availableYears: [] }),
-      findActiveSummariesForUserIds: async () => new Map(),
+      findLatestSummariesForUserIds: async () => new Map(),
     },
   });
 
@@ -104,7 +124,8 @@ test("BingoService.getPreviousBoards lists earlier boards with stats and protect
   });
 
   const mockRepo = {
-    getOrCreateActiveCard: async () => makeCard(),
+    getOrCreateBoard: async () => makeCard(),
+    getOrCreateCurrentCard: async () => makeCard(),
     findPreviousCardsWithStats: async (_userId: string, activeYear?: number) => {
       assert.equal(activeYear, 2027);
       return [
@@ -123,7 +144,7 @@ test("BingoService.getPreviousBoards lists earlier boards with stats and protect
     },
     findByUserIdAndYear: async (_userId: string, year: number) => (year === 2026 ? card2026 : null),
     findPublicCardsForUser: async () => ({ bingoCard: null, availableYears: [] }),
-    findActiveSummariesForUserIds: async () => new Map(),
+    findLatestSummariesForUserIds: async () => new Map(),
   };
 
   const previous = await BingoService.getPreviousBoards(
@@ -245,14 +266,15 @@ test("BingoService.getPublicProfile and getFriendsWithActiveCards respect privac
         checkFriendship: async () => false,
       },
       bingoRepo: {
-        getOrCreateActiveCard: async () => makeCard(),
+        getOrCreateBoard: async () => makeCard(),
+        getOrCreateCurrentCard: async () => makeCard(),
         findPreviousCardsWithStats: async () => [],
         findByUserIdAndYear: async () => null,
         findPublicCardsForUser: async () => ({
           bingoCard: card2026Summary,
           availableYears: [2027, 2026],
         }),
-        findActiveSummariesForUserIds: async () => new Map(),
+        findLatestSummariesForUserIds: async () => new Map(),
       },
     },
   );
@@ -276,14 +298,15 @@ test("BingoService.getPublicProfile and getFriendsWithActiveCards respect privac
       checkFriendship: async () => true,
     },
     bingoRepo: {
-      getOrCreateActiveCard: async () => makeCard(),
+      getOrCreateBoard: async () => makeCard(),
+      getOrCreateCurrentCard: async () => makeCard(),
       findPreviousCardsWithStats: async () => [],
       findByUserIdAndYear: async () => null,
       findPublicCardsForUser: async (_userId, requestedYear) => {
         requestedYearSeen = requestedYear;
         return { bingoCard: card2026Summary, availableYears: [2027, 2026] };
       },
-      findActiveSummariesForUserIds: async () => new Map(),
+      findLatestSummariesForUserIds: async () => new Map(),
     },
   });
 

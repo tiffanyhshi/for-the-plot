@@ -3,7 +3,6 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { handleApiResponse } from "@/lib/utils";
 import { authFetch } from "@/lib/auth-fetch";
-import { getActiveBingoYear } from "@/lib/bingo-config";
 
 // Types
 export interface BingoImage {
@@ -74,8 +73,16 @@ export async function fetchPreviousCards(): Promise<PreviousBoardsResponse> {
   return handleApiResponse<PreviousBoardsResponse>(response);
 }
 
-export async function fetchBoard(year: number): Promise<BingoCard> {
+export async function startBoard(year: number): Promise<BingoCard> {
+  const response = await authFetch(`/api/v1/bingo/cards/year/${year}`, { method: "POST" });
+  const data = await handleApiResponse<{ card: BingoCard }>(response);
+  return data.card;
+}
+
+/** Resolves to null when the user has no board for that year. */
+export async function fetchBoard(year: number): Promise<BingoCard | null> {
   const response = await authFetch(`/api/v1/bingo/cards/year/${year}`);
+  if (response.status === 404) return null;
   const data = await handleApiResponse<{ card: BingoCard }>(response);
   return data.card;
 }
@@ -191,11 +198,22 @@ export function usePreviousCards(options?: { enabled?: boolean }) {
 }
 
 export function useBoard(year: number, options?: { enabled?: boolean }) {
-  const isActiveYear = year === getActiveBingoYear();
   return useQuery({
-    queryKey: isActiveYear ? ["bingo", "active-card"] : ["bingo", "board", year],
-    queryFn: isActiveYear ? fetchActiveCard : () => fetchBoard(year),
+    queryKey: ["bingo", "board", year],
+    queryFn: () => fetchBoard(year),
     enabled: options?.enabled !== false,
+  });
+}
+
+export function useStartBoard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: startBoard,
+    onSuccess: (card) => {
+      queryClient.setQueryData(["bingo", "board", card.year], card);
+      queryClient.invalidateQueries({ queryKey: ["bingo"] });
+    },
   });
 }
 

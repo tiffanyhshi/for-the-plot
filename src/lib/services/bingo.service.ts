@@ -59,11 +59,12 @@ export class BingoCardNotFoundError extends Error {
 export interface BingoServiceDeps {
   bingoRepo?: Pick<
     typeof BingoRepository,
-    | "getOrCreateActiveCard"
+    | "getOrCreateBoard"
+    | "getOrCreateCurrentCard"
     | "findPreviousCardsWithStats"
     | "findByUserIdAndYear"
     | "findPublicCardsForUser"
-    | "findActiveSummariesForUserIds"
+    | "findLatestSummariesForUserIds"
   >;
   userRepo?: Pick<typeof UserRepository, "findPublicProfileByUsername" | "findFriendsBasicInfo">;
   feedRepo?: Pick<typeof FeedRepository, "checkFriendship">;
@@ -112,7 +113,7 @@ export class BingoService {
   ): Promise<FormattedBingoCard> {
     const bingoRepo = deps.bingoRepo ?? BingoRepository;
     const activeYear = getActiveBingoYear(now);
-    const card = await bingoRepo.getOrCreateActiveCard(userId, activeYear);
+    const card = await bingoRepo.getOrCreateCurrentCard(userId, activeYear);
     return this.formatCard(card);
   }
 
@@ -144,7 +145,7 @@ export class BingoService {
   }
 
   /**
-   * A user's board for one year. Only the active year is created on demand.
+   * A user's board for one year. Reading never creates a board.
    */
   static async getBoard(
     userId: string,
@@ -153,35 +154,37 @@ export class BingoService {
     deps: BingoServiceDeps = {},
   ): Promise<FormattedBingoCard> {
     const bingoRepo = deps.bingoRepo ?? BingoRepository;
-    const activeYear = getActiveBingoYear(now);
-    if (!isBoardYear(year, activeYear)) {
-      throw new BingoCardNotFoundError("Board not found");
-    }
-    if (year === activeYear) {
-      return this.getActiveCard(userId, now, deps);
-    }
-
-    const card = await bingoRepo.findByUserIdAndYear(userId, year);
+    const card = isBoardYear(year, getActiveBingoYear(now))
+      ? await bingoRepo.findByUserIdAndYear(userId, year)
+      : null;
     if (!card) {
       throw new BingoCardNotFoundError("Board not found");
     }
     return this.formatCard(card);
   }
 
-  static async getFriendsWithActiveCards(
+  /**
+   * Create this year's board when the user asks for it (returns it if it already exists).
+   */
+  static async startBoard(
     userId: string,
+    year: number,
     now: Date = new Date(),
     deps: BingoServiceDeps = {},
-  ) {
+  ): Promise<FormattedBingoCard> {
+    const bingoRepo = deps.bingoRepo ?? BingoRepository;
+    if (year !== getActiveBingoYear(now)) {
+      throw new BingoCardNotFoundError("Board not found");
+    }
+    return this.formatCard(await bingoRepo.getOrCreateBoard(userId, year));
+  }
+
+  static async getFriendsWithActiveCards(userId: string, deps: BingoServiceDeps = {}) {
     const userRepo = deps.userRepo ?? UserRepository;
     const bingoRepo = deps.bingoRepo ?? BingoRepository;
 
     const friends = await userRepo.findFriendsBasicInfo(userId);
-    const activeYear = getActiveBingoYear(now);
-    const cardSummaries = await bingoRepo.findActiveSummariesForUserIds(
-      friends.map((f) => f.id),
-      activeYear,
-    );
+    const cardSummaries = await bingoRepo.findLatestSummariesForUserIds(friends.map((f) => f.id));
 
     return friends.map((friend) => {
       const summary = cardSummaries.get(friend.id);

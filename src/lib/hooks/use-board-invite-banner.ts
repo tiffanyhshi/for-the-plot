@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getActiveBingoYear, getLandingYear, hasStartedBingoCard } from "@/lib/bingo-config";
+import { getActiveBingoYear, hasStartedBingoCard } from "@/lib/bingo-config";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { useActiveCard, usePreviousCards } from "@/lib/hooks/use-bingo";
+import { useBoard, usePreviousCards } from "@/lib/hooks/use-bingo";
 
 export function getBoardInviteStorageKey(year: number, userId: string): string {
   return `bingo_board_invite_dismissed_${year}_${userId}`;
@@ -21,8 +21,13 @@ export function shouldShowBoardInviteBanner(params: {
 }): boolean {
   const { isAuthenticated, userId, card, activeYear = getActiveBingoYear(), isDismissed } = params;
 
-  if (!isAuthenticated || !userId || !card || isDismissed) {
+  // undefined: still loading. null: the user has no board for the new year yet.
+  if (!isAuthenticated || !userId || card === undefined || isDismissed) {
     return false;
+  }
+
+  if (card === null) {
+    return true;
   }
 
   if (card.year !== activeYear) {
@@ -39,15 +44,10 @@ export function shouldShowBoardInviteBanner(params: {
 export function useBoardInviteBanner() {
   const { isAuthenticated, user } = useAuth();
   const activeYear = getActiveBingoYear();
-  const {
-    data: card,
-    isLoading: cardLoading,
-    isFetching: cardFetching,
-    isError: cardFailed,
-  } = useActiveCard({
+  const { data: card } = useBoard(activeYear, {
     enabled: isAuthenticated,
   });
-  const { data: previousData, isError: previousFailed } = usePreviousCards({
+  const { data: previousData } = usePreviousCards({
     enabled: isAuthenticated,
   });
 
@@ -97,26 +97,11 @@ export function useBoardInviteBanner() {
   const hasLastYearBoard =
     previousData?.boards.some((board) => board.year === activeYear - 1) ?? false;
 
-  // null until everything needed to pick a board has loaded
-  let landingYear: number | null = null;
-  if (cardFailed || previousFailed) {
-    landingYear = activeYear;
-  } else if (card && !cardFetching && previousData && hasCheckedStorage) {
-    landingYear = getLandingYear({
-      activeYear,
-      hasLastYearBoard,
-      hasStartedActiveBoard: hasStartedBingoCard(card.cells),
-      isInviteDismissed: isDismissed,
-    });
-  }
-
   return {
     hasLastYearBoard,
-    landingYear,
     isVisible,
     dismiss,
     activeYear,
-    isCardLoading: cardLoading,
-    card,
+    hasNewBoard: Boolean(card),
   };
 }

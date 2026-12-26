@@ -1,15 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { getBoardPath } from "@/lib/bingo-config";
 import { Sparkles, X, ArrowRight } from "lucide-react";
 
 interface NewYearBoardBannerProps {
   activeYear: number;
   onDismiss: () => void;
+  onStart: () => void;
+  isStarting?: boolean;
 }
 
-export function NewYearBoardBanner({ activeYear, onDismiss }: NewYearBoardBannerProps) {
+export function NewYearBoardBanner({
+  activeYear,
+  onDismiss,
+  onStart,
+  isStarting = false,
+}: NewYearBoardBannerProps) {
   return (
     <div
       role="region"
@@ -43,13 +48,15 @@ export function NewYearBoardBanner({ activeYear, onDismiss }: NewYearBoardBanner
         </div>
 
         <div className="flex-shrink-0">
-          <Link
-            href={getBoardPath(activeYear)}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#E54B01] hover:brightness-110 active:scale-[0.98] text-paper font-black text-sm sm:text-base lowercase px-5 py-2.5 rounded-full border-[3px] border-ink shadow-folk-button transition-all"
+          <button
+            type="button"
+            onClick={onStart}
+            disabled={isStarting}
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#E54B01] hover:brightness-110 active:scale-[0.98] text-paper font-black text-sm sm:text-base lowercase px-5 py-2.5 rounded-full border-[3px] border-ink shadow-folk-button transition-all cursor-pointer disabled:opacity-60"
           >
             fill out {activeYear} board
             <ArrowRight className="w-4 h-4" strokeWidth={3} />
-          </Link>
+          </button>
         </div>
       </div>
     </div>

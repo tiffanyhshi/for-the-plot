@@ -65,9 +65,7 @@ export default function PreviousBoardsPage() {
 
       <div
         className={`container mx-auto px-3 sm:px-4 ${
-          platform === "capacitor"
-            ? "pt-[calc(env(safe-area-inset-top)+4rem)]"
-            : "pt-20"
+          platform === "capacitor" ? "pt-[calc(env(safe-area-inset-top)+4rem)]" : "pt-20"
         } pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:py-12 max-w-3xl relative z-10`}
       >
         <div className="mb-4">
@@ -76,7 +74,7 @@ export default function PreviousBoardsPage() {
             className="min-h-[44px] inline-flex items-center gap-2 text-sm font-black lowercase text-[#BC94AF] hover:text-paper transition-colors px-1"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={3} />
-            back to {activeYear} board
+            back to your card
           </Link>
         </div>
 

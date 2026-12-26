@@ -41,18 +41,3 @@ export function getBoardPath(year: number): string {
 export function isBoardYear(year: number, activeYear: number = getActiveBingoYear()): boolean {
   return Number.isInteger(year) && year >= FIRST_BINGO_YEAR && year <= activeYear;
 }
-
-/**
- * Where "your card" opens: last year's board (which carries the invite banner) until the
- * user starts the new board or dismisses the invite. Otherwise the new board.
- */
-export function getLandingYear(params: {
-  activeYear: number;
-  hasLastYearBoard: boolean;
-  hasStartedActiveBoard: boolean;
-  isInviteDismissed: boolean;
-}): number {
-  const { activeYear, hasLastYearBoard, hasStartedActiveBoard, isInviteDismissed } = params;
-  const stayOnLastYear = hasLastYearBoard && !hasStartedActiveBoard && !isInviteDismissed;
-  return stayOnLastYear ? activeYear - 1 : activeYear;
-}
