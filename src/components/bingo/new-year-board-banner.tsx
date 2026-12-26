@@ -39,7 +39,7 @@ export function NewYearBoardBanner({
           </div>
 
           <h2 className="text-lg sm:text-xl font-black lowercase text-ink tracking-tight">
-            ready to fill out your {activeYear} bingo board?
+            ready to get started on {activeYear}?
           </h2>
 
           <p className="text-sm font-bold lowercase text-ink/80 leading-snug text-balance">
