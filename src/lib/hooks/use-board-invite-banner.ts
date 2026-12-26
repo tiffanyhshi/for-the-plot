@@ -117,7 +117,6 @@ export function useBoardInviteBanner() {
     dismiss,
     activeYear,
     isCardLoading: cardLoading,
-    hasPreviousBoards: (previousData?.boards.length ?? 0) > 0,
     card,
   };
 }

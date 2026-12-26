@@ -6,15 +6,10 @@ import { Sparkles, X, ArrowRight } from "lucide-react";
 
 interface NewYearBoardBannerProps {
   activeYear: number;
-  hasPreviousBoards?: boolean;
   onDismiss: () => void;
 }
 
-export function NewYearBoardBanner({
-  activeYear,
-  hasPreviousBoards = false,
-  onDismiss,
-}: NewYearBoardBannerProps) {
+export function NewYearBoardBanner({ activeYear, onDismiss }: NewYearBoardBannerProps) {
   return (
     <div
       role="region"
@@ -43,9 +38,7 @@ export function NewYearBoardBanner({
           </h2>
 
           <p className="text-sm font-bold lowercase text-ink/80 leading-snug">
-            {hasPreviousBoards
-              ? `your earlier boards are saved safely in previous boards. add your first ${activeYear} goal to get the plot rolling.`
-              : `blank squares, fresh plot. drop in your first ${activeYear} goal whenever you’re ready.`}
+            add your first {activeYear} goal to get the plot rolling for the new year.
           </p>
         </div>
 

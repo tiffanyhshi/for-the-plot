@@ -55,7 +55,6 @@ export function BoardScreen({ year }: { year: number }) {
   const {
     isVisible: showInviteBanner,
     dismiss: dismissInviteBanner,
-    hasPreviousBoards,
     hasLastYearBoard,
   } = useBoardInviteBanner();
   const { prefetchPreviousBoardsRoute } = usePrefetchBingoRoutes();
@@ -290,11 +289,7 @@ export function BoardScreen({ year }: { year: number }) {
           <BingoTabs />
 
           {!isActiveBoard && showInviteBanner && (
-            <NewYearBoardBanner
-              activeYear={activeYear}
-              hasPreviousBoards={hasPreviousBoards}
-              onDismiss={dismissInviteBanner}
-            />
+            <NewYearBoardBanner activeYear={activeYear} onDismiss={dismissInviteBanner} />
           )}
 
           {isActiveBoard && hasLastYearBoard && <LastYearBoardBanner year={activeYear - 1} />}
