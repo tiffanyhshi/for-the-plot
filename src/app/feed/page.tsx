@@ -5,13 +5,11 @@ import { useAuth } from "@/lib/hooks/use-auth";
 import { useFeed } from "@/lib/hooks/use-feed";
 import { useFriends } from "@/lib/hooks/use-social";
 import { usePullToRefresh } from "@/lib/hooks/use-pull-to-refresh";
-import { useBoardInviteBanner } from "@/lib/hooks/use-board-invite-banner";
 import { HamburgerMenu, HamburgerMenuRef } from "@/components/bingo/hamburger-menu";
 import { SignInModal } from "@/components/auth/sign-in-modal";
 import { FeedItemCard } from "@/components/feed/feed-item-card";
 import { FriendSuggestionsCarousel } from "@/components/feed/friend-suggestions-carousel";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
-import { NewYearBoardBanner } from "@/components/bingo/new-year-board-banner";
 import { AppStoreBanner } from "@/components/bingo/app-store-banner";
 import { Loader2, UserPlus, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -20,12 +18,6 @@ export default function FeedPage() {
   const { isAuthenticated, isLoading: authLoading, platform } = useAuth();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch } = useFeed();
   const { data: friendsData, refetch: refetchFriends } = useFriends();
-  const {
-    isVisible: showInviteBanner,
-    dismiss: dismissInviteBanner,
-    activeYear,
-    hasPreviousBoards,
-  } = useBoardInviteBanner();
   const [showSignInModal, setShowSignInModal] = useState(false);
   const hamburgerMenuRef = useRef<HamburgerMenuRef>(null);
 
@@ -123,16 +115,6 @@ export default function FeedPage() {
 
         {/* Tabs */}
         <BingoTabs />
-
-        {/* 2027 Entry Invite Banner (when user opens app & hasn't started 2027 board yet) */}
-        {showInviteBanner && (
-          <NewYearBoardBanner
-            activeYear={activeYear}
-            hasPreviousBoards={hasPreviousBoards}
-            onDismiss={dismissInviteBanner}
-            ctaHref={`/your-bingo?setup=${activeYear}`}
-          />
-        )}
 
         {/* Feed items */}
         {feedItems.length === 0 ? (

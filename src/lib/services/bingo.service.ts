@@ -5,7 +5,7 @@ import {
 } from "../repositories/bingo.repository";
 import { UserRepository } from "../repositories/user.repository";
 import { FeedRepository } from "../repositories/feed.repository";
-import { getActiveBingoYear, hasStartedBingoCard, inferBingoYearFromCard } from "../bingo-config";
+import { getActiveBingoYear, hasStartedBingoCard, isBoardYear } from "../bingo-config";
 
 export interface FormattedBingoCard {
   id: string;
@@ -56,19 +56,12 @@ export class BingoCardNotFoundError extends Error {
   }
 }
 
-export class BingoCardForbiddenError extends Error {
-  constructor(message = "Not authorized to view this card") {
-    super(message);
-    this.name = "BingoCardForbiddenError";
-  }
-}
-
 export interface BingoServiceDeps {
   bingoRepo?: Pick<
     typeof BingoRepository,
     | "getOrCreateActiveCard"
     | "findPreviousCardsWithStats"
-    | "findByIdWithCells"
+    | "findByUserIdAndYear"
     | "findPublicCardsForUser"
     | "findActiveSummariesForUserIds"
   >;
@@ -78,10 +71,9 @@ export interface BingoServiceDeps {
 
 export class BingoService {
   static formatCard(card: BingoCardWithCells): FormattedBingoCard {
-    const year = inferBingoYearFromCard(card);
     return {
       id: card.id,
-      year,
+      year: card.year,
       title: card.title,
       theme: card.theme,
       createdAt: card.createdAt,
@@ -151,28 +143,29 @@ export class BingoService {
     };
   }
 
-  static async getCardByIdForUser(
-    cardId: string,
+  /**
+   * A user's board for one year. Only the active year is created on demand.
+   */
+  static async getBoard(
     userId: string,
+    year: number,
     now: Date = new Date(),
     deps: BingoServiceDeps = {},
-  ): Promise<{ card: FormattedBingoCard; isReadOnly: boolean; activeYear: number }> {
+  ): Promise<FormattedBingoCard> {
     const bingoRepo = deps.bingoRepo ?? BingoRepository;
-    const card = await bingoRepo.findByIdWithCells(cardId);
-    if (!card) {
-      throw new BingoCardNotFoundError("Card not found");
+    const activeYear = getActiveBingoYear(now);
+    if (!isBoardYear(year, activeYear)) {
+      throw new BingoCardNotFoundError("Board not found");
     }
-    if (card.userId !== userId) {
-      throw new BingoCardForbiddenError("Not authorized to view this card");
+    if (year === activeYear) {
+      return this.getActiveCard(userId, now, deps);
     }
 
-    const activeYear = getActiveBingoYear(now);
-    const formatted = this.formatCard(card);
-    return {
-      card: formatted,
-      isReadOnly: formatted.year < activeYear,
-      activeYear,
-    };
+    const card = await bingoRepo.findByUserIdAndYear(userId, year);
+    if (!card) {
+      throw new BingoCardNotFoundError("Board not found");
+    }
+    return this.formatCard(card);
   }
 
   static async getFriendsWithActiveCards(

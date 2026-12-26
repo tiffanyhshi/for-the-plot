@@ -6,16 +6,18 @@ import { toast } from "sonner";
 
 interface ShareButtonProps {
   username: string | null;
+  year?: number;
 }
 
-export function ShareButton({ username }: ShareButtonProps) {
+export function ShareButton({ username, year }: ShareButtonProps) {
   const handleShare = async () => {
     if (!username) {
       toast.error("Set a username first to share your card!");
       return;
     }
 
-    const profileUrl = `${window.location.origin}/bingo/${username}`;
+    const query = year ? `?year=${year}` : "";
+    const profileUrl = `${window.location.origin}/bingo/${username}${query}`;
 
     try {
       await navigator.clipboard.writeText(profileUrl);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { DoodleLayer } from "@/components/bingo/doodle-layer";
@@ -50,7 +50,8 @@ export default function PublicBingoPage() {
   const { isAuthenticated, platform } = useAuth();
 
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
-  const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
+  const sharedYear = Number(useSearchParams().get("year"));
+  const [selectedYear, setSelectedYear] = useState<number | undefined>(sharedYear || undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [canView, setCanView] = useState(false);

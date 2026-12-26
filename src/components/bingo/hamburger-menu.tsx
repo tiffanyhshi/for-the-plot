@@ -176,7 +176,9 @@ export const HamburgerMenu = forwardRef<HamburgerMenuRef>((props, ref) => {
               onFocus={prefetchYourCardRoute}
               onClick={() => setIsOpen(false)}
               className={`flex-1 text-center font-black text-lg uppercase rounded-[18px] py-3 border-[3px] border-ink shadow-[4px_4px_0px_0px_rgba(18,19,19,1)] transition-all hover:scale-[1.02] ${
-                pathname === "/your-bingo" ? "bg-[#E54B01] text-paper" : "bg-paper text-ink"
+                pathname.startsWith("/your-bingo") && !pathname.endsWith("/previous")
+                  ? "bg-[#E54B01] text-paper"
+                  : "bg-paper text-ink"
               }`}
             >
               your card

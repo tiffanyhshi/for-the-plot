@@ -1,7 +1,6 @@
 import { prisma } from "../db";
 import { BingoCard, BingoCell, BingoImage, BingoCellImage } from "@prisma/client";
-import { getActiveBingoYear, getDefaultBingoTitle, inferBingoYearFromCard } from "../bingo-config";
-import { isMissingSchemaError } from "../db-resilience";
+import { getActiveBingoYear, getDefaultBingoTitle } from "../bingo-config";
 
 // Types
 export interface BingoCellWithImage extends BingoCell {
@@ -79,16 +78,6 @@ export interface CreateBingoCellImageData {
   kind?: string;
 }
 
-const legacyCardSelect = {
-  id: true,
-  userId: true,
-  title: true,
-  slug: true,
-  theme: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
-
 const cellsWithImagesInclude = {
   orderBy: { index: "asc" as const },
   include: {
@@ -99,16 +88,6 @@ const cellsWithImagesInclude = {
   },
 };
 
-type LegacyCardRow = Omit<BingoCard, "year">;
-type LegacyCardWithCellsRow = LegacyCardRow & { cells: BingoCellWithImage[] };
-
-function withInferredYear<T extends LegacyCardRow>(card: T): T & { year: number } {
-  return {
-    ...card,
-    year: inferBingoYearFromCard(card),
-  };
-}
-
 const inFlightActiveCardCreations = new Map<string, Promise<BingoCardWithCells>>();
 
 export class BingoRepository {
@@ -116,42 +95,21 @@ export class BingoRepository {
    * Find a bingo card by ID
    */
   static async findById(cardId: string): Promise<BingoCard | null> {
-    try {
-      return await prisma.bingoCard.findUnique({
-        where: { id: cardId },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.findUnique({
-        where: { id: cardId },
-        select: legacyCardSelect,
-      });
-      return legacy ? withInferredYear(legacy) : null;
-    }
+    return await prisma.bingoCard.findUnique({
+      where: { id: cardId },
+    });
   }
 
   /**
    * Find a bingo card by ID with all cells and images
    */
   static async findByIdWithCells(cardId: string): Promise<BingoCardWithCells | null> {
-    try {
-      return await prisma.bingoCard.findUnique({
-        where: { id: cardId },
-        include: {
-          cells: cellsWithImagesInclude,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.findUnique({
-        where: { id: cardId },
-        select: {
-          ...legacyCardSelect,
-          cells: cellsWithImagesInclude,
-        },
-      });
-      return legacy ? withInferredYear(legacy) : null;
-    }
+    return await prisma.bingoCard.findUnique({
+      where: { id: cardId },
+      include: {
+        cells: cellsWithImagesInclude,
+      },
+    });
   }
 
   /**
@@ -161,77 +119,36 @@ export class BingoRepository {
     userId: string,
     year: number,
   ): Promise<BingoCardWithCells | null> {
-    try {
-      return await prisma.bingoCard.findFirst({
-        where: { userId, year },
-        orderBy: { createdAt: "asc" },
-        include: {
-          cells: cellsWithImagesInclude,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const cards = await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: { createdAt: "asc" },
-        select: {
-          ...legacyCardSelect,
-          cells: cellsWithImagesInclude,
-        },
-      });
-      const match = cards
-        .map((c: LegacyCardWithCellsRow) => withInferredYear(c))
-        .find((c) => c.year === year);
-      return match ?? null;
-    }
+    return await prisma.bingoCard.findFirst({
+      where: { userId, year },
+      orderBy: { createdAt: "desc" },
+      include: {
+        cells: cellsWithImagesInclude,
+      },
+    });
   }
 
   /**
    * Find the most recent bingo card for a user
    */
   static async findMostRecentByUserId(userId: string): Promise<BingoCardWithCells | null> {
-    try {
-      return await prisma.bingoCard.findFirst({
-        where: { userId },
-        orderBy: [{ year: "desc" }, { createdAt: "desc" }],
-        include: {
-          cells: cellsWithImagesInclude,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.findFirst({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        select: {
-          ...legacyCardSelect,
-          cells: cellsWithImagesInclude,
-        },
-      });
-      return legacy ? withInferredYear(legacy) : null;
-    }
+    return await prisma.bingoCard.findFirst({
+      where: { userId },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      include: {
+        cells: cellsWithImagesInclude,
+      },
+    });
   }
 
   /**
    * Find all bingo cards for a user
    */
   static async findAllByUserId(userId: string): Promise<BingoCard[]> {
-    try {
-      return await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: [{ year: "desc" }, { createdAt: "desc" }],
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacyCards = await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        select: legacyCardSelect,
-      });
-      return legacyCards
-        .map((c: LegacyCardRow) => withInferredYear(c))
-        .sort((a, b) => b.year - a.year || b.createdAt.getTime() - a.createdAt.getTime());
-    }
+    return await prisma.bingoCard.findMany({
+      where: { userId },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+    });
   }
 
   /**
@@ -242,7 +159,7 @@ export class BingoRepository {
     activeYear: number = getActiveBingoYear(),
   ): Promise<PreviousBingoCardRecord[]> {
     const summarize = (
-      card: LegacyCardRow & {
+      card: Omit<BingoCard, "theme" | "slug"> & {
         year: number;
         cells: Array<{ index: number; label: string; completedAt: Date | null }>;
       },
@@ -261,47 +178,23 @@ export class BingoRepository {
       };
     };
 
-    try {
-      const cards = await prisma.bingoCard.findMany({
-        where: {
-          userId,
-          year: { lt: activeYear },
-        },
-        orderBy: [{ year: "desc" }, { createdAt: "desc" }],
-        include: {
-          cells: {
-            select: {
-              index: true,
-              label: true,
-              completedAt: true,
-            },
+    const cards = await prisma.bingoCard.findMany({
+      where: {
+        userId,
+        year: { lt: activeYear },
+      },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      include: {
+        cells: {
+          select: {
+            index: true,
+            label: true,
+            completedAt: true,
           },
         },
-      });
-      return cards.map(summarize);
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacyCards = await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        select: {
-          ...legacyCardSelect,
-          cells: {
-            select: {
-              index: true,
-              label: true,
-              completedAt: true,
-            },
-          },
-        },
-      });
-
-      return legacyCards
-        .map((card) => withInferredYear(card))
-        .filter((card) => card.year < activeYear)
-        .sort((a, b) => b.year - a.year || b.createdAt.getTime() - a.createdAt.getTime())
-        .map(summarize);
-    }
+      },
+    });
+    return cards.map(summarize);
   }
 
   /**
@@ -335,61 +228,32 @@ export class BingoRepository {
       };
     };
 
-    try {
-      const cards = await prisma.bingoCard.findMany({
-        where: {
-          userId: { in: userIds },
-          year: activeYear,
-        },
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          userId: true,
-          year: true,
-          cells: {
-            select: {
-              index: true,
-              label: true,
-              completedAt: true,
-            },
+    const cards = await prisma.bingoCard.findMany({
+      where: {
+        userId: { in: userIds },
+        year: activeYear,
+      },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        userId: true,
+        year: true,
+        cells: {
+          select: {
+            index: true,
+            label: true,
+            completedAt: true,
           },
         },
-      });
+      },
+    });
 
-      for (const card of cards) {
-        if (!result.has(card.userId)) {
-          result.set(card.userId, toSummary(card));
-        }
+    for (const card of cards) {
+      if (!result.has(card.userId)) {
+        result.set(card.userId, toSummary(card));
       }
-      return result;
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacyCards = await prisma.bingoCard.findMany({
-        where: { userId: { in: userIds } },
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          userId: true,
-          title: true,
-          createdAt: true,
-          cells: {
-            select: {
-              index: true,
-              label: true,
-              completedAt: true,
-            },
-          },
-        },
-      });
-
-      for (const card of legacyCards) {
-        const year = inferBingoYearFromCard(card);
-        if (year === activeYear && !result.has(card.userId)) {
-          result.set(card.userId, toSummary({ ...card, year }));
-        }
-      }
-      return result;
     }
+    return result;
   }
 
   /**
@@ -416,47 +280,16 @@ export class BingoRepository {
       },
     };
 
-    let cards: PublicBingoCardSummary[];
-
-    try {
-      cards = await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: [{ year: "desc" }, { createdAt: "desc" }],
-        select: {
-          id: true,
-          year: true,
-          title: true,
-          cells: publicCellsSelect,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacyCards = await prisma.bingoCard.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          title: true,
-          createdAt: true,
-          cells: publicCellsSelect,
-        },
-      });
-      cards = legacyCards
-        .map((c) => ({
-          id: c.id,
-          title: c.title,
-          year: inferBingoYearFromCard(c),
-          cells: c.cells,
-          createdAtMs: c.createdAt.getTime(),
-        }))
-        .sort((a, b) => b.year - a.year || b.createdAtMs - a.createdAtMs)
-        .map((c) => ({
-          id: c.id,
-          title: c.title,
-          year: c.year,
-          cells: c.cells,
-        }));
-    }
+    const cards: PublicBingoCardSummary[] = await prisma.bingoCard.findMany({
+      where: { userId },
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        year: true,
+        title: true,
+        cells: publicCellsSelect,
+      },
+    });
 
     const availableYears = Array.from(new Set(cards.map((c) => c.year))).sort((a, b) => b - a);
     if (cards.length === 0) {
@@ -477,24 +310,12 @@ export class BingoRepository {
    * Find a bingo card by slug (for public sharing)
    */
   static async findBySlug(slug: string): Promise<BingoCardWithCells | null> {
-    try {
-      return await prisma.bingoCard.findUnique({
-        where: { slug },
-        include: {
-          cells: cellsWithImagesInclude,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.findUnique({
-        where: { slug },
-        select: {
-          ...legacyCardSelect,
-          cells: cellsWithImagesInclude,
-        },
-      });
-      return legacy ? withInferredYear(legacy) : null;
-    }
+    return await prisma.bingoCard.findUnique({
+      where: { slug },
+      include: {
+        cells: cellsWithImagesInclude,
+      },
+    });
   }
 
   /**
@@ -519,51 +340,21 @@ export class BingoRepository {
       };
     });
 
-    try {
-      return await prisma.bingoCard.create({
-        data: {
-          userId: data.userId,
-          year,
-          title: data.title,
-          theme: data.theme ?? undefined,
-          slug: data.slug ?? undefined,
-          cells: {
-            create: cellInputs,
-          },
+    return await prisma.bingoCard.create({
+      data: {
+        userId: data.userId,
+        year,
+        title: data.title,
+        theme: data.theme ?? undefined,
+        slug: data.slug ?? undefined,
+        cells: {
+          create: cellInputs,
         },
-        include: {
-          cells: cellsWithImagesInclude,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-
-      // Pre-migration fallback: insert card without `year` column, preserving year via title
-      const cardId = crypto.randomUUID();
-      await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`
-          INSERT INTO "BingoCard" ("id", "userId", "title", "slug", "theme", "createdAt", "updatedAt")
-          VALUES (${cardId}, ${data.userId}, ${data.title}, ${data.slug ?? null}, ${data.theme ? JSON.stringify(data.theme) : null}::jsonb, ${now}, ${now})
-        `;
-
-        await tx.bingoCell.createMany({
-          data: cellInputs.map((cell) => ({
-            id: crypto.randomUUID(),
-            cardId,
-            index: cell.index,
-            label: cell.label,
-            description: cell.description ?? null,
-            completedAt: cell.completedAt ?? null,
-          })),
-        });
-      });
-
-      const created = await this.findByIdWithCells(cardId);
-      if (!created) {
-        throw new Error("Failed to fetch created bingo card");
-      }
-      return { ...created, year };
-    }
+      },
+      include: {
+        cells: cellsWithImagesInclude,
+      },
+    });
   }
 
   /**
@@ -571,68 +362,34 @@ export class BingoRepository {
    */
   static async create(data: CreateBingoCardData): Promise<BingoCard> {
     const year = data.year ?? getActiveBingoYear();
-    try {
-      return await prisma.bingoCard.create({
-        data: {
-          userId: data.userId,
-          year,
-          title: data.title,
-          theme: data.theme ?? undefined,
-          slug: data.slug ?? undefined,
-        },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const now = new Date();
-      const cardId = crypto.randomUUID();
-      await prisma.$executeRaw`
-        INSERT INTO "BingoCard" ("id", "userId", "title", "slug", "theme", "createdAt", "updatedAt")
-        VALUES (${cardId}, ${data.userId}, ${data.title}, ${data.slug ?? null}, ${data.theme ? JSON.stringify(data.theme) : null}::jsonb, ${now}, ${now})
-      `;
-      const created = await this.findById(cardId);
-      if (!created) {
-        throw new Error("Failed to fetch created bingo card");
-      }
-      return { ...created, year };
-    }
+    return await prisma.bingoCard.create({
+      data: {
+        userId: data.userId,
+        year,
+        title: data.title,
+        theme: data.theme ?? undefined,
+        slug: data.slug ?? undefined,
+      },
+    });
   }
 
   /**
    * Update a bingo card
    */
   static async update(cardId: string, data: UpdateBingoCardData): Promise<BingoCard> {
-    try {
-      return await prisma.bingoCard.update({
-        where: { id: cardId },
-        data,
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.update({
-        where: { id: cardId },
-        data,
-        select: legacyCardSelect,
-      });
-      return withInferredYear(legacy);
-    }
+    return await prisma.bingoCard.update({
+      where: { id: cardId },
+      data,
+    });
   }
 
   /**
    * Delete a bingo card (cascades to cells)
    */
   static async delete(cardId: string): Promise<BingoCard> {
-    try {
-      return await prisma.bingoCard.delete({
-        where: { id: cardId },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const legacy = await prisma.bingoCard.delete({
-        where: { id: cardId },
-        select: legacyCardSelect,
-      });
-      return withInferredYear(legacy);
-    }
+    return await prisma.bingoCard.delete({
+      where: { id: cardId },
+    });
   }
 
   /**
@@ -698,37 +455,16 @@ export class BingoRepository {
    * Find a bingo cell by ID with card info
    */
   static async findCellByIdWithCard(cellId: string) {
-    try {
-      return await prisma.bingoCell.findUnique({
-        where: { id: cellId },
-        include: {
-          card: true,
-          image: true,
-          progressImages: {
-            orderBy: { createdAt: "desc" },
-          },
+    return await prisma.bingoCell.findUnique({
+      where: { id: cellId },
+      include: {
+        card: true,
+        image: true,
+        progressImages: {
+          orderBy: { createdAt: "desc" },
         },
-      });
-    } catch (error) {
-      if (!isMissingSchemaError(error)) throw error;
-      const cell = await prisma.bingoCell.findUnique({
-        where: { id: cellId },
-        include: {
-          card: {
-            select: legacyCardSelect,
-          },
-          image: true,
-          progressImages: {
-            orderBy: { createdAt: "desc" },
-          },
-        },
-      });
-      if (!cell) return null;
-      return {
-        ...cell,
-        card: withInferredYear(cell.card),
-      };
-    }
+      },
+    });
   }
 
   /**

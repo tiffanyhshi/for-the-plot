@@ -341,8 +341,8 @@ model Friendship {
 model BingoCard {
   id        String   @id @default(cuid())
   userId    String
-  year      Int      @default(2027)
-  title     String   @default("2027 Bingo")
+  year      Int      @default(2026)
+  title     String   @default("2026 Bingo")
   slug      String?  @unique // For future public share links
   theme     Json?    // Optional theme/style settings
   createdAt DateTime @default(now())

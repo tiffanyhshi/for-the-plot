@@ -1,5 +1,6 @@
 "use client";
 
+import { getBoardPath } from "@/lib/bingo-config";
 import Link from "next/link";
 import { ArrowRight, Calendar, Sparkles } from "lucide-react";
 import type { PreviousBingoBoard } from "@/lib/hooks/use-bingo";
@@ -45,7 +46,7 @@ export function PreviousBoardsList({ activeYear, boards }: PreviousBoardsListPro
       {boards.map((board) => (
         <Link
           key={board.id}
-          href={`/your-bingo/previous/${board.id}`}
+          href={getBoardPath(board.year)}
           className="block bg-paper border-[3px] border-ink rounded-[20px] p-5 sm:p-6 shadow-folk-button hover:scale-[1.01] active:scale-[0.99] transition-all"
         >
           <div className="flex items-center justify-between gap-4">
@@ -54,7 +55,6 @@ export function PreviousBoardsList({ activeYear, boards }: PreviousBoardsListPro
                 <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F4B83F] border-[2px] border-ink text-xs font-black lowercase text-ink">
                   {board.year}
                 </span>
-                <span className="text-xs font-bold lowercase text-ink/55">read-only archive</span>
               </div>
 
               <h2 className="text-xl sm:text-2xl font-black lowercase text-ink truncate">

@@ -6,7 +6,7 @@
  */
 
 export const MINIMUM_ACTIVE_BINGO_YEAR = 2027;
-export const LEGACY_DEFAULT_BINGO_YEAR = 2026;
+export const FIRST_BINGO_YEAR = 2026;
 
 /**
  * Returns the active bingo board year.
@@ -25,43 +25,34 @@ export function getDefaultBingoTitle(year: number = getActiveBingoYear()): strin
 }
 
 /**
- * Infer a card's year cleanly when `year` isn't populated yet (e.g. pre-migration reads).
- */
-export function inferBingoYearFromCard(card: {
-  year?: number | null;
-  title?: string | null;
-  createdAt?: Date | string | null;
-}): number {
-  if (typeof card.year === "number" && Number.isFinite(card.year)) {
-    return card.year;
-  }
-
-  if (card.title) {
-    const match = card.title.match(/\b(20\d{2})\b/);
-    if (match) {
-      const parsed = Number.parseInt(match[1], 10);
-      if (Number.isFinite(parsed)) {
-        return parsed;
-      }
-    }
-  }
-
-  if (card.createdAt) {
-    const createdDate = card.createdAt instanceof Date ? card.createdAt : new Date(card.createdAt);
-    if (!Number.isNaN(createdDate.getTime())) {
-      const createdYear = createdDate.getFullYear();
-      return createdYear <= LEGACY_DEFAULT_BINGO_YEAR ? LEGACY_DEFAULT_BINGO_YEAR : createdYear;
-    }
-  }
-
-  return LEGACY_DEFAULT_BINGO_YEAR;
-}
-
-/**
  * Returns true once a user has filled at least one non-FREE goal square.
  */
 export function hasStartedBingoCard(
   cells: ReadonlyArray<{ index: number; label?: string | null }>,
 ): boolean {
   return cells.some((cell) => cell.index !== 12 && (cell.label?.trim().length ?? 0) > 0);
+}
+
+export function getBoardPath(year: number): string {
+  return `/your-bingo/${year}`;
+}
+
+/** Years that have their own board route. */
+export function isBoardYear(year: number, activeYear: number = getActiveBingoYear()): boolean {
+  return Number.isInteger(year) && year >= FIRST_BINGO_YEAR && year <= activeYear;
+}
+
+/**
+ * Where "your card" opens: last year's board (which carries the invite banner) until the
+ * user starts the new board or dismisses the invite. Otherwise the new board.
+ */
+export function getLandingYear(params: {
+  activeYear: number;
+  hasLastYearBoard: boolean;
+  hasStartedActiveBoard: boolean;
+  isInviteDismissed: boolean;
+}): number {
+  const { activeYear, hasLastYearBoard, hasStartedActiveBoard, isInviteDismissed } = params;
+  const stayOnLastYear = hasLastYearBoard && !hasStartedActiveBoard && !isInviteDismissed;
+  return stayOnLastYear ? activeYear - 1 : activeYear;
 }

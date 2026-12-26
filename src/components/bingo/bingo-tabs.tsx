@@ -8,7 +8,7 @@ export function BingoTabs() {
   const pathname = usePathname();
   const { prefetchFeedRoute, prefetchYourCardRoute } = usePrefetchBingoRoutes();
 
-  const isYourCard = pathname === "/your-bingo";
+  const isYourCard = pathname.startsWith("/your-bingo");
   const isFeed = pathname === "/feed";
 
   return (
@@ -34,7 +34,7 @@ export function BingoTabs() {
       </Link>
 
       <Link
-        href="/your-bingo"
+        href={isYourCard ? pathname : "/your-bingo"}
         prefetch
         onMouseEnter={prefetchYourCardRoute}
         onFocus={prefetchYourCardRoute}
