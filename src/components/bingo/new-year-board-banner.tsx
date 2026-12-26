@@ -19,7 +19,7 @@ export function NewYearBoardBanner({
     <div
       role="region"
       aria-label={`${activeYear} bingo board invite`}
-      className="relative bg-[#F4B83F] border-[3px] sm:border-[4px] border-ink rounded-[20px] p-4 sm:p-5 pr-14 shadow-folk-card mb-6"
+      className="relative max-w-2xl mx-auto bg-[#F4B83F] border-[3px] sm:border-[4px] border-ink rounded-[20px] p-4 sm:p-5 pr-14 shadow-folk-card mb-6"
     >
       {/* Dismiss button - 44x44 minimum mobile tap target */}
       <button
@@ -42,7 +42,7 @@ export function NewYearBoardBanner({
             ready to fill out your {activeYear} bingo board?
           </h2>
 
-          <p className="text-sm font-bold lowercase text-ink/80 leading-snug">
+          <p className="text-sm font-bold lowercase text-ink/80 leading-snug text-balance">
             add your first {activeYear} goal to get the plot rolling for the new year.
           </p>
         </div>

@@ -9,7 +9,7 @@ export function LastYearBoardBanner({ year }: { year: number }) {
     <div
       role="region"
       aria-label={`your ${year} card`}
-      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#BC94AF] border-[3px] sm:border-[4px] border-ink rounded-[20px] p-4 sm:p-5 shadow-folk-card mb-6"
+      className="max-w-2xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#BC94AF] border-[3px] sm:border-[4px] border-ink rounded-[20px] p-4 sm:p-5 shadow-folk-card mb-6"
     >
       <h2 className="text-lg sm:text-xl font-black lowercase text-ink tracking-tight">
         looking for your {year} card?
