@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/auth-helpers";
+import { BingoCardNotFoundError, BingoService } from "@/lib/services/bingo.service";
 import { serviceLoggers } from "@/lib/services/logger.service";
 
 const log = serviceLoggers.bingo;
 
 /**
  * GET /api/bingo/public/[username]
- * Get public bingo card for a user by username
+ * Get public bingo card for a user by username (supports optional ?year=YYYY)
  */
 export async function GET(
   request: NextRequest,
@@ -15,90 +15,20 @@ export async function GET(
 ) {
   try {
     const { username } = await params;
+    const yearParam = request.nextUrl.searchParams.get("year");
+    const requestedYear =
+      yearParam && /^\d{4}$/.test(yearParam) ? Number.parseInt(yearParam, 10) : undefined;
 
-    // Find user by username
-    const user = await prisma.user.findUnique({
-      where: { username },
-      select: {
-        id: true,
-        username: true,
-        name: true,
-        image: true,
-        isProfilePublic: true,
-      },
-    });
+    const authResult = await requireAuth(request);
+    const viewerId = authResult.user?.id;
 
-    if (!user) {
+    const profile = await BingoService.getPublicProfile(username, viewerId, requestedYear);
+    return NextResponse.json(profile);
+  } catch (error: unknown) {
+    if (error instanceof BingoCardNotFoundError) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Get current viewer's ID (works for both web and Capacitor sessions)
-    const authResult = await requireAuth(request);
-    const viewerId = authResult.user?.id; // Don't return error if not authenticated
-
-    // Users can always view their own profile
-    let canView = user.isProfilePublic || viewerId === user.id;
-
-    // If profile is private and viewer is not the owner, check if viewer is a friend
-    if (!canView && viewerId) {
-      const friendship = await prisma.friendship.findFirst({
-        where: {
-          OR: [
-            { userAId: viewerId, userBId: user.id },
-            { userAId: user.id, userBId: viewerId },
-          ],
-        },
-      });
-
-      canView = !!friendship;
-    }
-
-    // If viewer cannot see the card, return limited info
-    if (!canView) {
-      return NextResponse.json({
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        image: user.image,
-        isProfilePublic: user.isProfilePublic,
-        canView: false,
-        bingoCard: null,
-      });
-    }
-
-    // Fetch the user's active bingo card
-    const bingoCard = await prisma.bingoCard.findFirst({
-      where: { userId: user.id },
-      include: {
-        cells: {
-          orderBy: { index: "asc" },
-          select: {
-            id: true,
-            index: true,
-            label: true,
-            completedAt: true,
-            image: {
-              select: {
-                id: true,
-                url: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return NextResponse.json({
-      id: user.id,
-      username: user.username,
-      name: user.name,
-      image: user.image,
-      isProfilePublic: user.isProfilePublic,
-      canView: true,
-      bingoCard: bingoCard || null,
-    });
-  } catch (error: unknown) {
     const { username } = await params;
     log.error("OOPS_SCREEN: Error fetching public profile - user will see error screen", {
       page: `/bingo/${username}`,

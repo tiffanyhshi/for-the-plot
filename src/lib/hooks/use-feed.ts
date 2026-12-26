@@ -47,6 +47,10 @@ export interface FeedItem {
   cellId?: string;
   cellLabel?: string;
   visibility?: "PRIVATE" | "FRIENDS" | "EVERYONE";
+  progressUpdateType?: "PHOTOS_ADDED" | "COMPLETED";
+  cellCompletedAt?: string | null;
+  isFreeSpace?: boolean;
+  targetType?: "PROGRESS_UPDATE" | "FEED_ITEM";
 }
 
 export async function fetchFeedPage(cursor?: string) {

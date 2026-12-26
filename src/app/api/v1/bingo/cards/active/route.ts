@@ -1,51 +1,18 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth-helpers";
-import { BingoRepository } from "@/lib/repositories";
+import { BingoService } from "@/lib/services/bingo.service";
 import { serviceLoggers } from "@/lib/services/logger.service";
 
 const log = serviceLoggers.bingo;
 
 /**
  * GET /api/v1/bingo/cards/active
- * Returns the user's most recent bingo card, or creates one if none exists
+ * Returns the user's active-year bingo card (2027 by default), or creates it if none exists.
  */
 export const GET = withAuth(async (_request, user) => {
   try {
-    // Get or create active card using repository
-    const card = await BingoRepository.getOrCreateActiveCard(user.id);
-
-    return NextResponse.json({
-      card: {
-        id: card.id,
-        title: card.title,
-        theme: card.theme,
-        createdAt: card.createdAt,
-        updatedAt: card.updatedAt,
-        cells: card.cells.map((cell) => ({
-          id: cell.id,
-          index: cell.index,
-          label: cell.label,
-          description: cell.description,
-          completedAt: cell.completedAt,
-          completionNote: cell.completionNote,
-          image: cell.image
-            ? {
-                id: cell.image.id,
-                url: cell.image.url,
-                alt: cell.image.alt,
-                width: cell.image.width,
-                height: cell.image.height,
-              }
-            : null,
-          progressImages: cell.progressImages.map((img) => ({
-            id: img.id,
-            url: img.url,
-            alt: img.alt,
-            createdAt: img.createdAt,
-          })),
-        })),
-      },
-    });
+    const card = await BingoService.getActiveCard(user.id);
+    return NextResponse.json({ card });
   } catch (error: unknown) {
     log.error("Error fetching active bingo card", {
       userId: user.id,

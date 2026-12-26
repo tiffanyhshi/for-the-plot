@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
+  usePreviousCards,
   useActiveCard,
   useUpdateCell,
   useCreateCellImage,
@@ -12,6 +13,8 @@ import {
 } from "@/lib/hooks/use-bingo";
 import { useFriends } from "@/lib/hooks/use-social";
 import { usePullToRefresh } from "@/lib/hooks/use-pull-to-refresh";
+import { useBoardInviteBanner } from "@/lib/hooks/use-board-invite-banner";
+import { getActiveBingoYear } from "@/lib/bingo-config";
 import { BingoGrid } from "@/components/bingo/bingo-grid";
 import { CellDetailModal } from "@/components/bingo/cell-detail-modal";
 import { CelebrationModal } from "@/components/bingo/celebration-modal";
@@ -23,6 +26,8 @@ import { SetUsernameModal } from "@/components/bingo/set-username-modal";
 import { BingoPageHeader } from "@/components/bingo/bingo-page-header";
 import { BingoInstructions } from "@/components/bingo/bingo-instructions";
 import { BingoTabs } from "@/components/bingo/bingo-tabs";
+import { NewYearBoardBanner } from "@/components/bingo/new-year-board-banner";
+import { usePrefetchBingoRoutes } from "@/components/bingo/use-prefetch-bingo-routes";
 import { FriendSuggestionsList } from "@/components/bingo/friend-suggestions-list";
 import { FeedTeaser } from "@/components/bingo/feed-teaser";
 import { OnboardingTooltip } from "@/components/bingo/onboarding-tooltip";
@@ -30,14 +35,22 @@ import { usePushPermissionModal } from "@/components/bingo/push-permission-provi
 import { AppStoreBanner } from "@/components/bingo/app-store-banner";
 import { UserActivitySection } from "@/components/feed/user-activity-section";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
-import { User, Users, Sparkles } from "lucide-react";
+import { User, Users, Sparkles, History } from "lucide-react";
 import Link from "next/link";
 
 export default function BingoPage() {
   const { isAuthenticated, isLoading: authLoading, user, platform } = useAuth();
   const { update: updateSession } = useSession();
+  const activeYear = getActiveBingoYear();
   const { data: card, isLoading: cardLoading, error, refetch } = useActiveCard();
+  const { data: previousData } = usePreviousCards({ enabled: isAuthenticated });
   const { data: friendsData, refetch: refetchFriends } = useFriends();
+  const {
+    isVisible: showInviteBanner,
+    dismiss: dismissInviteBanner,
+    hasPreviousBoards,
+  } = useBoardInviteBanner();
+  const { prefetchPreviousBoardsRoute } = usePrefetchBingoRoutes();
   const updateCellMutation = useUpdateCell();
   const createCellImageMutation = useCreateCellImage();
   const deleteCellImageMutation = useDeleteCellImage();
@@ -59,8 +72,38 @@ export default function BingoPage() {
   const [showFirstFriendTooltip, setShowFirstFriendTooltip] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const gridContainerRef = useRef<HTMLDivElement>(null);
   /** One NextAuth session refresh per mount when username is missing (recovers if DB was slow in session callback). */
   const attemptedWebSessionRefreshRef = useRef(false);
+  const handledSetupQueryRef = useRef(false);
+
+  const openFirstEditableCell = useCallback(() => {
+    if (!card) return;
+    // Prefer center-adjacent square (index 11 or 7) or first empty non-FREE cell
+    const preferredOrder = [11, 7, 13, 17, ...card.cells.map((c) => c.index)];
+    const emptyCell =
+      preferredOrder
+        .map((idx) => card.cells.find((c) => c.index === idx))
+        .find((c) => c && c.index !== 12 && !c.label.trim()) ??
+      card.cells.find((c) => c.index !== 12) ??
+      null;
+
+    gridContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (emptyCell) {
+      setSelectedCell(emptyCell);
+    }
+  }, [card]);
+
+  // If user arrives via `/your-bingo?setup=2027`, jump straight into filling out the board
+  useEffect(() => {
+    if (!card || handledSetupQueryRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("setup")) {
+      handledSetupQueryRef.current = true;
+      openFirstEditableCell();
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [card, openFirstEditableCell]);
 
   // Pull-to-refresh handler
   const handleRefresh = useCallback(async () => {
@@ -220,14 +263,16 @@ export default function BingoPage() {
                 setShowSignInModal(false);
               }
             }}
-            title="Sign in to create your bingo card"
-            description="Track your 2026 goals and resolutions with a fun bingo card!"
+            title="sign in to create your bingo card"
+            description={`track your ${activeYear} goals and resolutions with a fun bingo card!`}
           />
         </div>
       );
     }
     return null;
   }
+
+  const previousBoardsCount = previousData?.boards.length ?? 0;
 
   return (
     <div className="min-h-screen bg-ink relative overflow-hidden">
@@ -239,7 +284,9 @@ export default function BingoPage() {
 
       {/* Main poster container */}
       <div
-        className={`container mx-auto px-3 sm:px-4 ${platform === "capacitor" ? "pt-16" : "pt-20"} pb-6 md:py-12 max-w-6xl relative z-10`}
+        className={`container mx-auto px-3 sm:px-4 ${
+          platform === "capacitor" ? "pt-[calc(env(safe-area-inset-top)+4rem)]" : "pt-20"
+        } pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:py-12 max-w-6xl relative z-10`}
       >
         {/* Centered Poster Frame */}
         <div
@@ -250,17 +297,27 @@ export default function BingoPage() {
           <DoodleLayer />
 
           {/* Header with title and instructions */}
-          <BingoPageHeader />
+          <BingoPageHeader year={card.year} />
 
           {/* Tabs */}
           <BingoTabs />
 
+          {/* 2027 Entry Invite Banner (when user hasn't started their 2027 board yet) */}
+          {showInviteBanner && (
+            <NewYearBoardBanner
+              activeYear={activeYear}
+              hasPreviousBoards={hasPreviousBoards}
+              onDismiss={dismissInviteBanner}
+              onStartSetup={openFirstEditableCell}
+            />
+          )}
+
           <BingoInstructions />
 
           {/* Bingo Grid - Whimsical Charm Palette */}
-          <div>
+          <div ref={gridContainerRef}>
             <h3 className="text-2xl font-black uppercase text-paper text-center mb-2 tracking-tight">
-              2026 Bingo
+              {card.title}
             </h3>
 
             <BingoGrid
@@ -325,6 +382,22 @@ export default function BingoPage() {
                       (psst... no need to hit 24 goals. fill from the center out.)
                     </p>
                   )}
+
+                  {/* Previous Boards Entry Point */}
+                  <div className="mt-5 flex justify-center">
+                    <Link
+                      href="/your-bingo/previous"
+                      prefetch
+                      onMouseEnter={prefetchPreviousBoardsRoute}
+                      onFocus={prefetchPreviousBoardsRoute}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F4B83F]/20 text-ink font-black text-xs sm:text-sm lowercase border-[2px] border-ink shadow-folk-cell transition-all hover:scale-[1.02]"
+                    >
+                      <History className="w-4 h-4 text-[#E54B01]" strokeWidth={2.5} />
+                      {previousBoardsCount > 0
+                        ? `previous boards (${previousBoardsCount}) →`
+                        : "previous boards →"}
+                    </Link>
+                  </div>
                 </div>
               );
             })()}

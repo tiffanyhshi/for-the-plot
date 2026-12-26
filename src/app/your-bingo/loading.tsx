@@ -44,7 +44,7 @@ export default function YourBingoLoading() {
             </div>
           </div>
 
-          {/* Section title — "2026 Bingo" */}
+          {/* Section title — "2027 Bingo" */}
           <div className="mt-6 sm:mt-8">
             <div className="h-7 sm:h-8 w-40 mx-auto rounded-lg bg-ink/[0.08] animate-pulse mb-2" />
 

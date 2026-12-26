@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Support - 2026 Bingo",
-  description: "Get help and support for 2026 Bingo app",
+  title: "Support - 2027 Bingo",
+  description: "Get help and support for 2027 Bingo app",
 };
 
 export default function SupportPage() {
@@ -16,7 +16,7 @@ export default function SupportPage() {
             <section className="mb-8">
               <h2 className="text-xl font-semibold mb-4">Getting Help</h2>
               <p>
-                Need help with 2026 Bingo? We&apos;re here to assist you! Whether you&apos;re having
+                Need help with 2027 Bingo? We&apos;re here to assist you! Whether you&apos;re having
                 technical issues, have questions about features, or want to provide feedback, there
                 are several ways to get support.
               </p>

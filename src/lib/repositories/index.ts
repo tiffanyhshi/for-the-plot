@@ -7,6 +7,8 @@ export { GroupRepository } from "./group.repository";
 export { SessionRepository } from "./session.repository";
 export { BingoRepository } from "./bingo.repository";
 export { FeedRepository } from "./feed.repository";
+export { FeedAuditRepository } from "./feed-audit.repository";
+export { FeedMutationRepository } from "./feed-mutation.repository";
 export { ProgressUpdateRepository } from "./progress-update.repository";
 export { AppOpenRepository } from "./app-open.repository";
 export { PushNotificationRepository } from "./push-notification.repository";

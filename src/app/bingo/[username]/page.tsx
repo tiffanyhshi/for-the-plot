@@ -20,6 +20,7 @@ import { authFetch } from "@/lib/auth-fetch";
 
 interface PublicBingoCard {
   id: string;
+  year: number;
   title: string;
   cells: Array<{
     id: string;
@@ -40,6 +41,7 @@ interface PublicUserProfile {
   image: string | null;
   isProfilePublic: boolean;
   bingoCard: PublicBingoCard | null;
+  availableYears?: number[];
 }
 
 export default function PublicBingoPage() {
@@ -48,6 +50,7 @@ export default function PublicBingoPage() {
   const { isAuthenticated, platform } = useAuth();
 
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
+  const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [canView, setCanView] = useState(false);
@@ -58,8 +61,9 @@ export default function PublicBingoPage() {
     const fetchProfile = async () => {
       try {
         setIsLoading(true);
+        const query = selectedYear ? `?year=${selectedYear}` : "";
         // Need auth to check friendship status for private profiles
-        const response = await authFetch(`/api/bingo/public/${username}`);
+        const response = await authFetch(`/api/bingo/public/${username}${query}`);
 
         if (!response.ok) {
           if (response.status === 404) {
@@ -83,7 +87,7 @@ export default function PublicBingoPage() {
     if (username) {
       fetchProfile();
     }
-  }, [username]);
+  }, [username, selectedYear]);
 
   const handleSendFriendRequest = async () => {
     if (!isAuthenticated) {
@@ -221,7 +225,34 @@ export default function PublicBingoPage() {
           <DoodleLayer />
 
           {/* Header with title */}
-          <BingoPageHeader username={username} userImage={profile.image} />
+          <BingoPageHeader
+            year={profile.bingoCard?.year}
+            username={username}
+            userImage={profile.image}
+          />
+
+          {/* Year switcher when user has boards from multiple years */}
+          {profile.availableYears && profile.availableYears.length > 1 && (
+            <div className="flex justify-center gap-2 flex-wrap mb-6 relative z-10">
+              {profile.availableYears.map((yr) => {
+                const isSelected = profile.bingoCard?.year === yr;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setSelectedYear(yr)}
+                    className={`min-h-[44px] px-4 py-2 rounded-full border-[2px] border-ink font-black text-xs sm:text-sm lowercase transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-[#E54B01] text-paper shadow-folk-cell"
+                        : "bg-white text-ink hover:bg-[#F4B83F]/20"
+                    }`}
+                  >
+                    {yr} board
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Bingo Grid - Read Only */}
           {profile.bingoCard && (

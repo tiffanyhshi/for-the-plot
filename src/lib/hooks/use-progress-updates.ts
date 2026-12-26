@@ -217,8 +217,11 @@ export function useDeleteProgressUpdate() {
       queryClient.invalidateQueries({ queryKey: ["progress-updates"] });
       // Also invalidate the bingo card
       queryClient.invalidateQueries({ queryKey: ["bingo", "active-card"] });
-      // And the feed
+      // And the feed + user profile feed + notifications
       queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["userFeed"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
     },
   });
 }
