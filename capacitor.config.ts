@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: process.env.CAPACITOR_APP_ID || "com.tiffanyshi.fortheplot",
-  appName: "2026 Bingo",
+  appName: "2027 Bingo",
   webDir: "public",
   server: {
     url: process.env.CAPACITOR_SERVER_URL || "http://localhost:3000",
@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
     cleartext: process.env.NODE_ENV === "development",
   },
   ios: {
-    scheme: "2026 Bingo",
+    scheme: "2027 Bingo",
   },
   plugins: {
     PushNotifications: {
